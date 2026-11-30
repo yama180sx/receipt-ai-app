@@ -38,4 +38,12 @@ describe('receipt diagnostic runner', () => {
     expect(report.trials[0].status).toBe('incomplete');
     expect(report.coreFieldsStable).toBeNull();
   });
+  it('keeps the printed tax amount private unless detailed values were requested', async () => {
+    const data = { ...receipt, taxEvidence: { priceBasis: 'inclusive', basisEvidence: 'printed_inclusive', printedTaxAmount: 93 } };
+    const analyze = async (observer: (a: ReceiptDiagnosticAttempt) => void) => { observer({ ...attempt('initial'), data }); return data; };
+    const safe = await runReceiptDiagnostics({ runs: 1, analyze, classify: () => 'analysis_error', showValues: false });
+    const detailed = await runReceiptDiagnostics({ runs: 1, analyze, classify: () => 'analysis_error', showValues: true });
+    expect(safe.trials[0].attempts[0].taxEvidence).toEqual({ status: 'reported', priceBasis: 'inclusive', basisEvidence: 'printed_inclusive' });
+    expect(detailed.trials[0].attempts[0].taxEvidence).toMatchObject({ printedTaxAmount: 93 });
+  });
 });
