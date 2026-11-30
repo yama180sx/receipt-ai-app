@@ -1,6 +1,7 @@
 import type { ParsedReceipt } from '../../types/receipt';
 import type { ReceiptDiagnosticAttempt } from '../geminiService';
 import { compareReceiptToExpected, type ExpectedReceipt } from './receiptDiagnosticReport';
+import { inspectReceiptTaxEvidence } from './receiptTaxEvidence';
 
 export type DiagnosticFailure = 'arithmetic_mismatch' | 'rate_limited' | 'service_unavailable' | 'budget_stopped' | 'configuration_unavailable' | 'analysis_error';
 type Analyze = (observer: (attempt: ReceiptDiagnosticAttempt) => void) => Promise<ParsedReceipt>;
@@ -38,6 +39,12 @@ export async function runReceiptDiagnostics(input: {
         pricingRevisionId: attempt.pricingRevisionId,
         estimatedCostJpy: attempt.estimatedCostJpy,
       };
+      const evidence = inspectReceiptTaxEvidence((attempt.data as unknown as Record<string, unknown>).taxEvidence);
+      if (evidence.status !== 'absent') {
+        output.taxEvidence = evidence.status === 'reported'
+          ? { status: evidence.status, priceBasis: evidence.priceBasis, basisEvidence: evidence.basisEvidence, ...(input.showValues ? { printedTaxAmount: evidence.printedTaxAmount } : {}) }
+          : evidence;
+      }
       if (input.expected) output.comparison = compareReceiptToExpected(attempt.data, input.expected);
       if (input.showValues) output.extracted = { storeName: attempt.data.storeName, purchaseDate: attempt.data.purchaseDate, totalAmount: attempt.data.totalAmount, taxAmount: attempt.data.taxAmount, items: attempt.data.items.map(({ name, price, quantity }) => ({ name, price, quantity })) };
       attempts.push(output);
