@@ -326,7 +326,7 @@ flowchart TB
 1. **プロンプト構築** — DB から**解析対象世帯に限定して** `PromptTemplate`（`key=RECEIPT_ANALYSIS`, `isActive=true`）を取得。`domainHints` があれば業態別指示を追記
 2. **JSON モード** — `responseMimeType: "application/json"` で構造化出力
 3. **算術整合性チェック** — `(Σ price×quantity) + taxAmount = totalAmount`（許容誤差 1 円）
-4. **自己修復リトライ** — 不整合時、前回 JSON をプロンプトに含めて 1 回再解析。トークンは同一 `ApiUsageLog` に累積
+4. **自己修復リトライ** — 不整合時、前回 JSON をプロンプトに含めて 1 回再解析。画像上の値引き・数量・内税/外税を再確認し、合計を合わせるためだけに単価を変えないよう指示する。トークンは同一 `ApiUsageLog` に累積
 5. **API リトライ** — 429 / 5xx は `withRetry` で最大 3 回
 
 ### 6.3 出力スキーマ（`ParsedReceipt`）
@@ -349,6 +349,8 @@ flowchart TB
 | `taxAmount` | 外税のみ。内税レシートは `0`（プロンプトで指示） |
 | `price` / `quantity` | 小数可（ガソリンスタンド等） |
 | `usageLogId` | サーバー側で付与。commit 時に `Receipt` へ紐付け |
+
+共通指示は、商品価格を印字どおり抽出し、商品直下・小計付近の値引きを別の負額明細として返すよう求める。内税は再加算しない。ただし指示の遵守は保証できず、算術一致も印字との一致を保証しない。現行スキーマは内税・外税の根拠や値引きの種別を構造化して保持せず、税額の機械的な補正もしないため、引き続き確認と実画像での評価が必要である。
 
 ### 6.4 トークン使用量（`ApiUsageLog`）
 

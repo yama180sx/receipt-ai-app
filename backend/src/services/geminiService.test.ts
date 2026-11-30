@@ -153,7 +153,23 @@ describe('analyzeReceiptImage', () => {
     const sent = mocks.generateContent.mock.calls[1][0][0] as string;
     expect(sent).toContain('diagnostic prompt');
     expect(sent).toContain('読み取れない場合は推測や現在日時を使わず');
+    expect(sent).toContain('商品価格に配分せず符号付きの別明細');
+    expect(sent).toContain('税込価格に含まれる内税の表示は再加算せず');
     expect(changed.mock.calls[0][0]).toMatchObject({ promptSource: 'diagnostic_override', promptTemplateId: 10 });
     expect(changed.mock.calls[0][0].promptFingerprint).not.toEqual(baseline.mock.calls[0][0].promptFingerprint);
+  });
+
+  it('asks for image-based correction without distributing a discount into item prices', async () => {
+    const initial = { ...invalidReceipt, totalAmount: 90, items: [{ name: 'Item', price: 100, quantity: 1 }] };
+    const repaired = { ...initial, items: [...initial.items, { name: '感謝デー', price: -10, quantity: 1 }] };
+    mocks.generateContent.mockResolvedValueOnce(resultFor(initial)).mockResolvedValueOnce(resultFor(repaired));
+
+    const result = await analyzeReceiptImage('uploads/test.webp', 1, 2);
+
+    expect(result.items).toEqual(repaired.items);
+    const repairPrompt = mocks.generateContent.mock.calls[1][0][0] as string;
+    expect(repairPrompt).toContain('画像をもう一度確認');
+    expect(repairPrompt).toContain('全体値引きを商品単価に配分したりしない');
+    expect(repairPrompt).not.toContain('厳密に一致するように数値を再精査');
   });
 });
