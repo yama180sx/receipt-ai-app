@@ -107,6 +107,10 @@ async function buildPrompt(familyGroupId: number, diagnosticPromptOverride?: str
   }
 
   prompt += '\n\n### 読み取りの確認\n店舗名はレシートに印字された表記を忠実に転記し、アルファベットとカタカナを勝手に変換しない。店舗名、購入日時、合計金額が読み取れない場合は推測や現在日時を使わず、その項目を null とする。日時は日付だけ分かる場合は YYYY-MM-DD とする。';
+  prompt += `\n\n### 明細・値引き・税額の読み取り
+商品名、単価、数量は画像に印字された値を優先し、合計を合わせるために商品単価や数量を推測して変更しない。複数個の行は印字された単価と数量を使う。
+商品直下または小計付近のマイナス額は、値引きという文字がなくても「感謝デー」等の印字を確認し、商品価格に配分せず符号付きの別明細として抽出する。値下対象額や税の内訳、支払額を値引きとして重複計上しない。
+taxAmount は明細合計に別途加算される外税のみとする。税込価格に含まれる内税の表示は再加算せず、外税がない場合は 0 とする。税込・税抜の根拠を画像で確認する。`;
 
   return {
     prompt,
@@ -169,7 +173,7 @@ export const analyzeReceiptImage = async (
     let prompt = promptProvenance.prompt;
 
     if (retryWithCorrection && previousErrorData) {
-      prompt += `\n\n⚠️ 前回の解析結果で算術矛盾が発生しました: ${previousErrorData}\n「(各品目の price * quantity の合計) + taxAmount = totalAmount」が厳密に一致するように数値を再精査してください。特に数量が小数（ガソリン等）の場合は注意してください。`;
+      prompt += `\n\n前回の解析結果に算術不整合があります: ${previousErrorData}\n画像をもう一度確認し、見落とした値引き行、数量、税込・税抜と外税を再点検してください。合計を合わせるためだけに印字と異なる単価・数量・値引きを作ったり、全体値引きを商品単価に配分したりしないでください。画像から確認できた値を返し、不明な箇所を推測で補わないでください。`;
     }
 
     if (!fs.existsSync(imagePath)) throw new Error(`File not found: ${imagePath}`);
