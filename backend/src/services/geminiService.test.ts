@@ -157,6 +157,8 @@ describe('analyzeReceiptImage', () => {
     expect(sent).toContain('単価100円・数量2個');
     expect(sent).toContain('行合計を単価にしない');
     expect(sent).toContain('税込価格に含まれる内税の表示は再加算せず');
+    expect(sent).toContain('内税8円');
+    expect(sent).toContain('外税8円');
     expect(changed.mock.calls[0][0]).toMatchObject({ promptSource: 'diagnostic_override', promptTemplateId: 10 });
     expect(changed.mock.calls[0][0].promptFingerprint).not.toEqual(baseline.mock.calls[0][0].promptFingerprint);
   });
@@ -173,5 +175,15 @@ describe('analyzeReceiptImage', () => {
     expect(repairPrompt).toContain('画像をもう一度確認');
     expect(repairPrompt).toContain('全体値引きを商品単価に配分したりしない');
     expect(repairPrompt).not.toContain('厳密に一致するように数値を再精査');
+  });
+
+  it.each([
+    { taxAmount: 0, items: [{ name: '税込商品', price: 108, quantity: 1 }] },
+    { taxAmount: 8, items: [{ name: '税抜商品', price: 100, quantity: 1 }] },
+  ])('keeps the reported additive tax for a consistent receipt', async ({ taxAmount, items }) => {
+    mocks.generateContent.mockResolvedValueOnce(resultFor({ ...invalidReceipt, totalAmount: 108, taxAmount, items }));
+    const result = await analyzeReceiptImage('uploads/test.webp', 1, 2);
+    expect(result.taxAmount).toBe(taxAmount);
+    expect(mocks.generateContent).toHaveBeenCalledTimes(1);
   });
 });
