@@ -154,6 +154,8 @@ describe('analyzeReceiptImage', () => {
     expect(sent).toContain('diagnostic prompt');
     expect(sent).toContain('読み取れない場合は推測や現在日時を使わず');
     expect(sent).toContain('商品価格に配分せず符号付きの別明細');
+    expect(sent).toContain('単価100円・数量2個');
+    expect(sent).toContain('行合計を単価にしない');
     expect(sent).toContain('税込価格に含まれる内税の表示は再加算せず');
     expect(changed.mock.calls[0][0]).toMatchObject({ promptSource: 'diagnostic_override', promptTemplateId: 10 });
     expect(changed.mock.calls[0][0].promptFingerprint).not.toEqual(baseline.mock.calls[0][0].promptFingerprint);
