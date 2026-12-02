@@ -4,7 +4,6 @@ import type { TenantContext } from '../../utils/context';
 import {
   activatePromptTemplateInTransaction,
   createPromptTemplateRecord,
-  deactivatePromptTemplatesByKey,
   deletePromptTemplateById,
   findPromptTemplateById,
   findPromptTemplatesByFamilyGroup,
@@ -48,10 +47,6 @@ export async function createPromptTemplate(
   }
 
   const { familyGroupId } = ctx;
-
-  if (isActive) {
-    await deactivatePromptTemplatesByKey(familyGroupId, key);
-  }
 
   const newPrompt = await createPromptTemplateRecord({
     key,

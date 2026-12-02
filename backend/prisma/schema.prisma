@@ -676,6 +676,9 @@ model ApiUsageLog {
   promptTemplateId     Int?
   promptTemplateVersion Int?
   promptFingerprint    String?            @db.Char(64)
+  repairPromptTemplateId Int?
+  repairPromptTemplateVersion Int?
+  repairPromptFingerprint String?         @db.Char(64)
   promptTokens         Int // 入力トークン
   candidatesTokens     Int // 出力トークン
   totalTokens          Int // 合計トークン

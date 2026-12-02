@@ -2533,6 +2533,7 @@ components:
           type: string
         domainHints:
           type: object
+          nullable: true
           additionalProperties: true
         isActive:
           type: boolean
@@ -2548,6 +2549,7 @@ components:
           type: string
         domainHints:
           type: object
+          nullable: true
           additionalProperties: true
 
     AdminCostStatRow:

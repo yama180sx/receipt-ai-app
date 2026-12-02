@@ -65,6 +65,9 @@ export async function incrementApiUsageLogTokens(
     totalTokens: number;
     selfRepairRetryCount?: number;
     durationMs?: number;
+    repairPromptTemplateId?: number;
+    repairPromptTemplateVersion?: number;
+    repairPromptFingerprint?: string;
   }
 ) {
   return prisma.apiUsageLog.update({
@@ -73,6 +76,7 @@ export async function incrementApiUsageLogTokens(
       promptTokens: { increment: tokens.promptTokens },
       candidatesTokens: { increment: tokens.candidatesTokens },
       totalTokens: { increment: tokens.totalTokens },
+      ...(tokens.repairPromptTemplateId !== undefined ? { repairPromptTemplateId: tokens.repairPromptTemplateId, repairPromptTemplateVersion: tokens.repairPromptTemplateVersion, repairPromptFingerprint: tokens.repairPromptFingerprint } : {}),
       ...(tokens.selfRepairRetryCount
         ? { selfRepairRetryCount: { increment: tokens.selfRepairRetryCount } }
         : {}),

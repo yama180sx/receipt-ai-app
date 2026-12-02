@@ -326,7 +326,7 @@ flowchart TB
 1. **プロンプト構築** — DB から**解析対象世帯に限定して** `PromptTemplate`（`key=RECEIPT_ANALYSIS`, `isActive=true`）を取得。`domainHints` があれば業態別指示を追記
 2. **JSON モード** — `responseMimeType: "application/json"` で構造化出力
 3. **算術整合性チェック** — `(Σ price×quantity) + taxAmount = totalAmount`（許容誤差 1 円）
-4. **自己修復リトライ** — 不整合時、前回 JSON をプロンプトに含めて 1 回再解析。画像上の値引き・数量・内税/外税を再確認し、合計を合わせるためだけに単価を変えないよう指示する。トークンは同一 `ApiUsageLog` に累積
+4. **自己修復リトライ** — 不整合時、同じ世帯の `RECEIPT_ANALYSIS_REPAIR` の有効版と前回 JSON を含めて 1 回再解析。再解析の指示もDBで管理し、トークンは同一 `ApiUsageLog` に累積する。再解析指示がなければ失敗とする。
 5. **API リトライ** — 429 / 5xx は `withRetry` で最大 3 回
 
 ### 6.3 出力スキーマ（`ParsedReceipt`）
@@ -357,7 +357,7 @@ flowchart TB
 | タイミング | 操作 |
 |------------|------|
 | 初回解析 | `ApiUsageLog.create`（`familyMemberId`, トークン数, `modelId`, `durationMs`, 有効なら`pricingRevisionId`、世帯別プロンプトID・版・本文SHA-256） |
-| 自己修復リトライ | 同一レコードへtokenと`durationMs`を`increment`で累積し、`selfRepairRetryCount`を加算 |
+| 自己修復リトライ | 同一レコードへtokenと`durationMs`を`increment`で累積し、`selfRepairRetryCount`を加算。再解析テンプレートID・版と、初回指示と再解析指示を結合したハッシュを保存する（前回の解析値はハッシュに含めない） |
 | commit 成功 | `ApiUsageLog.receiptId` を更新（1 対 1 紐付け） |
 | 手動登録 | `usageLogId` なし（AI コスト対象外） |
 
@@ -381,7 +381,7 @@ Gemini へ渡すシステムプロンプトは **ハードコードではなく 
 
 | フィールド | 説明 |
 |------------|------|
-| `key` | 用途識別子。レシート解析は `RECEIPT_ANALYSIS` |
+| `key` | 用途識別子。初回は `RECEIPT_ANALYSIS`、再解析は `RECEIPT_ANALYSIS_REPAIR` |
 | `name` / `description` | 管理用ラベル |
 | `systemPrompt` | Gemini へ渡す本体（Chain-of-Thought 指示・JSON スキーマ含む） |
 | `domainHints` | 業態別追加指示（JSON。例: `gas_station`, `pharmacy`） |
@@ -394,7 +394,7 @@ Gemini へ渡すシステムプロンプトは **ハードコードではなく 
 
 `geminiService.buildPrompt()` が解析直前に DB を参照する。
 
-- 条件: `key = "RECEIPT_ANALYSIS"` AND `isActive = true`
+- 条件: 初回は `key = "RECEIPT_ANALYSIS"`、再解析は `key = "RECEIPT_ANALYSIS_REPAIR"`。いずれも `isActive = true`
 - 世帯フィルタ: Worker 内 `runWithTenant` により Prisma 拡張が `familyGroupId` を自動注入
 - `domainHints` がある場合、`systemPrompt` 末尾に `### 業態別特別指示:` として結合
 

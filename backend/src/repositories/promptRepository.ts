@@ -51,7 +51,13 @@ export async function createPromptTemplateRecord(data: {
   version: number;
   familyGroupId: number;
 }) {
-  return prisma.promptTemplate.create({ data });
+  return prisma.$transaction(async (tx) => {
+    // 同じ世帯・用途の同時更新を直列化し、有効版が複数残ることを防ぐ。
+    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`prompt:${data.familyGroupId}:${data.key}`}))`;
+    const previous = await tx.promptTemplate.aggregate({ where: { familyGroupId: data.familyGroupId, key: data.key }, _max: { version: true } });
+    if (data.isActive) await tx.promptTemplate.updateMany({ where: { familyGroupId: data.familyGroupId, key: data.key }, data: { isActive: false } });
+    return tx.promptTemplate.create({ data: { ...data, version: (previous._max.version ?? 0) + 1 } });
+  });
 }
 
 export async function findPromptTemplateById(familyGroupId: number, id: number) {
@@ -78,16 +84,17 @@ export async function activatePromptTemplateInTransaction(
   targetId: number,
   key: string
 ) {
-  return prisma.$transaction([
-    prisma.promptTemplate.updateMany({
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`prompt:${familyGroupId}:${key}`}))`;
+    await tx.promptTemplate.updateMany({
       where: { key, familyGroupId },
       data: { isActive: false },
-    }),
-    prisma.promptTemplate.update({
+    });
+    return tx.promptTemplate.update({
       where: { id: targetId },
       data: { isActive: true },
-    }),
-  ]);
+    });
+  });
 }
 
 export async function deletePromptTemplateById(id: number) {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 
-import { AppBackButton } from '../components/ui';
+import { AppBackButton, AppButton } from '../components/ui';
 import { colors } from '../theme/colors';
 import { screenLayout } from '../theme/screenLayout';
 import {
@@ -36,6 +36,10 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
       </View>
 
       <ScrollView contentContainerStyle={[screenLayout.scrollContent, styles.contentContainer]}>
+        {!editor.isFormVisible ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <AppButton title="初回解析" onPress={() => editor.setSelectedKey('RECEIPT_ANALYSIS')} variant={editor.selectedKey === 'RECEIPT_ANALYSIS' ? 'primary' : 'outline'} />
+          <AppButton title="再解析" onPress={() => editor.setSelectedKey('RECEIPT_ANALYSIS_REPAIR')} variant={editor.selectedKey === 'RECEIPT_ANALYSIS_REPAIR' ? 'primary' : 'outline'} />
+        </View> : null}
         {editor.error ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{editor.error}</Text>
@@ -49,7 +53,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
             isSaving={editor.isSaving}
             onFieldChange={editor.updateFormField}
             onCancel={editor.cancelForm}
-            onSave={() => void editor.handleSave()}
+            onSave={(mode) => void editor.handleSave(mode)}
           />
         ) : (
           <PromptEditorList

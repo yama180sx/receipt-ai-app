@@ -2982,7 +2982,7 @@ export interface components {
             systemPrompt: string;
             domainHints?: {
                 [key: string]: unknown;
-            };
+            } | null;
             isActive?: boolean;
         };
         UpdatePromptTemplateRequest: {
@@ -2991,7 +2991,7 @@ export interface components {
             systemPrompt?: string;
             domainHints?: {
                 [key: string]: unknown;
-            };
+            } | null;
         };
         AdminCostStatRow: {
             month: string;
