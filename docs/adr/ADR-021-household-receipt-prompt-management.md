@@ -1,6 +1,6 @@
 # ADR-021: レシート解析指示の世帯別DB管理
 
-状態: Proposed
+状態: Accepted
 
 ## 背景
 
