@@ -62,12 +62,12 @@ const invalidReceipt = {
 describe('analyzeReceiptImage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.findActivePromptTemplateByKeyForFamilyGroup.mockResolvedValue({
+    mocks.findActivePromptTemplateByKeyForFamilyGroup.mockImplementation(async (_family, key) => ({
       id: 10,
       version: 3,
-      systemPrompt: 'prompt',
+      systemPrompt: key === 'RECEIPT_ANALYSIS_REPAIR' ? '画像をもう一度確認。全体値引きを商品単価に配分したりしない。' : 'prompt',
       domainHints: null,
-    });
+    }));
     mocks.createApiUsageLog.mockResolvedValue({ id: 123 });
     mocks.findEffectiveAiPricingRevision.mockResolvedValue({ id: 77, maxInputTokens: 4096, maxOutputTokens: 1024, inputPriceJpyPerMillion: '48', outputPriceJpyPerMillion: '394' });
   });
@@ -95,6 +95,9 @@ describe('analyzeReceiptImage', () => {
       totalTokens: 12,
       selfRepairRetryCount: 1,
       durationMs: 40,
+      repairPromptTemplateId: 10,
+      repairPromptTemplateVersion: 3,
+      repairPromptFingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
     });
 
     expect(mocks.findActivePromptTemplateByKeyForFamilyGroup).toHaveBeenCalledWith(2, 'RECEIPT_ANALYSIS');
@@ -152,13 +155,7 @@ describe('analyzeReceiptImage', () => {
     await analyzeReceiptImage('uploads/test.webp', 1, 2, changed, 'diagnostic prompt');
     const sent = mocks.generateContent.mock.calls[1][0][0] as string;
     expect(sent).toContain('diagnostic prompt');
-    expect(sent).toContain('読み取れない場合は推測や現在日時を使わず');
-    expect(sent).toContain('商品価格に配分せず符号付きの別明細');
-    expect(sent).toContain('単価100円・数量2個');
-    expect(sent).toContain('行合計を単価にしない');
-    expect(sent).toContain('税込価格に含まれる内税の表示は再加算せず');
-    expect(sent).toContain('内税8円');
-    expect(sent).toContain('外税8円');
+    expect(sent).toBe('diagnostic prompt');
     expect(changed.mock.calls[0][0]).toMatchObject({ promptSource: 'diagnostic_override', promptTemplateId: 10 });
     expect(changed.mock.calls[0][0].promptFingerprint).not.toEqual(baseline.mock.calls[0][0].promptFingerprint);
   });
@@ -175,6 +172,20 @@ describe('analyzeReceiptImage', () => {
     expect(repairPrompt).toContain('画像をもう一度確認');
     expect(repairPrompt).toContain('全体値引きを商品単価に配分したりしない');
     expect(repairPrompt).not.toContain('厳密に一致するように数値を再精査');
+  });
+
+  it('fails closed if the household has no active repair instruction', async () => {
+    mocks.findActivePromptTemplateByKeyForFamilyGroup.mockImplementation(async (_family, key) => key === 'RECEIPT_ANALYSIS' ? { id: 10, version: 3, systemPrompt: 'initial', domainHints: null } : null);
+    mocks.generateContent.mockResolvedValueOnce(resultFor(invalidReceipt));
+    await expect(analyzeReceiptImage('uploads/test.webp', 1, 2)).rejects.toThrow('再解析プロンプトがDBに見つかりません');
+    expect(mocks.generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('includes the selected household repair hints in the repair request', async () => {
+    mocks.findActivePromptTemplateByKeyForFamilyGroup.mockImplementation(async (_family, key) => ({ id: 10, version: 3, systemPrompt: key === 'RECEIPT_ANALYSIS_REPAIR' ? '再解析指示' : '初回指示', domainHints: key === 'RECEIPT_ANALYSIS_REPAIR' ? { store: '再解析の補足' } : null }));
+    mocks.generateContent.mockResolvedValueOnce(resultFor(invalidReceipt)).mockResolvedValueOnce(resultFor({ ...invalidReceipt, totalAmount: 50 }));
+    await analyzeReceiptImage('uploads/test.webp', 1, 2);
+    expect(mocks.generateContent.mock.calls[1][0][0]).toContain('再解析の補足');
   });
 
   it.each([

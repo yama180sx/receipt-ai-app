@@ -25,7 +25,7 @@ describe('syncHouseholdBaseline', () => {
     };
     const prisma = { familyGroup, category, store, promptTemplate };
 
-    await expect(syncHouseholdBaseline(prisma)).resolves.toEqual({ familyGroups: 1, categoriesCreated: expectedCategories, storesCreated: expectedStores, promptsCreated: 2 });
+    await expect(syncHouseholdBaseline(prisma)).resolves.toEqual({ familyGroups: 1, categoriesCreated: expectedCategories, storesCreated: expectedStores, promptsCreated: 3 });
     await expect(syncHouseholdBaseline(prisma)).resolves.toEqual({ familyGroups: 1, categoriesCreated: 0, storesCreated: 0, promptsCreated: 0 });
   });
 

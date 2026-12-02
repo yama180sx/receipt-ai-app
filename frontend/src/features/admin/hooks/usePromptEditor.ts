@@ -4,7 +4,7 @@ import { getApiErrorMessage } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
 import { showConfirmDialog } from '../../../utils/confirmDialog';
 
-const PROMPT_KEY = 'RECEIPT_ANALYSIS';
+type ReceiptPromptKey = 'RECEIPT_ANALYSIS' | 'RECEIPT_ANALYSIS_REPAIR';
 
 export type PromptEditorFormState = {
   name: string;
@@ -26,6 +26,7 @@ const emptyForm = (): PromptEditorFormState => ({
 
 export function usePromptEditor() {
   const [templates, setTemplates] = useState<PromptTemplate[]>([]);
+  const [selectedKey, setSelectedKey] = useState<ReceiptPromptKey>('RECEIPT_ANALYSIS');
   const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [form, setForm] = useState<PromptEditorFormState>(emptyForm);
@@ -40,7 +41,7 @@ export function usePromptEditor() {
     setError(null);
     try {
       const response = await adminApi.listPrompts();
-      setTemplates((response.data ?? []).filter((p) => p.key === PROMPT_KEY));
+      setTemplates(response.data ?? []);
     } catch (err: unknown) {
       setError(getApiErrorMessage(err));
     } finally {
@@ -118,7 +119,7 @@ export function usePromptEditor() {
     []
   );
 
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (mode: 'activate' | 'draft' | 'overwrite' = 'activate') => {
     if (!form.systemPrompt.trim() || !form.name.trim()) {
       showAlert('入力エラー', '名前とシステムプロンプトは必須です。');
       return;
@@ -143,22 +144,22 @@ export function usePromptEditor() {
     setError(null);
 
     try {
-      if (isCreatingNew) {
+      if (mode !== 'overwrite') {
         await adminApi.createPrompt({
-          key: PROMPT_KEY,
+          key: selectedKey,
           name: form.name,
           description: form.description,
           systemPrompt: form.systemPrompt,
-          domainHints: parsedHints ?? undefined,
-          isActive: false,
+          domainHints: parsedHints,
+          isActive: mode === 'activate',
         });
-        showAlert('作成完了', '新しいプロンプトを作成しました。');
+        showAlert('保存完了', mode === 'activate' ? '新しい版を保存して使用中にしました。' : '下書きとして保存しました。');
       } else if (editingTemplate?.id) {
         await adminApi.updatePrompt(editingTemplate.id, {
           name: form.name,
           description: form.description,
           systemPrompt: form.systemPrompt,
-          domainHints: parsedHints ?? undefined,
+          domainHints: parsedHints,
         });
         showAlert('更新完了', 'プロンプトを更新しました。');
       } else {
@@ -173,10 +174,12 @@ export function usePromptEditor() {
     } finally {
       setIsSaving(false);
     }
-  }, [editingTemplate, fetchPrompts, form, isCreatingNew]);
+  }, [editingTemplate, fetchPrompts, form, isCreatingNew, selectedKey]);
 
   return {
-    templates,
+    templates: templates.filter((template) => template.key === selectedKey),
+    selectedKey,
+    setSelectedKey,
     form,
     isLoading,
     isSaving,
