@@ -7,6 +7,16 @@ import { runReceiptDiagnostics } from '../src/services/receipt/receiptDiagnostic
 import { getHttpStatusFromError } from '../src/utils/httpError';
 import { AppError } from '../src/utils/appError';
 
+type DiagnosticFailureStage =
+  | 'configuration'
+  | 'secret_loading'
+  | 'module_loading'
+  | 'member_validation'
+  | 'diagnostic_execution'
+  | 'database_disconnect';
+
+let failureStage: DiagnosticFailureStage = 'configuration';
+
 function positiveInteger(name: string): number {
   const value = Number(process.env[name]);
   if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${name} must be a positive integer.`);
@@ -39,6 +49,7 @@ function readDiagnosticPrompt(): string | undefined {
 }
 
 async function main() {
+  failureStage = 'configuration';
   const imagePath = process.env.RECEIPT_DIAGNOSTIC_IMAGE_PATH;
   if (!imagePath || !fs.existsSync(imagePath)) throw new Error('Diagnostic image is unavailable.');
   const familyGroupId = positiveInteger('RECEIPT_TEST_FAMILY_GROUP_ID');
@@ -48,14 +59,21 @@ async function main() {
   const expected = readExpected();
   const promptOverride = readDiagnosticPrompt();
   const showValues = process.env.RECEIPT_DIAGNOSTIC_SHOW_VALUES === '1';
+
+  failureStage = 'secret_loading';
   loadSecretFiles();
+
+  failureStage = 'module_loading';
   const [{ analyzeReceiptImage, ReceiptArithmeticError }, { prisma }] = await Promise.all([
     import('../src/services/geminiService.js'),
     import('../src/utils/prismaClient.js'),
   ]);
   try {
+    failureStage = 'member_validation';
     const member = await prisma.familyMember.findFirst({ where: { id: memberId, familyGroupId }, select: { id: true } });
     if (!member) throw new Error('Diagnostic member is not in the selected household.');
+
+    failureStage = 'diagnostic_execution';
     const report = await runReceiptDiagnostics({
       runs, expected, showValues,
       analyze: (observer) => analyzeReceiptImage(imagePath, memberId, familyGroupId, observer, promptOverride),
@@ -70,11 +88,14 @@ async function main() {
     console.log(JSON.stringify({ modelId: getConfiguredReceiptModelId(), ...report }, null, 2));
     if (report.trials.some((trial) => trial.status !== 'success')) process.exitCode = 2;
   } finally {
+    failureStage = 'database_disconnect';
     await prisma.$disconnect();
   }
 }
 
 main().catch(() => {
-  console.error('Receipt diagnostics failed. Check the diagnostic configuration and permissions.');
+  // Keep the error category useful while never exposing exception text, credentials,
+  // database URLs, image paths or extracted receipt values.
+  console.error(`Receipt diagnostics failed at stage=${failureStage}. Check the diagnostic configuration and permissions.`);
   process.exitCode = 1;
 });
