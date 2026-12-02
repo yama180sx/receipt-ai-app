@@ -77,12 +77,11 @@ export async function updatePromptTemplate(
     throw new AppError('対象のプロンプトが見つかりません', 404);
   }
 
-  const updated = await updatePromptTemplateRecord(existing.id, {
+  const updated = await updatePromptTemplateRecord(existing.id, ctx.familyGroupId, existing.key, {
     name: input.name,
     description: input.description,
     systemPrompt: input.systemPrompt,
     domainHints: toDomainHints(input.domainHints),
-    version: { increment: 1 },
   });
 
   return updated;

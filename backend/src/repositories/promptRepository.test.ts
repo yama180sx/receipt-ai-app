@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => {
 });
 vi.mock('../utils/prismaClient', () => ({ prisma: { $transaction: mocks.transaction, promptTemplate: { create: mocks.create } } }));
 
-import { activatePromptTemplateInTransaction, createPromptTemplateRecord } from './promptRepository';
+import { activatePromptTemplateInTransaction, createPromptTemplateRecord, updatePromptTemplateRecord } from './promptRepository';
 
 describe('prompt version activation', () => {
   beforeEach(() => {
@@ -37,5 +37,11 @@ describe('prompt version activation', () => {
     expect(mocks.tx.$queryRaw).toHaveBeenCalledOnce();
     expect(mocks.tx.promptTemplate.updateMany).toHaveBeenCalledWith({ where: { familyGroupId: 3, key: 'RECEIPT_ANALYSIS' }, data: { isActive: false } });
     expect(mocks.tx.promptTemplate.update).toHaveBeenCalledWith({ where: { id: 10 }, data: { isActive: true } });
+  });
+
+  it('assigns a later version on overwrite without affecting a different household', async () => {
+    await updatePromptTemplateRecord(10, 3, 'RECEIPT_ANALYSIS', { systemPrompt: 'edited' });
+    expect(mocks.tx.$queryRaw).toHaveBeenCalledOnce();
+    expect(mocks.tx.promptTemplate.update).toHaveBeenCalledWith({ where: { id: 10, familyGroupId: 3, key: 'RECEIPT_ANALYSIS' }, data: { systemPrompt: 'edited', version: 5 } });
   });
 });
