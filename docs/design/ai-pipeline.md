@@ -211,7 +211,7 @@ sequenceDiagram
 
 | 項目 | 内容 |
 |------|------|
-| 画像処理 | multer 受信 → 事前検査（復号可否・最小寸法・ほぼ単色の白紙/黒紙）→ 元バイト列の SHA-256 を**同一世帯内だけ**で照合 → 初回だけ sharp で回転・リサイズ（最大 1000px）→ WebP（quality 75） |
+| 画像処理 | multer 受信（最大10 MiB）→ 事前検査（復号可否・最小寸法・ほぼ単色の白紙/黒紙）→ 元バイト列の SHA-256 を**同一世帯内だけ**で照合 → 初回だけ sharp で向きを補正し、寸法を縮小せず WebP（quality 75）で保存。入力画像は端末側で加工される場合がある |
 | 保存先 | `backend/uploads/receipt-{timestamp}-{random}.webp` |
 | レスポンス | 初回は `202 Accepted` + `{ jobId, status: "queued" }`。同じ元画像が保存済みなら `status: "already_saved"`、未確定ジョブがあれば `status: "existing_job"` を返し、Gemini を再実行しない。SHA-256 は照合専用で、API・画面・ログには含めない。 |
 | 実装 | `receiptRoutes.ts`（ルート定義）/ `receiptController.uploadReceipt` |
