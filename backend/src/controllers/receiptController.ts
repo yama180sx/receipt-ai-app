@@ -1,7 +1,6 @@
 import path from 'path';
 import { createHash } from 'crypto';
 import fs from 'fs/promises';
-import sharp from 'sharp';
 import { AppError } from '../utils/appError';
 import { receiptQueue } from '../queues/receiptQueue';
 import {
@@ -12,6 +11,7 @@ import {
 import { findReceiptByImageHash } from '../repositories/receiptRepository';
 import { enqueueReceiptAnalysisJob } from '../services/receiptJobService';
 import { isReceiptAnalysisMaintenanceMode } from '../config/receiptAnalysisMaintenance';
+import { writeReceiptImage } from '../services/receipt/receiptImageStorage';
 import {
   enrichCompletedJobPayload,
   listReceiptJobsForMember,
@@ -175,11 +175,7 @@ export const uploadReceipt = asyncHandler(async (req, res) => {
   const uploadDir = 'uploads';
   const imagePath = path.join(uploadDir, `${baseFileName}.webp`);
 
-  await sharp(file.buffer)
-    .rotate()
-    .resize(1000, 1000, { fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 75, effort: 6 })
-    .toFile(imagePath);
+  await writeReceiptImage(file.buffer, imagePath);
 
   let job;
   try {
