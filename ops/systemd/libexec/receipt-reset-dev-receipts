@@ -20,7 +20,7 @@ readonly deploy_unit='receipt-deploy-dev.service'
 [ "$(stat -c '%u:%g' "${app}")" = '0:0' ] && [ "$(stat -c '%u:%g' "${data}")" = '0:0' ] || die
 
 secret_root="${runtime}/secrets"
-secret_directory="$(find "${secret_root}" -mindepth 1 -maxdepth 1 -type d -name 'generation-*' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d ' ' -f 2-)"
+secret_directory="$(find "${secret_root}" -mindepth 1 -maxdepth 1 -type d -name 'generation.*' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d ' ' -f 2-)"
 [ -n "${secret_directory}" ] || die
 for secret in backend_database_url backend_jwt_secret backend_totp_encryption_key backend_gemini_api_key backend_ai_budget_discord_webhook backend_smtp_user backend_smtp_password backend_smtp_from postgres_password; do
   [ -r "${secret_directory}/${secret}" ] || die
