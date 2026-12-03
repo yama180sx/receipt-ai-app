@@ -185,6 +185,7 @@ export type ReceiptItemDetail = {
 export type ReceiptDetail = {
   id: number;
   storeName: string;
+  storePhoneNumber?: string | null;
   date?: string;
   totalAmount: number;
   taxAmount?: number;

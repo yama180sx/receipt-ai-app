@@ -58,6 +58,7 @@ type ReceiptItemForDetail = {
 type ReceiptForDetail = {
   id: number;
   storeName: string;
+  storePhoneNumber?: string | null;
   date: Date | string | null;
   totalAmount: number;
   taxAmount: number | null;
@@ -160,6 +161,7 @@ export function mapReceiptToDetail(
   return {
     id: receipt.id,
     storeName: receipt.storeName,
+    storePhoneNumber: receipt.storePhoneNumber ?? null,
     date: toIsoDateString(receipt.date),
     totalAmount: receipt.totalAmount,
     taxAmount: receipt.taxAmount ?? undefined,

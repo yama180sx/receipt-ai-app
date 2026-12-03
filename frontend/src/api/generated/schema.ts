@@ -2738,6 +2738,8 @@ export interface components {
         ReceiptDetail: {
             id: number;
             storeName: string;
+            /** @description レシートから読み取った店舗電話番号（比較用に数字のみへ正規化）。 */
+            storePhoneNumber?: string | null;
             /** Format: date-time */
             date?: string;
             totalAmount: number;
@@ -2774,6 +2776,10 @@ export interface components {
         DuplicateReceiptCandidate: {
             id: number;
             storeName: string;
+            /** @description 登録済みレシートの店舗電話番号（数字のみ）。 */
+            storePhoneNumber?: string | null;
+            /** @description 候補になった照合理由。 */
+            matchReasons: ("store_name" | "store_phone_number")[];
             /** Format: date-time */
             date: string;
             totalAmount: number;
