@@ -16,6 +16,7 @@
     "prisma:update": "npx tsx prisma/update-master.ts",
     "prisma:kagoya-baseline": "npx tsx prisma/kagoya-baseline.ts",
     "prisma:kagoya-baseline:check": "npx tsx prisma/check-kagoya-baseline.ts",
+    "prisma:inventory": "npx tsx prisma/inventory-environment.ts",
     "prisma:kagoya-selective-migration": "npx tsx prisma/kagoya-selective-migration.ts",
     "prisma:sync-sequences": "npx tsx prisma/run-sync-sequences.ts",
     "ai-pricing:add": "npx tsx prisma/add-ai-pricing-revision.ts",
