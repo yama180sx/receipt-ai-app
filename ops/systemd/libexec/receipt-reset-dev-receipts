@@ -41,7 +41,7 @@ run_compose() {
 }
 
 if [ "${mode}" = '--dry-run' ]; then
-  run_compose run --rm --no-deps backend npm run prisma:reset-dev-receipts -- --dry-run || die
+  run_compose run --rm --no-deps -e ENV_NAME=dev backend npm run prisma:reset-dev-receipts -- --dry-run || die
   exit 0
 fi
 
@@ -79,6 +79,7 @@ for container in receipt-dev-backend receipt-dev-frontend receipt-dev-frontend-d
 done
 
 run_compose run --rm --no-deps \
+  -e ENV_NAME=dev \
   -e RESET_DEV_RECEIPTS_CONFIRM=RESET_DEV_RECEIPTS \
   -e RESET_DEV_RECEIPTS_BACKUP_REFERENCE=created-by-managed-helper \
   backend npm run prisma:reset-dev-receipts -- --apply || die
