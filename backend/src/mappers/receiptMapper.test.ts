@@ -29,6 +29,7 @@ describe('receiptMapper', () => {
     familyGroupId: 1,
     memberId: 2,
     storeName: 'テスト店',
+    storePhoneNumber: null,
     date: new Date('2026-01-15T03:00:00.000Z'),
     totalAmount: 1200,
     taxAmount: 100,
@@ -69,6 +70,7 @@ describe('receiptMapper', () => {
     expect(detail).toEqual({
       id: 10,
       storeName: 'テスト店',
+      storePhoneNumber: null,
       date: '2026-01-15T03:00:00.000Z',
       totalAmount: 1200,
       taxAmount: 100,
