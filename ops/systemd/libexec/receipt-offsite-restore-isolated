@@ -172,6 +172,11 @@ wait_for_final_postgres() {
   die 'isolated PostgreSQL did not reach its final ready state'
 }
 wait_for_final_postgres
+# pg_dump includes ACL statements for the A5M2-only read role. The isolated
+# restore only needs a role target for those GRANTs; do not copy its live
+# LOGIN capability or password into the staging database.
+docker exec "${database_container}" psql -U cntadm -d receipt_db -v ON_ERROR_STOP=1 \
+  -c 'CREATE ROLE receipt_a5m_ro NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION' >/dev/null
 gzip -cd -- "${staging_directory}/database.sql.gz" | docker exec -i "${database_container}" psql -U cntadm -d receipt_db -v ON_ERROR_STOP=1 >/dev/null
 
 # PIIを含む復号artifactは永続化せず、復元済みのroot専用DB/uploadsだけを保持する。
