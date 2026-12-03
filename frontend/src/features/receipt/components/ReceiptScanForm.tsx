@@ -26,6 +26,15 @@ export function ReceiptScanForm({ scan }: Props) {
           placeholder="店舗名"
         />
       </AppFormField>
+      <AppFormField label="電話番号">
+        <AppTextInput
+          value={scan.receiptData.storePhoneNumber ?? ''}
+          onChangeText={(val) => scan.setReceiptData({ ...scan.receiptData, storePhoneNumber: val })}
+          placeholder="レシートに記載がある場合"
+          keyboardType="phone-pad"
+        />
+        <Text>レシートに記載がない場合は空欄にしてください。</Text>
+      </AppFormField>
       <AppFormField label="購入日時">
         {!scan.receiptData.purchaseDate?.trim() && <Text>日付を読み取れませんでした。レシートを確認して入力してください。</Text>}
         <AppTextInput
