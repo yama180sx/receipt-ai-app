@@ -52,9 +52,12 @@ export async function findDuplicateCandidates(familyGroupId: number, parsedData:
     const phoneMatches = phoneNumber !== null && candidatePhone !== null && phoneNumber === candidatePhone;
     const candidateStoreName = comparableStoreName(names[index + 1]);
     const nameMatches = Boolean(storeName) && candidateStoreName === storeName;
-    return { candidate, matches: phoneMatches || nameMatches };
+    const matchReasons: Array<'store_name' | 'store_phone_number'> = [];
+    if (nameMatches) matchReasons.push('store_name');
+    if (phoneMatches) matchReasons.push('store_phone_number');
+    return { candidate, matchReasons };
   });
-  return matches.filter((item) => item.matches).slice(0, 51).map((item) => item.candidate);
+  return matches.filter((item) => item.matchReasons.length > 0).slice(0, 51).map(({ candidate, matchReasons }) => ({ ...candidate, matchReasons }));
 }
 
 /** レシート日時は日本時間として解釈する。APIのISO日時も受け付け、実行環境のTZに依存させない。 */
