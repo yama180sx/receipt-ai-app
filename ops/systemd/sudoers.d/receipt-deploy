@@ -5,6 +5,8 @@ Cmnd_Alias RECAIPT_DEPLOY_UNITS = /usr/bin/systemctl start receipt-deploy-dev.se
   /usr/bin/systemctl start receipt-expo-go-dev.service, \
   /usr/bin/systemctl stop receipt-expo-go-dev.service, \
   /usr/local/libexec/receipt-provision-dev-verification-user dev, \
+  /usr/local/libexec/receipt-reset-dev-receipts dev --dry-run, \
+  /usr/local/libexec/receipt-reset-dev-receipts dev --apply, \
   /usr/bin/systemctl start receipt-expo-go-stable.service, \
   /usr/bin/systemctl stop receipt-expo-go-stable.service
 cntnt001 ALL=(root) NOPASSWD: RECAIPT_DEPLOY_UNITS
