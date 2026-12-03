@@ -50,6 +50,7 @@
 | `libexec/receipt-provision-a5m-readonly` | `/usr/local/libexec/receipt-provision-a5m-readonly` | root:root / 0750 |
 | `libexec/receipt-emergency-password-reset` | `/usr/local/libexec/receipt-emergency-password-reset` | root:root / 0750 |
 | `libexec/receipt-provision-dev-verification-user` | `/usr/local/libexec/receipt-provision-dev-verification-user` | root:root / 0750 |
+| `libexec/receipt-reset-dev-receipts` | `/usr/local/libexec/receipt-reset-dev-receipts` | root:root / 0750 |
 | `units/*.service`, `units/*.timer` | `/etc/systemd/system/` | root:root / 0644 |
 | `config/{dev,stable}.env.example` | `/etc/receipt-ai-app/{dev,stable}.env` | root:root / 0600 |
 | `config/kagoya-validation-deploy.env.example` | `/etc/receipt-ai-app/kagoya-validation/deploy.env` | root:root / 0600 |
@@ -57,6 +58,10 @@
 | `sudoers.d/receipt-deploy` | `/etc/sudoers.d/receipt-deploy` | root:root / 0440 |
 
 credentialの論理名は、deployでは`backend_database_url`、`backend_jwt_secret`、`backend_totp_encryption_key`、`backend_gemini_api_key`、`backend_ai_budget_discord_webhook`、`backend_smtp_user`、`backend_smtp_password`、`backend_smtp_from`、`postgres_password`、backupでは`db_password`、`backup_discord_webhook_url`に固定する。devとstableはcredentialを共有しない。TOTPの暗号化・復号は`backend_totp_encryption_key`だけを使用し、JWT鍵をTOTP用途へ渡さない。
+
+## devレシート初期化（Issue #166）
+
+`sudo /usr/local/libexec/receipt-reset-dev-receipts dev --dry-run`は削除対象の件数を確認するだけである。`--apply`はTTYで固定確認語を受け取り、直前のdevバックアップが成功した後に限り、devのbackend/frontendを停止して専用CLIを実行し、devを再デプロイする。学習辞書・分類履歴・分類マスターを保持する。stableおよびKAGOYAにはこのhelperを使用しない。新しいhelperとsudoers設定をroot管理位置へ設置してから利用する。
 
 Cloudflare R2オフサイトbackupは`r2_access_key_id`、`r2_secret_access_key`、`rclone_crypt_password`、`rclone_crypt_salt`を環境別encrypted credentialとして使用する。後者2つはrcloneの`obscure`形式で登録し、平文のcrypt鍵・rclone設定ファイルを永続化しない。R2 endpointとbucket名は秘密値ではないが、root所有`offsite-{env}.env`だけへ置き、Git・Issue・通知へ実値を記録しない。
 
