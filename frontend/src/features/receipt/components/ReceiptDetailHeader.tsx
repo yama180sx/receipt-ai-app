@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { AppTextInput } from '../../../components/ui';
 import type { ReceiptDetail } from '../../../types/receipt';
 import { receiptDetailStyles as styles } from '../styles/receiptDetailStyles';
+import { formatReceiptDateInput, formatReceiptDateTimeDisplay } from '../utils/receiptDateInput';
 
 type Props = {
   isEditing: boolean;
@@ -38,21 +39,13 @@ export const ReceiptDetailHeader: React.FC<Props> = ({
       {isEditing ? (
         <AppTextInput
           style={styles.dateInput}
-          value={editData.date ? new Date(editData.date).toISOString().replace('T', ' ').substring(0, 16) : ''}
+          value={formatReceiptDateInput(editData.date)}
           onChangeText={(val) => onUpdateField('date', val)}
           placeholder="YYYY-MM-DD HH:mm"
         />
       ) : (
         <Text style={styles.detailDate}>
-          {receipt.date
-            ? new Date(receipt.date).toLocaleString('ja-JP', {
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-              })
-            : '日付不明'}
+          {formatReceiptDateTimeDisplay(receipt.date) || '日付不明'}
         </Text>
       )}
     </View>

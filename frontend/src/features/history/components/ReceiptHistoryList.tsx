@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from 'react
 import { cardStyles } from '../../../theme/cardStyles';
 import { colors } from '../../../theme/colors';
 import type { ReceiptDetail } from '../../../types/receipt';
+import { formatReceiptDateDisplay } from '../../receipt/utils/receiptDateInput';
 import { receiptHistoryStyles as styles } from '../styles/receiptHistoryStyles';
 
 type ReceiptHistoryListProps = {
@@ -50,7 +51,7 @@ export function ReceiptHistoryList({
           >
             <View style={styles.cardHeader}>
               <Text style={styles.date}>
-                {item.date ? new Date(item.date).toLocaleDateString('ja-JP') : '日付不明'}
+                {formatReceiptDateDisplay(item.date) || '日付不明'}
               </Text>
               <Text style={[styles.store, isSelected && isWide && { color: colors.primary }]} numberOfLines={1}>
                 {item.storeName || '店名不明'}

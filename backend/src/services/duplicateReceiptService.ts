@@ -12,6 +12,13 @@ export function comparableStoreName(value: string): string {
   return getCleanText(value).replace(/^ダイソー(?=\s|$)/, 'daiso');
 }
 
+const RECEIPT_TIME_ZONE_OFFSET = '+09:00';
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  const value = new Date(Date.UTC(year, month - 1, day));
+  return value.getUTCFullYear() === year && value.getUTCMonth() === month - 1 && value.getUTCDate() === day;
+}
+
 export function unreviewedDuplicateId(candidates: Array<{ id: number }>, reviewedIds: number[]): number | null {
   const reviewed = new Set(reviewedIds);
   return candidates.find((candidate) => !reviewed.has(candidate.id))?.id ?? null;
@@ -22,15 +29,17 @@ export async function findDuplicateCandidates(familyGroupId: number, parsedData:
   const rawDate = parsedData.purchaseDate || parsedData.date;
   const date = parseReceiptDate(rawDate);
   if (!date || !parsedData.storeName?.trim() || parsedData.totalAmount == null || !Number.isFinite(Number(parsedData.totalAmount))) return [];
-  const dateOnly = !/\d{2}:\d{2}$/.test(rawDate!.trim());
-  const start = new Date(date);
-  const end = new Date(date);
-  if (dateOnly) {
-    start.setHours(0, 0, 0, 0);
-    end.setHours(23, 59, 59, 999);
+  const dateOnlyMatch = rawDate!.trim().match(/^(\d{4})[-/.](\d{2})[-/.](\d{2})$/);
+  let start: Date;
+  let end: Date;
+  if (dateOnlyMatch) {
+    const [, year, month, day] = dateOnlyMatch;
+    const datePrefix = `${year}-${month}-${day}`;
+    start = new Date(`${datePrefix}T00:00:00.000${RECEIPT_TIME_ZONE_OFFSET}`);
+    end = new Date(`${datePrefix}T23:59:59.999${RECEIPT_TIME_ZONE_OFFSET}`);
   } else {
-    start.setTime(start.getTime() - 60_000);
-    end.setTime(end.getTime() + 60_000);
+    start = new Date(date.getTime() - 60_000);
+    end = new Date(date.getTime() + 60_000);
   }
   const candidates = await lookup({ familyGroupId, totalAmount: Math.round(Number(parsedData.totalAmount)), date: { gte: start, lte: end } });
   if (candidates.length === 0) return [];
@@ -41,19 +50,35 @@ export async function findDuplicateCandidates(familyGroupId: number, parsedData:
   return matches.filter((item) => item.store === storeName).slice(0, 51).map((item) => item.candidate);
 }
 
-/** Gemini / フロントと同じ日付パース（saveParsedReceipt と整合） */
+/** レシート日時は日本時間として解釈する。APIのISO日時も受け付け、実行環境のTZに依存させない。 */
 export function parseReceiptDate(dateStr: string | null | undefined): Date | null {
   if (!dateStr) return null;
 
-  const match = dateStr.trim().match(/^(\d{4})[-\/\.](\d{2})[-\/\.](\d{2})(?:\s+(\d{2}):(\d{2}))?$/);
+  const value = dateStr.trim();
+  const zonedMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/i);
+  if (zonedMatch) {
+    const [, year, month, day, hour, minute, second = '0'] = zonedMatch;
+    const y = Number(year);
+    const m = Number(month);
+    const d = Number(day);
+    const hh = Number(hour);
+    const mm = Number(minute);
+    const ss = Number(second);
+    if (!isValidCalendarDate(y, m, d) || hh > 23 || mm > 59 || ss > 59) return null;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  const match = value.match(/^(\d{4})[-\/\.](\d{2})[-\/\.](\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
   if (match) {
-    const y = parseInt(match[1], 10);
-    const m = parseInt(match[2], 10);
-    const d = parseInt(match[3], 10);
-    const hh = match[4] ? parseInt(match[4], 10) : 0;
-    const mm = match[5] ? parseInt(match[5], 10) : 0;
-    const date = new Date(y, m - 1, d, hh, mm, 0, 0);
-    if (date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d && date.getHours() === hh && date.getMinutes() === mm) return date;
+    const y = Number(match[1]);
+    const m = Number(match[2]);
+    const d = Number(match[3]);
+    const hh = match[4] ? Number(match[4]) : 0;
+    const mm = match[5] ? Number(match[5]) : 0;
+    if (!isValidCalendarDate(y, m, d) || hh > 23 || mm > 59) return null;
+    const date = new Date(`${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00.000${RECEIPT_TIME_ZONE_OFFSET}`);
+    if (!Number.isNaN(date.getTime())) return date;
   }
 
   return null;

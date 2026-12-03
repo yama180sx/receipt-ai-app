@@ -4,6 +4,7 @@ import type { ProductClassificationReviewItem } from '../../../api/generated';
 import { getProductClassificationDisplay } from '../../../utils/productClassificationDisplay';
 import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
+import { formatReceiptDateDisplay } from '../../receipt/utils/receiptDateInput';
 
 type Props = { items: ProductClassificationReviewItem[]; onSelect: (item: ProductClassificationReviewItem) => void };
 
@@ -14,7 +15,7 @@ export const ProductClassificationReviewList: React.FC<Props> = ({ items, onSele
     const classification = getProductClassificationDisplay(entry.item);
     return <TouchableOpacity style={styles.card} onPress={() => onSelect(entry)} accessibilityRole="button">
       <View style={styles.head}><Text style={styles.name}>{entry.item.name}</Text><Text style={styles.price}>¥{Math.round(entry.item.price * entry.item.quantity).toLocaleString()}</Text></View>
-      <Text style={styles.store}>{entry.storeName}・{entry.receiptDate ? new Date(entry.receiptDate).toLocaleDateString('ja-JP') : '日付不明'}</Text>
+      <Text style={styles.store}>{entry.storeName}・{formatReceiptDateDisplay(entry.receiptDate) || '日付不明'}</Text>
       <Text style={styles.detail}>{classification.label}{classification.detail ? `（${classification.detail}）` : ''}</Text>
       <Text style={styles.action}>タップして商品種別を修正</Text>
     </TouchableOpacity>;
