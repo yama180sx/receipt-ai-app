@@ -52,6 +52,7 @@
 | `libexec/receipt-provision-dev-verification-user` | `/usr/local/libexec/receipt-provision-dev-verification-user` | root:root / 0750 |
 | `libexec/receipt-reset-dev-receipts` | `/usr/local/libexec/receipt-reset-dev-receipts` | root:root / 0750 |
 | `libexec/receipt-issue-170-baseline-plan` | `/usr/local/libexec/receipt-issue-170-baseline-plan` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-curate` | `/usr/local/libexec/receipt-issue-170-baseline-curate` | root:root / 0750 |
 | `units/*.service`, `units/*.timer` | `/etc/systemd/system/` | root:root / 0644 |
 | `config/{dev,stable}.env.example` | `/etc/receipt-ai-app/{dev,stable}.env` | root:root / 0600 |
 | `config/kagoya-validation-deploy.env.example` | `/etc/receipt-ai-app/kagoya-validation/deploy.env` | root:root / 0600 |
@@ -79,6 +80,8 @@ R2読み戻し検証は`receipt-offsite-verify-{dev,stable}.service`を手動起
 第2段階はroot helper `receipt-offsite-restore-isolated-login-acceptance`をTTYから直接起動する。helperは`systemd-run --pty --wait`で一時serviceを作り、JWT/TOTP鍵だけをroot専用`/run`へ短時間配置するため、パスワードとTOTPコードは呼出元端末だけで対話入力され、`systemctl start`やargv・shell history・journalへ渡らない。復元済み世代だけに空のValkeyとworkerなしbackendをinternal network内で起動する。host portは公開せず、受入専用DBパスワードとJWT/TOTP鍵だけをroot専用`/run`へ短時間配置する。Gemini、SMTP、Discord、AI Budget credentialは配備しない。パスワードとTOTPコードは対話入力で、argv・shell history・journalへ出力しない。削除は既存の明示cleanupを使い、backend、Valkey、DB、network、uploads、一時secretを回収する。
 
 Issue #170の初期データ候補を確認する時は、root helper `receipt-issue-170-baseline-plan dev YYYYMMDD_HHMMSS --dry-run`を使う。指定した隔離復元generationのPostgreSQLとuploadsだけを読み取り、FamilyGroup 1の保持候補、他世帯の除外候補、レシート関連件数、共通マスター・運用データ件数、uploadsファイル数を値なしJSONで出力する。世帯名、利用者名、プロンプト本文、メールアドレス、画像パス、レコード値は出力しない。このhelperは計画確認専用で、データの変更・書き出し・他generationや稼働環境への接続は行わない。対象generationはrestore-record、root所有、internal network、host port未公開を確認してから照会する。
+
+棚卸しをレビューした後、root helper `receipt-issue-170-baseline-curate dev YYYYMMDD_HHMMSS --apply`は、同一の隔離PostgreSQL内に`receipt_issue170_baseline`という別DBを作り、確認済みのFamilyGroup 1データと共通マスター・設定だけを残す。実行前に確認済みinventoryの件数が一致することを検査し、TTYで固定確認語を要求する。レシート、明細、解析ジョブ、履歴系運用ログ、監査台帳、他世帯を除外し、アカウントのパスワードhashとTOTPを消去、招待コードを再発行する。予算の通知先を消し、停止状態を解除して、管理者を選択世帯のADMINから再割当てする。出力は検証済み件数だけである。元の`receipt_db`とuploadsは変更・削除しない。作成した別DBだけを回収する場合は、同じgenerationに対して`--cleanup`と固定確認語を使う。
 
 deploy unitは`RuntimeDirectoryPreserve=yes`で、稼働中コンテナが参照する最新世代を同一boot中は保持する。host再起動後にもroot管理コンテナを復旧する運用にする場合は、devでの回帰確認後に人間が`receipt-deploy-*.service`をenableし、Docker起動後に固定refから再デプロイされることを確認する。enableはテンプレートの変更だけでは有効化されない。
 
