@@ -114,6 +114,5 @@ SQL
 )"
 
 readonly upload_count="$(find "${uploads}" -type f -printf '.' | wc -c | tr -d '[:space:]')"
-docker exec "${container}" psql -X -qAt -U cntadm -d receipt_db \
-  -v ON_ERROR_STOP=1 -v timestamp="${timestamp}" -v upload_count="${upload_count}" \
-  -c "${sql}" || die
+printf '%s\n' "${sql}" | docker exec -i "${container}" psql -X -qAt -U cntadm -d receipt_db \
+  -v ON_ERROR_STOP=1 -v timestamp="${timestamp}" -v upload_count="${upload_count}" || die
