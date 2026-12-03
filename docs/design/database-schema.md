@@ -208,6 +208,7 @@ root専用CLIによるTOTP再暗号化の追記型監査。利用者名、TOTP�
 | familyGroupId | Int | No | — | — | FamilyGroup.id | — | 複合 |
 | memberId | Int | No | — | — | FamilyMember.id | — | — |
 | storeName | String | No | — | — | — | — | — |
+| storePhoneNumber | String | Yes | — | — | — | — | — |
 | normalizedStoreName | String | No | `""` | — | — | — | GIN（`pg_trgm`） |
 | date | DateTime | No | — | — | — | — | 複合 |
 | totalAmount | Int | No | — | — | — | — | — |

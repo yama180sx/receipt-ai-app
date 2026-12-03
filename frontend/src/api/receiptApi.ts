@@ -56,7 +56,7 @@ export type ListProductClassificationReviewItemsParams = {
 
 /** レシート・ジョブ・按分 API（/api/receipts/*, /family-groups/members） */
 export const receiptApi = {
-  async findDuplicateCandidates(input: { storeName: string; purchaseDate: string; totalAmount: number }): Promise<{ candidates: DuplicateCandidate[]; hasMore: boolean }> {
+  async findDuplicateCandidates(input: { storeName: string; storePhoneNumber?: string | null; purchaseDate: string; totalAmount: number }): Promise<{ candidates: DuplicateCandidate[]; hasMore: boolean }> {
     const res = await apiClient.post('/receipts/duplicate-candidates', input);
     return requireSuccessResponse<{ candidates: DuplicateCandidate[]; hasMore: boolean }>('/receipts/duplicate-candidates', res?.data).data;
   },

@@ -971,7 +971,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 確認済み店舗名・日時・金額で世帯内の重複候補を検索 */
+        /** 店舗名または店舗電話番号・日時・金額で世帯内の重複候補を検索 */
         post: {
             parameters: {
                 query?: never;
@@ -983,6 +983,8 @@ export interface paths {
                 content: {
                     "application/json": {
                         storeName: string;
+                        /** @description レシートに印字された店舗電話番号。比較用。 */
+                        storePhoneNumber?: string | null;
                         purchaseDate: string;
                         totalAmount: number;
                     };
@@ -2787,6 +2789,8 @@ export interface components {
         };
         ParsedReceiptCommitData: {
             storeName: string;
+            /** @description レシートに印字された店舗電話番号。未記載・判読不能の場合はnull。 */
+            storePhoneNumber?: string | null;
             purchaseDate?: string;
             date?: string;
             totalAmount: number;

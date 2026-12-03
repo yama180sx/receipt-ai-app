@@ -165,13 +165,13 @@ export async function findReceiptForDuplicate(
 export async function findDuplicateReceiptCandidates(where: Prisma.ReceiptWhereInput) {
   return prisma.receipt.findMany({
     where,
-    select: { id: true, storeName: true, date: true, totalAmount: true, imagePath: true },
+    select: { id: true, storeName: true, storePhoneNumber: true, date: true, totalAmount: true, imagePath: true },
     orderBy: { id: 'desc' },
   });
 }
 
 export async function findDuplicateReceiptCandidatesInTx(tx: PrismaTx, where: Prisma.ReceiptWhereInput) {
-  return tx.receipt.findMany({ where, select: { id: true, storeName: true, date: true, totalAmount: true, imagePath: true }, orderBy: { id: 'desc' } });
+  return tx.receipt.findMany({ where, select: { id: true, storeName: true, storePhoneNumber: true, date: true, totalAmount: true, imagePath: true }, orderBy: { id: 'desc' } });
 }
 
 export async function lockReceiptFamilyInTx(tx: PrismaTx, familyGroupId: number): Promise<void> {

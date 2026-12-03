@@ -21,6 +21,7 @@ export type ReceiptCreateWithItemsInput = {
   memberId: number;
   familyGroupId: number;
   storeName: string;
+  storePhoneNumber: string | null;
   normalizedStoreName: string;
   date: Date;
   totalAmount: number;
@@ -56,6 +57,7 @@ export async function createReceiptInTx(tx: PrismaTx, input: ReceiptCreateWithIt
       memberId: input.memberId,
       familyGroupId: input.familyGroupId,
       storeName: input.storeName,
+      storePhoneNumber: input.storePhoneNumber,
       normalizedStoreName: input.normalizedStoreName,
       date: input.date,
       totalAmount: input.totalAmount,

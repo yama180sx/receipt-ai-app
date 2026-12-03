@@ -58,8 +58,8 @@ export function useReceiptScan({
     const purchaseDate = receiptData.purchaseDate?.trim() ?? '';
     const totalAmount = totalOverride.trim() === '' ? calculatedTotal : Number(totalOverride);
     if (!storeName || !isValidReceiptDate(purchaseDate) || ((receiptData.totalAmount == null || !Number.isFinite(Number(receiptData.totalAmount))) && totalOverride.trim() === '') || !Number.isSafeInteger(totalAmount) || totalAmount < 0) return null;
-    return { storeName, purchaseDate, totalAmount };
-  }, [receiptData.storeName, receiptData.purchaseDate, receiptData.totalAmount, totalOverride, calculatedTotal]);
+    return { storeName, storePhoneNumber: receiptData.storePhoneNumber, purchaseDate, totalAmount };
+  }, [receiptData.storeName, receiptData.storePhoneNumber, receiptData.purchaseDate, receiptData.totalAmount, totalOverride, calculatedTotal]);
   const lookupKey = lookupInput ? JSON.stringify(lookupInput) : '';
   useEffect(() => {
     if (!lookupInput) return undefined;

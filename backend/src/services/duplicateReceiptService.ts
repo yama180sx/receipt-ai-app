@@ -1,4 +1,5 @@
 import { getCleanText, normalizeStoreNames } from '../utils/normalizer';
+import { normalizeReceiptStorePhoneNumber } from '../utils/receiptStorePhoneNumber';
 import type { ReceiptDuplicateCheckInput } from '../types/receipt';
 import { findDuplicateReceiptCandidates, findReceiptForDuplicate } from '../repositories/receiptRepository';
 
@@ -24,7 +25,7 @@ export function unreviewedDuplicateId(candidates: Array<{ id: number }>, reviewe
   return candidates.find((candidate) => !reviewed.has(candidate.id))?.id ?? null;
 }
 
-/** 同じ金額・日時に加え、世帯別店舗マスタで正規化した店名も一致する候補を返す。 */
+/** 同じ金額・日時に加え、電話番号または世帯別店舗マスタで正規化した店名が一致する候補を返す。 */
 export async function findDuplicateCandidates(familyGroupId: number, parsedData: ReceiptDuplicateCheckInput, lookup = findDuplicateReceiptCandidates, normalize = normalizeStoreNames) {
   const rawDate = parsedData.purchaseDate || parsedData.date;
   const date = parseReceiptDate(rawDate);
@@ -43,11 +44,17 @@ export async function findDuplicateCandidates(familyGroupId: number, parsedData:
   }
   const candidates = await lookup({ familyGroupId, totalAmount: Math.round(Number(parsedData.totalAmount)), date: { gte: start, lte: end } });
   if (candidates.length === 0) return [];
+  const phoneNumber = normalizeReceiptStorePhoneNumber(parsedData.storePhoneNumber);
   const names = await normalize([parsedData.storeName, ...candidates.map((candidate) => candidate.storeName)], familyGroupId, true);
   const storeName = comparableStoreName(names[0]);
-  if (!storeName) return [];
-  const matches = candidates.map((candidate, index) => ({ candidate, store: comparableStoreName(names[index + 1]) }));
-  return matches.filter((item) => item.store === storeName).slice(0, 51).map((item) => item.candidate);
+  const matches = candidates.map((candidate, index) => {
+    const candidatePhone = normalizeReceiptStorePhoneNumber(candidate.storePhoneNumber);
+    const phoneMatches = phoneNumber !== null && candidatePhone !== null && phoneNumber === candidatePhone;
+    const candidateStoreName = comparableStoreName(names[index + 1]);
+    const nameMatches = Boolean(storeName) && candidateStoreName === storeName;
+    return { candidate, matches: phoneMatches || nameMatches };
+  });
+  return matches.filter((item) => item.matches).slice(0, 51).map((item) => item.candidate);
 }
 
 /** レシート日時は日本時間として解釈する。APIのISO日時も受け付け、実行環境のTZに依存させない。 */

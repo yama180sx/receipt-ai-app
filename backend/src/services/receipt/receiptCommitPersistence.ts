@@ -1,5 +1,6 @@
 import logger from '../../utils/logger';
 import { getCleanText } from '../../utils/normalizer';
+import { normalizeReceiptStorePhoneNumber } from '../../utils/receiptStorePhoneNumber';
 import type { PrismaTx } from '../../utils/prismaTransaction';
 import type { ParsedItem, ReceiptCommitPayload } from '../../types/receipt';
 import {
@@ -81,6 +82,7 @@ export async function persistReceiptCommitInTx(
     memberId,
     familyGroupId,
     storeName: officialStoreName,
+    storePhoneNumber: normalizeReceiptStorePhoneNumber(parsedData.storePhoneNumber),
     normalizedStoreName: getCleanText(officialStoreName),
     date: jstDate,
     totalAmount,
