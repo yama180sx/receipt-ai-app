@@ -359,6 +359,8 @@ model Receipt {
   memberId                    Int
   member                      FamilyMember                 @relation(fields: [memberId], references: [id])
   storeName                   String
+  /// レシートに印字された店舗電話番号（数字のみの正規化値）。
+  storePhoneNumber            String?
   normalizedStoreName         String                       @default("")
   date                        DateTime                     @db.Timestamptz(3)
   totalAmount                 Int // 支払合計（税込）

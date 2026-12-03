@@ -61,8 +61,8 @@ it('queries the full Japan-local day when only a purchase date is known', async 
 
 it('returns only matching store names after aliases are resolved', async () => {
   vi.mocked(findDuplicateReceiptCandidates).mockResolvedValueOnce([
-    { id: 1, storeName: 'DAISO', date: new Date(), totalAmount: 1430, imagePath: null },
-    { id: 2, storeName: '別店舗', date: new Date(), totalAmount: 1430, imagePath: null },
+    { id: 1, storeName: 'DAISO', storePhoneNumber: null, date: new Date(), totalAmount: 1430, imagePath: null },
+    { id: 2, storeName: '別店舗', storePhoneNumber: null, date: new Date(), totalAmount: 1430, imagePath: null },
   ]);
   const result = await findDuplicateCandidates(3, { storeName: 'ダイソー', purchaseDate: '2026-11-23 17:27', totalAmount: 1430 });
   expect(result.map((item) => item.id)).toEqual([1]);
@@ -70,8 +70,8 @@ it('returns only matching store names after aliases are resolved', async () => {
 
 it('marks a tray item as a possible duplicate even if a different store is returned first', async () => {
   vi.mocked(findDuplicateReceiptCandidates).mockResolvedValueOnce([
-    { id: 2, storeName: '別店舗', date: new Date(), totalAmount: 1430, imagePath: null },
-    { id: 1, storeName: 'DAISO イオン店', date: new Date(), totalAmount: 1430, imagePath: null },
+    { id: 2, storeName: '別店舗', storePhoneNumber: null, date: new Date(), totalAmount: 1430, imagePath: null },
+    { id: 1, storeName: 'DAISO イオン店', storePhoneNumber: null, date: new Date(), totalAmount: 1430, imagePath: null },
   ]);
   expect(await checkDuplicateReceipt(3, { storeName: 'ダイソー イオン店', purchaseDate: '2026-11-23 17:27', totalAmount: 1430 })).toEqual({ duplicateSuspected: true, existingReceiptId: 1 });
 });

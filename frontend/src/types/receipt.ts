@@ -45,6 +45,7 @@ export interface ParsedReceiptItemInput {
 /** commit 前の parsedData（ViewModel — api-spec §5.3 準拠、OpenAPI CommitReceiptRequest とは別） */
 export interface ParsedReceiptData {
   storeName: string;
+  storePhoneNumber?: string | null;
   purchaseDate: string;
   totalAmount: number;
   taxAmount?: number | string;

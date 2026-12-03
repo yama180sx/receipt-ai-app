@@ -636,7 +636,7 @@ paths:
   /receipts/duplicate-candidates:
     post:
       tags: [receipt]
-      summary: 確認済み店舗名・日時・金額で世帯内の重複候補を検索
+      summary: 店舗名または店舗電話番号・日時・金額で世帯内の重複候補を検索
       security:
         - bearerAuth: []
       requestBody:
@@ -648,6 +648,7 @@ paths:
               required: [storeName, purchaseDate, totalAmount]
               properties:
                 storeName: { type: string }
+                storePhoneNumber: { type: string, nullable: true, description: レシートに印字された店舗電話番号。比較用。 }
                 purchaseDate: { type: string }
                 totalAmount: { type: number }
       responses:
@@ -2097,6 +2098,10 @@ components:
       properties:
         storeName:
           type: string
+        storePhoneNumber:
+          type: string
+          nullable: true
+          description: レシートに印字された店舗電話番号。未記載・判読不能の場合はnull。
         purchaseDate:
           type: string
         date:
