@@ -38,7 +38,7 @@ export const ReceiptDetailHeader: React.FC<Props> = ({
 
       {receipt.storePhoneNumber ? (
         <Text style={styles.detailDate} selectable>
-          店舗電話番号（照合用）: {receipt.storePhoneNumber}
+          電話番号: {receipt.storePhoneNumber}
         </Text>
       ) : null}
 
