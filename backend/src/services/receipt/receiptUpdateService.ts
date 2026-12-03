@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/appError';
 import { getCleanText } from '../../utils/normalizer';
+import { parseReceiptDate } from '../duplicateReceiptService';
 import { runInTransaction, type PrismaTx } from '../../utils/prismaTransaction';
 import type { ReceiptCreateItemInput } from '../../types/receipt';
 import type { TenantContext } from '../../utils/context';
@@ -79,9 +80,11 @@ async function applyFullReceiptUpdateInTx(
     return sum + Number(i.price || 0) * Number(i.quantity || 0);
   }, 0);
   const finalTotal = Math.round(calculatedTotal);
+  const parsedDate = date ? parseReceiptDate(date) : undefined;
+  if (date && !parsedDate) throw new AppError('購入日時を確認してください。', 400);
 
   await patchReceiptInTx(tx, receiptId, {
-    date: date ? new Date(date) : undefined,
+    date: parsedDate ?? undefined,
     storeName: storeName || undefined,
     normalizedStoreName: storeName ? getCleanText(storeName) : undefined,
     totalAmount: finalTotal,

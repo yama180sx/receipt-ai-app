@@ -13,9 +13,19 @@ describe('receipt date parsing', () => {
     }
   });
 
-  it('accepts a calendar date with or without a time', () => {
-    expect(parseReceiptDate('2026-11-23 17:27')?.getHours()).toBe(17);
-    expect(parseReceiptDate('2026-11-23')?.getDate()).toBe(23);
+  it('interprets local receipt dates as Japan time, independently of the Node timezone', () => {
+    expect(parseReceiptDate('2026-11-23 17:27')?.toISOString()).toBe('2026-11-23T08:27:00.000Z');
+    expect(parseReceiptDate('2026-11-23')?.toISOString()).toBe('2026-11-22T15:00:00.000Z');
+  });
+
+  it('accepts an API ISO timestamp without shifting its instant', () => {
+    expect(parseReceiptDate('2026-11-23T08:27:00.000Z')?.toISOString()).toBe('2026-11-23T08:27:00.000Z');
+  });
+
+  it('rejects impossible dates and out-of-range clock values in zoned input', () => {
+    for (const value of ['2026-02-30T08:27:00.000Z', '2026-11-23T25:00:00.000Z', '2026-11-23T08:60:00.000Z']) {
+      expect(parseReceiptDate(value)).toBeNull();
+    }
   });
 });
 
@@ -30,11 +40,23 @@ it('equates DAISO and ダイソー while preserving the branch name', () => {
 });
 
 it('searches within the same household and amount, including midnight as a precise time', async () => {
+  vi.mocked(findDuplicateReceiptCandidates).mockClear();
   await findDuplicateCandidates(3, { storeName: '店', purchaseDate: '2026-11-23 00:00', totalAmount: 1430 });
   const query = vi.mocked(findDuplicateReceiptCandidates).mock.calls[0][0];
   expect(query).toMatchObject({ familyGroupId: 3, totalAmount: 1430 });
   const range = query.date as { gte: Date; lte: Date };
   expect(range.lte.getTime() - range.gte.getTime()).toBe(120000);
+  expect(range.gte.toISOString()).toBe('2026-11-22T14:59:00.000Z');
+  expect(range.lte.toISOString()).toBe('2026-11-22T15:01:00.000Z');
+});
+
+it('queries the full Japan-local day when only a purchase date is known', async () => {
+  vi.mocked(findDuplicateReceiptCandidates).mockClear();
+  await findDuplicateCandidates(3, { storeName: '店', purchaseDate: '2026-11-23', totalAmount: 1430 });
+  const query = vi.mocked(findDuplicateReceiptCandidates).mock.calls[0][0];
+  const range = query.date as { gte: Date; lte: Date };
+  expect(range.gte.toISOString()).toBe('2026-11-22T15:00:00.000Z');
+  expect(range.lte.toISOString()).toBe('2026-11-23T14:59:59.999Z');
 });
 
 it('returns only matching store names after aliases are resolved', async () => {

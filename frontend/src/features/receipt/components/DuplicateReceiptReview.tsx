@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import type { DuplicateCandidate } from '../../../api/generated';
 import { useReceiptImageSource } from '../../../utils/receiptImageSource';
+import { formatReceiptDateTimeDisplay } from '../utils/receiptDateInput';
 import { ReceiptImageViewer } from './ReceiptImageViewer';
 
 type Props = { candidates: DuplicateCandidate[]; currentImage: ImageSourcePropType | null; currentStore: string; currentDate: string; currentTotal: number; onClose: () => void; onConfirm: () => void };
@@ -24,7 +25,7 @@ export function DuplicateReceiptReview({ candidates, currentImage, currentStore,
       <View style={styles.page}>
         <Text style={styles.title}>登録済みのレシートと比べる</Text>
         <Text>候補 {index + 1} / {candidates.length}　{candidate.storeName}　{candidate.totalAmount}円</Text>
-        <Text>登録日時: {new Date(candidate.date).toLocaleString()}</Text>
+        <Text>登録日時: {formatReceiptDateTimeDisplay(candidate.date) || '日付不明'}</Text>
         <Text>今回: {currentStore}　{currentDate}　{currentTotal}円</Text>
         <View style={styles.row}>
           <Pressable onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })}><Text style={styles.action}>前の画像へ</Text></Pressable>
