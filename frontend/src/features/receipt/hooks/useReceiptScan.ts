@@ -55,10 +55,11 @@ export function useReceiptScan({
 
   const lookupInput = useMemo(() => {
     const storeName = receiptData.storeName?.trim() ?? '';
+    const storePhoneNumber = receiptData.storePhoneNumber?.trim() || null;
     const purchaseDate = receiptData.purchaseDate?.trim() ?? '';
     const totalAmount = totalOverride.trim() === '' ? calculatedTotal : Number(totalOverride);
     if (!storeName || !isValidReceiptDate(purchaseDate) || ((receiptData.totalAmount == null || !Number.isFinite(Number(receiptData.totalAmount))) && totalOverride.trim() === '') || !Number.isSafeInteger(totalAmount) || totalAmount < 0) return null;
-    return { storeName, storePhoneNumber: receiptData.storePhoneNumber, purchaseDate, totalAmount };
+    return { storeName, storePhoneNumber, purchaseDate, totalAmount };
   }, [receiptData.storeName, receiptData.storePhoneNumber, receiptData.purchaseDate, receiptData.totalAmount, totalOverride, calculatedTotal]);
   const lookupKey = lookupInput ? JSON.stringify(lookupInput) : '';
   useEffect(() => {
@@ -117,7 +118,12 @@ export function useReceiptScan({
       const totalAmount = totalOverride.trim() === '' ? calculatedTotal : Number(totalOverride);
       if (!Number.isFinite(totalAmount) || !Number.isInteger(totalAmount) || totalAmount < 0) { showAlert('金額を確認してください', '正しい合計金額を入力してください。'); return; }
       if (!reviewed) {
-        const result = await receiptApi.findDuplicateCandidates({ storeName: receiptData.storeName, purchaseDate: receiptData.purchaseDate, totalAmount });
+        const result = await receiptApi.findDuplicateCandidates({
+          storeName: receiptData.storeName,
+          storePhoneNumber: receiptData.storePhoneNumber?.trim() || null,
+          purchaseDate: receiptData.purchaseDate,
+          totalAmount,
+        });
         if (result.hasMore) { showAlert('候補が多すぎます', '履歴で確認してください。'); return; }
         if (result.candidates.length) { setCandidates(result.candidates); return; }
       }
@@ -126,6 +132,7 @@ export function useReceiptScan({
         reviewedDuplicateIds: reviewed ?? [],
         parsedData: {
           ...receiptData,
+          storePhoneNumber: receiptData.storePhoneNumber?.trim() || null,
           totalAmount,
           taxAmount: parseFloat(String(receiptData.taxAmount)) || 0,
           items: receiptData.items.map((item) => ({
