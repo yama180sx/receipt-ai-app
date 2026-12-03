@@ -39,7 +39,7 @@ describe.skipIf(!shouldRunDbIntegration())('Receipt API integration', () => {
     const suffix = Date.now();
     const name = `DAISO 試験店${suffix}`;
     const alias = `ダイソー 試験店${suffix}`;
-    const date = new Date(2026, 10, 23, 17, 27);
+    const date = new Date('2026-11-23T08:27:00.000Z');
     const created = await Promise.all([name, `別店舗${suffix}`].map((storeName) => prisma.receipt.create({
       data: { familyGroupId: 1, memberId: 1, storeName, normalizedStoreName: getCleanText(storeName), date, totalAmount: 314159 },
     })));
@@ -510,7 +510,7 @@ describe.skipIf(!shouldRunDbIntegration())('Tenant isolation (#93-1)', () => {
   it('flags store-name variants in the tray even with another store at the same time and amount', async () => {
     clearMockReceiptJobs();
     const suffix = Date.now();
-    const date = new Date(2026, 10, 23, 17, 27);
+    const date = new Date('2026-11-23T08:27:00.000Z');
     const first = await prisma.receipt.create({ data: { familyGroupId: 1, memberId: 1, storeName: `DAISO テスト店${suffix}`, date, totalAmount: 314158 } });
     const second = await prisma.receipt.create({ data: { familyGroupId: 1, memberId: 1, storeName: `別店舗${suffix}`, date, totalAmount: 314158 } });
     try {
