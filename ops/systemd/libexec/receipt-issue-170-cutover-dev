@@ -81,25 +81,6 @@ db_exists "${old_database}" && die
 [ ! -e "${old_uploads}" ] && [ ! -L "${old_uploads}" ] || die
 printf '[receipt-issue-170-cutover-dev] verified rollback backup timestamp=%s\n' "${backup_timestamp}"
 
-# From here failures leave services stopped and preserve both old data locations.
-# The printed backup timestamp and retained names provide an explicit recovery path.
-umask 077
-printf '{"schemaVersion":1,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"receipt_db","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-in-progress"}\n' \
-  "${source_generation}" "${backup_timestamp}" "${old_database}" "${old_uploads}" >"${cutover_record}" || die
-chmod 0600 "${cutover_record}" || die
-
-stage='stopping dev application'
-expo_go_was_active=0
-if systemctl is-active --quiet receipt-expo-go-dev.service; then
-  expo_go_was_active=1
-  systemctl stop receipt-expo-go-dev.service || die
-fi
-for container in "${containers[@]}"; do
-  if [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true; then
-    docker stop "${container}" >/dev/null || die
-  fi
-done
-
 stage='rotating candidate invitation code'
 docker exec -i "${db}" psql -X -qAt -U cntadm -d "${candidate_db}" -v ON_ERROR_STOP=1 <<'SQL' >/dev/null || die
 BEGIN;
@@ -168,6 +149,25 @@ SQL
     "$(printf '%s' "${validation}" | jq -c 'if (.counts|type)=="object" then .counts else {report:"unavailable"} end' 2>/dev/null || printf '{"report":"unavailable"}')" >&2
   die
 }
+
+# Candidate mutation and full validation happen before downtime. From the
+# cutover marker onward, failures leave the app stopped and all old data retained.
+umask 077
+printf '{"schemaVersion":1,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"receipt_db","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-in-progress"}\n' \
+  "${source_generation}" "${backup_timestamp}" "${old_database}" "${old_uploads}" >"${cutover_record}" || die
+chmod 0600 "${cutover_record}" || die
+
+stage='stopping dev application'
+expo_go_was_active=0
+if systemctl is-active --quiet receipt-expo-go-dev.service; then
+  expo_go_was_active=1
+  systemctl stop receipt-expo-go-dev.service || die
+fi
+for container in "${containers[@]}"; do
+  if [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ]; then
+    docker stop "${container}" >/dev/null || die
+  fi
+done
 
 stage='renaming dev databases'
 docker exec "${db}" psql -X -q -U cntadm -d postgres -v ON_ERROR_STOP=1 \
