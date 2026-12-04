@@ -263,15 +263,22 @@ SELECT jsonb_build_object(
 FROM counts;
 SQL
 )" || die
+print_validation_diagnostics() {
+  local report
+  report="$(printf '%s' "${validation}" | jq -c 'if type == "object" and (.counts | type) == "object" then .counts else {report: "unexpected-shape", valueType: type, keys: (if type == "object" then (keys | sort) else [] end)} end' 2>/dev/null || true)"
+  if [ -n "${report}" ]; then
+    printf '[receipt-issue-170-baseline-curate] sanitized validation counts: %s\n' "${report}"
+  else
+    printf '[receipt-issue-170-baseline-curate] sanitized validation report unavailable: capturedBytes=%s\n' "${#validation}"
+  fi
+}
 validation_valid="$(printf '%s' "${validation}" | jq -r 'if (.valid | type) == "boolean" then .valid else error("invalid validation report") end' 2>/dev/null)" || {
-  echo '[receipt-issue-170-baseline-curate] validation report could not be parsed; only counts will be shown if available' >&2
-  printf '%s' "${validation}" | jq -c '.counts' >&2 2>/dev/null || true
+  print_validation_diagnostics
   docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
   die
 }
 [ "${validation_valid}" = true ] || {
-  echo '[receipt-issue-170-baseline-curate] post-curation counts did not match; actual sanitized counts:' >&2
-  printf '%s' "${validation}" | jq -c '.counts' >&2 2>/dev/null || true
+  print_validation_diagnostics
   docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
   die
 }
