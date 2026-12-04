@@ -57,7 +57,7 @@ docker exec "${container}" createdb -U cntadm -T template0 "${roundtrip_db}" >/d
 roundtrip_created=true
 
 stage='restoring the exported database'
-docker exec -i "${container}" pg_restore -U cntadm --exit-on-error --no-owner --no-acl -d "${roundtrip_db}" - <"${archive_tmp}" || die
+docker exec -i "${container}" pg_restore -U cntadm --exit-on-error --no-owner --no-acl -d "${roundtrip_db}" <"${archive_tmp}" || die
 
 stage='validating the restored baseline'
 validation="$(docker exec -i "${container}" psql -X -qAt -U cntadm -d "${roundtrip_db}" -v ON_ERROR_STOP=1 <<'SQL'
