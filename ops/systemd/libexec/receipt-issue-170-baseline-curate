@@ -2,11 +2,13 @@
 # Create a curated database beside, never over, the raw isolated dev restore.
 set -euo pipefail
 
-die() { echo '[receipt-issue-170-baseline-curate] operation did not complete' >&2; exit 1; }
+stage='command validation'
+die() { echo "[receipt-issue-170-baseline-curate] operation did not complete (stage: ${stage})" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die
 [ "$#" -eq 3 ] && [ "$1" = dev ] || die
 [[ "$2" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
 case "$3" in --apply|--cleanup) action="$3" ;; *) die ;; esac
+stage='interactive terminal check'
 [ -t 0 ] && [ -t 1 ] || die
 
 readonly timestamp="$2"
@@ -18,6 +20,7 @@ readonly baseline_record="${generation}/baseline-record.json"
 
 [ -d "${generation}" ] && [ ! -L "${generation}" ] && [ -f "${generation}/restore-record.json" ] && [ ! -L "${generation}/restore-record.json" ] || die
 [ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
+stage='isolated restore validation'
 jq -e --arg timestamp "${timestamp}" \
   '.schemaVersion == 1 and .environment == "dev" and .timestamp == $timestamp and .state == "database-and-uploads-restored"' \
   "${generation}/restore-record.json" >/dev/null 2>&1 || die
@@ -34,6 +37,7 @@ database_exists() {
 }
 
 if [ "${action}" = '--cleanup' ]; then
+  stage='isolated baseline cleanup validation'
   [ "$(database_exists)" = t ] || die
   [ -f "${baseline_record}" ] && [ ! -L "${baseline_record}" ] || die
   jq -e --arg timestamp "${timestamp}" --arg database "${baseline_db}" \
@@ -50,48 +54,61 @@ fi
 [ ! -e "${baseline_record}" ] && [ ! -L "${baseline_record}" ] && [ "$(database_exists)" = f ] || die
 
 # Stop before cloning unless the exact, previously reviewed source inventory is present.
-source_matches="$(docker exec "${container}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 <<'SQL'
-SELECT
-  (SELECT count(*) FROM "FamilyGroup") = 3
-  AND (SELECT count(*) FROM "FamilyMember" WHERE "familyGroupId" = 1) = 3
-  AND (SELECT count(*) FROM "FamilyMember" WHERE "familyGroupId" = 1 AND role = 'ADMIN') = 1
-  AND (SELECT count(*) FROM "Category" WHERE "familyGroupId" = 1) = 11
-  AND (SELECT count(*) FROM "Store" WHERE "familyGroupId" = 1) = 4
-  AND (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1) = 8
-  AND (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1 AND key = 'RECEIPT_ANALYSIS' AND "isActive") = 1
-  AND (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1 AND key = 'RECEIPT_ANALYSIS_REPAIR' AND "isActive") = 1
-  AND (SELECT count(*) FROM "HouseholdProductDictionary" WHERE "familyGroupId" = 1) = 2
-  AND (SELECT count(*) FROM "ProductClassificationHistory" WHERE "familyGroupId" = 1) = 0
-  AND (SELECT count(*) FROM "ProductClassificationLearningDataAudit" WHERE "familyGroupId" = 1) = 0
-  AND (SELECT count(*) FROM "ProductClassificationReclassificationRun" WHERE "familyGroupId" = 1) = 3
-  AND (SELECT count(*) FROM "ProductClassificationReclassificationItemAudit" a JOIN "ProductClassificationReclassificationRun" r ON r.id = a."runId" WHERE r."familyGroupId" = 1) = 0
-  AND (SELECT count(*) FROM "Receipt" WHERE "familyGroupId" = 1) = 2
-  AND (SELECT count(*) FROM "Receipt" WHERE "familyGroupId" = 1 AND "imagePath" IS NOT NULL) = 2
-  AND (SELECT count(*) FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE r."familyGroupId" = 1) = 6
-  AND (SELECT count(*) FROM "ReceiptAnalysisJob" WHERE "familyGroupId" = 1) = 2
-  AND (SELECT count(*) FROM "StandardCategory") = 18
-  AND (SELECT count(*) FROM "ProductType") = 22
-  AND (SELECT count(*) FROM "StandardProductClassificationRule") = 41
-  AND (SELECT count(*) FROM "StandardProductClassificationRule" r JOIN "ProductType" pt ON pt.id = r."productTypeId" JOIN "StandardCategory" sc ON sc.id = r."standardCategoryId" WHERE r."normalizedKeyword" = 'チョコ' AND pt.code = 'chocolate' AND sc.code = 'food-snacks' AND r.priority = 100 AND r."isActive") = 1
-  AND (SELECT count(*) FROM "StandardProductClassificationRuleAudit") = 7
-  AND (SELECT count(*) FROM "AiPricingRevision") = 2
-  AND (SELECT count(*) FROM "ApiUsageLog") = 314
-  AND (SELECT count(*) FROM "GlobalAiBudgetAudit") = 8
-  AND (SELECT count(*) FROM "AiBudgetNotificationDelivery") = 20
-  AND (SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id = m."memberId" WHERE fm."familyGroupId" = 1 AND fm.role = 'ADMIN') = 1
-  AND (SELECT count(*) FROM "GlobalAiBudgetSetting") = 1
-  AND (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE id = 1 AND NOT "isEnabled" AND "monthlyBudgetJpy" = 1000 AND "warningPercent" = 50 AND "criticalPercent" = 80 AND "stopPercent" = 100 AND NOT "isStopped" AND "notifyDiscord" AND cardinality("notificationEmails") = 1) = 1;
+stage='reviewed source inventory validation'
+source_check_report="$(docker exec "${container}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 <<'SQL'
+SELECT jsonb_build_object(
+  'householdCore',
+    (SELECT count(*) FROM "FamilyGroup") = 3
+    AND (SELECT count(*) FROM "FamilyMember" WHERE "familyGroupId" = 1) = 3
+    AND (SELECT count(*) FROM "FamilyMember" WHERE "familyGroupId" = 1 AND role = 'ADMIN') = 1
+    AND (SELECT count(*) FROM "Category" WHERE "familyGroupId" = 1) = 11
+    AND (SELECT count(*) FROM "Store" WHERE "familyGroupId" = 1) = 4
+    AND (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1) = 8
+    AND (SELECT count(*) FROM "HouseholdProductDictionary" WHERE "familyGroupId" = 1) = 2,
+  'activePrompts',
+    (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1 AND key = 'RECEIPT_ANALYSIS' AND "isActive") = 1
+    AND (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1 AND key = 'RECEIPT_ANALYSIS_REPAIR' AND "isActive") = 1,
+  'learningHistory',
+    (SELECT count(*) FROM "ProductClassificationHistory" WHERE "familyGroupId" = 1) = 0
+    AND (SELECT count(*) FROM "ProductClassificationLearningDataAudit" WHERE "familyGroupId" = 1) = 0
+    AND (SELECT count(*) FROM "ProductClassificationReclassificationRun" WHERE "familyGroupId" = 1) = 3
+    AND (SELECT count(*) FROM "ProductClassificationReclassificationItemAudit" a JOIN "ProductClassificationReclassificationRun" r ON r.id = a."runId" WHERE r."familyGroupId" = 1) = 0,
+  'receiptRows',
+    (SELECT count(*) FROM "Receipt" WHERE "familyGroupId" = 1) = 2
+    AND (SELECT count(*) FROM "Receipt" WHERE "familyGroupId" = 1 AND "imagePath" IS NOT NULL) = 2
+    AND (SELECT count(*) FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE r."familyGroupId" = 1) = 6
+    AND (SELECT count(*) FROM "ReceiptAnalysisJob" WHERE "familyGroupId" = 1) = 2,
+  'commonMasters',
+    (SELECT count(*) FROM "StandardCategory") = 18
+    AND (SELECT count(*) FROM "ProductType") = 22
+    AND (SELECT count(*) FROM "StandardProductClassificationRule") = 41
+    AND (SELECT count(*) FROM "StandardProductClassificationRule" r JOIN "ProductType" pt ON pt.id = r."productTypeId" JOIN "StandardCategory" sc ON sc.id = r."standardCategoryId" WHERE r."normalizedKeyword" = 'チョコ' AND pt.code = 'chocolate' AND sc.code = 'food-snacks' AND r.priority = 100 AND r."isActive") = 1
+    AND (SELECT count(*) FROM "StandardProductClassificationRuleAudit") = 7,
+  'operations',
+    (SELECT count(*) FROM "AiPricingRevision") = 2
+    AND (SELECT count(*) FROM "ApiUsageLog") = 314
+    AND (SELECT count(*) FROM "GlobalAiBudgetAudit") = 8
+    AND (SELECT count(*) FROM "AiBudgetNotificationDelivery") = 20,
+  'budgetMappingAndPolicy',
+    (SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id = m."memberId" WHERE fm."familyGroupId" = 1 AND fm.role = 'ADMIN') = 1
+    AND (SELECT count(*) FROM "GlobalAiBudgetSetting") = 1
+    AND (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE id = 1 AND NOT "isEnabled" AND "monthlyBudgetJpy" = 1000 AND "warningPercent" = 50 AND "criticalPercent" = 80 AND "stopPercent" = 100 AND NOT "isStopped" AND "notifyDiscord" AND cardinality("notificationEmails") = 1) = 1
+);
 SQL
 )" || die
-[ "${source_matches}" = t ] || die
+failed_source_checks="$(printf '%s' "${source_check_report}" | jq -r 'to_entries | map(select(.value != true) | .key) | join(",")' 2>/dev/null)" || die
+[ -z "${failed_source_checks}" ] || { echo "[receipt-issue-170-baseline-curate] reviewed inventory mismatch: ${failed_source_checks}" >&2; die; }
 
+stage='operator confirmation'
 read -r -p 'Type CREATE ISSUE 170 CURATED BASELINE to continue: ' confirmation
 [ "${confirmation}" = 'CREATE ISSUE 170 CURATED BASELINE' ] || die
 
 # The source database and its uploads remain untouched; only a new DB in this
 # internal-network-only PostgreSQL instance is modified.
-docker exec "${container}" createdb -U cntadm --template=receipt_db "${baseline_db}" >/dev/null 2>&1 || die
+stage='creating separate isolated database'
+docker exec "${container}" createdb -U cntadm --template=receipt_db "${baseline_db}" >/dev/null || die
 
+stage='curating the isolated database copy'
 if ! docker exec -i "${container}" psql -X -q -U cntadm -d "${baseline_db}" -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
 BEGIN;
 DO $$
@@ -162,6 +179,7 @@ then
   die
 fi
 
+stage='validating the curated database'
 validation="$(docker exec "${container}" psql -X -qAt -U cntadm -d "${baseline_db}" -v ON_ERROR_STOP=1 <<'SQL'
 WITH counts AS (
   SELECT
@@ -250,6 +268,7 @@ SQL
 }
 
 umask 077
+stage='writing the sanitized validation record'
 if ! printf '{"schemaVersion":1,"environment":"dev","timestamp":"%s","database":"%s","state":"curated-and-validated"}\n' \
   "${timestamp}" "${baseline_db}" >"${baseline_record}"; then
   docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
