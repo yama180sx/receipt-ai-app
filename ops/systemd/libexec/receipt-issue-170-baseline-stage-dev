@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Stage the verified Issue #170 baseline in a separate database on dev; do not switch live DBs.
+set -euo pipefail
+
+stage='command validation'
+die() { echo "[receipt-issue-170-baseline-stage-dev] operation did not complete (stage: ${stage})" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 4 ] && [ "$1" = dev ] || die
+[[ "$2" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
+[[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
+case "$4" in --dry-run|--stage) action="$4" ;; *) die ;; esac
+[ "${action}" != --stage ] || { [ -t 0 ] && [ -t 1 ] || die; }
+
+readonly generation="/var/lib/receipt-ai-app-isolated-restore/dev/generation-$2"
+readonly database_container='receipt-dev-db'
+readonly candidate_db='receipt_issue170_dev_candidate'
+readonly baseline_db='receipt_issue170_baseline'
+readonly export_archive="${generation}/baseline-export.dump"
+readonly curated_record="${generation}/baseline-record.json"
+readonly export_record="${generation}/baseline-export-record.json"
+readonly candidate_record="${generation}/dev-candidate-record.json"
+readonly backup_db="/mnt/raid_1t/backups/receipt-app-dev/db/db_backup_$3.sql.gz"
+readonly backup_uploads="/mnt/raid_1t/backups/receipt-app-dev/uploads/uploads_backup_$3.tar.gz"
+
+[ -d "${generation}" ] && [ ! -L "${generation}" ] || die
+[ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
+jq -e --arg timestamp "$2" --arg database "${baseline_db}" \
+  '.schemaVersion == 1 and .environment == "dev" and .timestamp == $timestamp and .database == $database and .state == "curated-and-validated"' \
+  "${curated_record}" >/dev/null 2>&1 || die
+jq -e --arg timestamp "$2" --arg database "${baseline_db}" \
+  '.schemaVersion == 1 and .environment == "dev" and .timestamp == $timestamp and .database == $database and .artifact == "baseline-export.dump" and .state == "roundtrip-validated" and .uploadsIncluded == false' \
+  "${export_record}" >/dev/null 2>&1 || die
+[ -f "${export_archive}" ] && [ ! -L "${export_archive}" ] && [ -s "${export_archive}" ] || die
+[ "$(stat -c '%u:%g:%a' "${export_archive}")" = '0:0:600' ] || die
+expected_bytes="$(jq -er '.bytes | numbers' "${export_record}" 2>/dev/null)" || die
+expected_sha="$(jq -er '.sha256 | strings' "${export_record}" 2>/dev/null)" || die
+[ "$(stat -c '%s' "${export_archive}")" = "${expected_bytes}" ] || die
+[ "$(sha256sum "${export_archive}" | cut -d ' ' -f 1)" = "${expected_sha}" ] || die
+
+[ -s "${backup_db}" ] && [ ! -L "${backup_db}" ] || die
+[ -s "${backup_uploads}" ] && [ ! -L "${backup_uploads}" ] || die
+gzip -t "${backup_db}" || die
+tar -tzf "${backup_uploads}" >/dev/null || die
+
+[ "$(docker inspect --format '{{.State.Running}}' "${database_container}" 2>/dev/null || true)" = true ] || die
+[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${database_container}" 2>/dev/null || true)" = receipt-dev ] || die
+database_exists="$(docker exec "${database_container}" psql -X -qAt -U cntadm -d postgres -v ON_ERROR_STOP=1 \
+  -c "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = '${candidate_db}')")" || die
+[ "${database_exists}" = f ] || die
+[ ! -e "${candidate_record}" ] && [ ! -L "${candidate_record}" ] || die
+
+if [ "${action}" = --dry-run ]; then
+  printf '{"ready":true,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","candidateDatabase":"%s","liveDatabaseChanged":false,"uploadsChanged":false}\\n' "$2" "$3" "${candidate_db}"
+  exit 0
+fi
+
+read -r -p 'Type STAGE ISSUE 170 BASELINE ON DEV to continue: ' confirmation
+[ "${confirmation}" = 'STAGE ISSUE 170 BASELINE ON DEV' ] || die
+
+candidate_created=false
+keep_candidate=false
+cleanup() {
+  if [ "${candidate_created}" = true ] && [ "${keep_candidate}" != true ]; then
+    docker exec "${database_container}" dropdb -U cntadm --force "${candidate_db}" >/dev/null 2>&1 || true
+    rm -f -- "${candidate_record}"
+  fi
+}
+trap cleanup EXIT
+
+stage='creating separate candidate database'
+docker exec "${database_container}" createdb -U cntadm -T template0 "${candidate_db}" >/dev/null || die
+candidate_created=true
+
+stage='restoring baseline into dev candidate database'
+docker exec -i "${database_container}" pg_restore -U cntadm --exit-on-error --no-owner --no-acl -d "${candidate_db}" <"${export_archive}" || die
+
+stage='validating dev candidate database'
+validation="$(docker exec -i "${database_container}" psql -X -qAt -U cntadm -d "${candidate_db}" -v ON_ERROR_STOP=1 <<'SQL'
+WITH c AS (
+ SELECT
+  (SELECT count(*) FROM "FamilyGroup") households,
+  (SELECT count(*) FROM "FamilyMember") members,
+  (SELECT count(*) FROM "FamilyMember" WHERE password_hash IS NOT NULL OR "totpEnabled" OR "totpSecret" IS NOT NULL) credentials,
+  (SELECT count(*) FROM "Category") categories,
+  (SELECT count(*) FROM "Store") stores,
+  (SELECT count(*) FROM "PromptTemplate") prompts,
+  (SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS' AND "isActive") active_receipt,
+  (SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS_REPAIR' AND "isActive") active_repair,
+  (SELECT count(*) FROM "HouseholdProductDictionary") dictionary,
+  (SELECT count(*) FROM "ProductClassificationHistory") history,
+  (SELECT count(*) FROM "ProductClassificationLearningDataAudit") learning_audits,
+  (SELECT count(*) FROM "ProductClassificationReclassificationRun") reclassification_runs,
+  (SELECT count(*) FROM "Receipt") receipts,
+  (SELECT count(*) FROM "Receipt" WHERE "imagePath" IS NOT NULL) image_refs,
+  (SELECT count(*) FROM "Item") items,
+  (SELECT count(*) FROM "ReceiptAnalysisJob") jobs,
+  (SELECT count(*) FROM "SettlementTransfer") settlements,
+  (SELECT count(*) FROM "StandardCategory") standard_categories,
+  (SELECT count(*) FROM "ProductType") product_types,
+  (SELECT count(*) FROM "StandardProductClassificationRule") rules,
+  (SELECT count(*) FROM "StandardProductClassificationRuleAudit") rule_audits,
+  (SELECT count(*) FROM "AiPricingRevision") pricing,
+  (SELECT count(*) FROM "ApiUsageLog") usage_logs,
+  (SELECT count(*) FROM "GlobalAiBudgetManager") managers,
+  (SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id=m."memberId" WHERE fm."familyGroupId"=1 AND fm.role='ADMIN') admin_managers,
+  (SELECT count(*) FROM "GlobalAiBudgetSetting") budget_settings,
+  (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE cardinality("notificationEmails")=0 AND NOT "isStopped" AND "stoppedAt" IS NULL) clean_budget,
+  (SELECT count(*) FROM "GlobalAiBudgetAudit") budget_audits,
+  (SELECT count(*) FROM "AiBudgetReservation") reservations,
+  (SELECT count(*) FROM "AiBudgetNotificationDelivery") deliveries,
+  (SELECT count(*) FROM "EmergencyPasswordResetAudit") + (SELECT count(*) FROM "TotpSecretReencryptionAudit") + (SELECT count(*) FROM "InvitationCodeRotationAudit") security_audits
+)
+SELECT jsonb_build_object(
+ 'valid', households=1 AND members=3 AND credentials=0 AND categories=11 AND stores=4 AND prompts=8 AND
+ active_receipt=1 AND active_repair=1 AND dictionary=2 AND history=0 AND learning_audits=0 AND reclassification_runs=0 AND
+ receipts=0 AND image_refs=0 AND items=0 AND jobs=0 AND settlements=0 AND standard_categories=18 AND product_types=22 AND
+ rules=41 AND rule_audits=0 AND pricing=2 AND usage_logs=0 AND managers=1 AND admin_managers=1 AND
+ budget_settings=1 AND clean_budget=1 AND budget_audits=0 AND reservations=0 AND deliveries=0 AND security_audits=0,
+ 'counts', jsonb_build_object('households',households,'members',members,'credentialsConfigured',credentials,
+ 'categories',categories,'stores',stores,'promptTemplates',prompts,'activeReceiptPrompts',active_receipt,
+ 'activeRepairPrompts',active_repair,'dictionaryEntries',dictionary,'classificationHistory',history,
+ 'learningAudits',learning_audits,'reclassificationRuns',reclassification_runs,'receipts',receipts,
+ 'receiptImageReferences',image_refs,'items',items,'analysisJobs',jobs,'settlementTransfers',settlements,
+ 'standardCategories',standard_categories,'productTypes',product_types,'standardRules',rules,
+ 'standardRuleAudits',rule_audits,'pricingRevisions',pricing,'apiUsageLogs',usage_logs,
+ 'budgetManagersMappedToSelectedAdmin',admin_managers,'budgetSettings',budget_settings,
+ 'notificationEmails','cleared','budgetAudits',budget_audits,'reservations',reservations,
+ 'notificationDeliveries',deliveries,'securityAuditRows',security_audits))
+FROM c;
+SQL
+)" || die
+valid="$(printf '%s' "${validation}" | jq -er 'if (.valid | type)=="boolean" then .valid else error("invalid report") end' 2>/dev/null)" || die
+if [ "${valid}" != true ]; then
+  printf '[receipt-issue-170-baseline-stage-dev] candidate counts: %s\\n' \
+    "$(printf '%s' "${validation}" | jq -c 'if (.counts|type)=="object" then .counts else {report:"unavailable"} end' 2>/dev/null || printf '{"report":"unavailable"}')"
+  die
+fi
+
+stage='writing candidate record'
+umask 077
+printf '{"schemaVersion":1,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","database":"%s","state":"staged-and-validated","liveDatabaseChanged":false,"uploadsChanged":false}\\n' \
+  "$2" "$3" "${candidate_db}" >"${candidate_record}" || die
+chmod 0600 "${candidate_record}" || die
+keep_candidate=true
+printf '%s\\n' "${validation}"
+echo '[receipt-issue-170-baseline-stage-dev] candidate database restored and validated; live receipt_db and uploads unchanged'
+

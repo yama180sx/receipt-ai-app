@@ -54,6 +54,7 @@
 | `libexec/receipt-issue-170-baseline-plan` | `/usr/local/libexec/receipt-issue-170-baseline-plan` | root:root / 0750 |
 | `libexec/receipt-issue-170-baseline-curate` | `/usr/local/libexec/receipt-issue-170-baseline-curate` | root:root / 0750 |
 | `libexec/receipt-issue-170-baseline-export` | `/usr/local/libexec/receipt-issue-170-baseline-export` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-stage-dev` | `/usr/local/libexec/receipt-issue-170-baseline-stage-dev` | root:root / 0750 |
 | `units/*.service`, `units/*.timer` | `/etc/systemd/system/` | root:root / 0644 |
 | `config/{dev,stable}.env.example` | `/etc/receipt-ai-app/{dev,stable}.env` | root:root / 0600 |
 | `config/kagoya-validation-deploy.env.example` | `/etc/receipt-ai-app/kagoya-validation/deploy.env` | root:root / 0600 |
@@ -85,6 +86,8 @@ Issue #170の初期データ候補を確認する時は、root helper `receipt-i
 棚卸しをレビューした後、root helper `receipt-issue-170-baseline-curate dev YYYYMMDD_HHMMSS --apply`は、同一の隔離PostgreSQL内に`receipt_issue170_baseline`という別DBを作り、確認済みのFamilyGroup 1データと共通マスター・設定だけを残す。実行前に確認済みinventoryの件数が一致することを検査し、TTYで固定確認語を要求する。レシート、明細、解析ジョブ、履歴系運用ログ、監査台帳、他世帯を除外し、アカウントのパスワードhashとTOTPを消去、招待コードを再発行する。予算の通知先を消し、停止状態を解除して、管理者を選択世帯のADMINから再割当てする。出力は検証済み件数だけである。元の`receipt_db`とuploadsは変更・削除しない。作成した別DBだけを回収する場合は、同じgenerationに対して`--cleanup`と固定確認語を使う。
 
 curated baselineのportable exportとround-trip検証はroot helper `receipt-issue-170-baseline-export dev YYYYMMDD_HHMMSS --verify`で行う。custom-formatのDB dumpをgeneration内のroot専用ファイルとして作成し、同じinternal-only PostgreSQLにtemplate0由来の空DBを作ってrestoreし、curation時の値なし件数・認証情報除去・レシート/画像参照なしを再確認する。成功時にだけSHA-256付きのroot専用export recordを確定する。uploadsはartifactに含めず、dev/stable/KAGOYAの稼働DBへは接続しない。検証用DBは終了時に回収する。
+
+devへの適用前stagingはroot helper `receipt-issue-170-baseline-stage-dev dev YYYYMMDD_HHMMSS YYYYMMDD_HHMMSS --dry-run|--stage`で行う。1つ目の時刻は隔離generation、2つ目は検証済みdev backup世代である。helperはbackup pairとexport SHA-256を照合し、現在の`receipt_db`とは別のtemplate0 DBへrestoreして件数を再確認する。成功後もcandidate DBだけを残し、稼働中の`receipt_db`、uploads、アプリコンテナを変更しない。実環境切替は別の明示された手順で行う。
 
 deploy unitは`RuntimeDirectoryPreserve=yes`で、稼働中コンテナが参照する最新世代を同一boot中は保持する。host再起動後にもroot管理コンテナを復旧する運用にする場合は、devでの回帰確認後に人間が`receipt-deploy-*.service`をenableし、Docker起動後に固定refから再デプロイされることを確認する。enableはテンプレートの変更だけでは有効化されない。
 
