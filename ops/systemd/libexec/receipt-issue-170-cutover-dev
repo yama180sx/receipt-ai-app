@@ -188,8 +188,8 @@ systemctl start "${deploy_unit}" || die
 [ "$(docker inspect --format '{{.State.Running}}' receipt-dev-backend 2>/dev/null || true)" = true ] || die
 [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' receipt-dev-backend 2>/dev/null || true)" = "${project}" ] || die
 active_counts="$(docker exec "${db}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 \
-  -c 'SELECT json_build_array((SELECT count(*) FROM "Receipt"),(SELECT count(*) FROM "Item"))::text')" || die
-[ "${active_counts}" = '[0,0]' ] || die
+  -c 'SELECT (SELECT count(*)=0 FROM "Receipt") AND (SELECT count(*)=0 FROM "Item")')" || die
+[ "${active_counts}" = t ] || die
 
 stage='recording completed cutover'
 printf '{"schemaVersion":1,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"receipt_db","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-deployed","uploadsActiveEmpty":true}\n' \
