@@ -26,9 +26,9 @@ readonly containers=(receipt-dev-backend receipt-dev-frontend receipt-dev-fronte
 [ -d "${app}" ] && [ -d "${data}/uploads" ] && [ ! -L "${data}/uploads" ] || die
 [ "$(stat -c '%u:%g' "${app}")" = '0:0' ] && [ "$(stat -c '%u:%g' "${data}")" = '0:0' ] || die
 [ -d "${generation}" ] && [ ! -L "${generation}" ] && [ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
-jq -e --arg generation "${source_generation}" --arg candidate "${candidate_db}" \
-  '.schemaVersion == 1 and .environment == "dev" and .sourceGeneration == $generation and .database == $candidate and .state == "staged-and-validated" and .liveDatabaseChanged == false and .uploadsChanged == false' \
-  "${candidate_record}" >/dev/null 2>&1 || die
+candidate_record_json="$(sed 's/\\n$//' "${candidate_record}" 2>/dev/null)" || die
+printf '%s\n' "${candidate_record_json}" | jq -e --arg generation "${source_generation}" --arg candidate "${candidate_db}" \
+  '.schemaVersion == 1 and .environment == "dev" and .sourceGeneration == $generation and .database == $candidate and .state == "staged-and-validated" and .liveDatabaseChanged == false and .uploadsChanged == false' >/dev/null 2>&1 || die
 [ ! -e "${cutover_record}" ] && [ ! -L "${cutover_record}" ] || die
 
 for container in "${db}" "${redis}"; do
