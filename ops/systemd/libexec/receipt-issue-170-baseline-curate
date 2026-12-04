@@ -217,15 +217,16 @@ WITH counts AS (
     (SELECT count(*) FROM "TotpSecretReencryptionAudit") AS totp_audits,
     (SELECT count(*) FROM "InvitationCodeRotationAudit") AS invitation_audits
 )
-SELECT CASE WHEN
+SELECT jsonb_build_object(
+  'valid',
   households = 1 AND rotated_invite_codes = 1 AND members = 3 AND configured_credentials = 0 AND categories = 11 AND stores = 4 AND prompts = 8 AND
   active_receipt_prompts = 1 AND active_repair_prompts = 1 AND dictionary_entries = 2 AND classification_history = 0 AND
   learning_audits = 0 AND reclassification_runs = 0 AND receipts = 0 AND items = 0 AND analysis_jobs = 0 AND
   settlement_transfers = 0 AND standard_categories = 18 AND product_types = 22 AND standard_rules = 41 AND
   standard_rule_audits = 0 AND pricing_revisions = 2 AND api_usage_logs = 0 AND budget_managers = 1 AND
   mapped_admin_managers = 1 AND budget_settings = 1 AND sanitized_budget_settings = 1 AND budget_audits = 0 AND
-  reservations = 0 AND notification_deliveries = 0 AND password_reset_audits = 0 AND totp_audits = 0 AND invitation_audits = 0
-THEN jsonb_build_object(
+  reservations = 0 AND notification_deliveries = 0 AND password_reset_audits = 0 AND totp_audits = 0 AND invitation_audits = 0,
+  'counts', jsonb_build_object(
   'database', 'receipt_issue170_baseline',
   'households', households,
   'inviteCodesRotated', rotated_invite_codes,
@@ -257,12 +258,20 @@ THEN jsonb_build_object(
   'reservations', reservations,
   'notificationDeliveries', notification_deliveries,
   'securityAuditRows', password_reset_audits + totp_audits + invitation_audits
+  )
 )
-ELSE NULL END
 FROM counts;
 SQL
 )" || die
-[ -n "${validation}" ] && [ "${validation}" != null ] || {
+validation_valid="$(printf '%s' "${validation}" | jq -r 'if (.valid | type) == "boolean" then .valid else error("invalid validation report") end' 2>/dev/null)" || {
+  echo '[receipt-issue-170-baseline-curate] validation report could not be parsed; only counts will be shown if available' >&2
+  printf '%s' "${validation}" | jq -c '.counts' >&2 2>/dev/null || true
+  docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
+  die
+}
+[ "${validation_valid}" = true ] || {
+  echo '[receipt-issue-170-baseline-curate] post-curation counts did not match; actual sanitized counts:' >&2
+  printf '%s' "${validation}" | jq -c '.counts' >&2 2>/dev/null || true
   docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
   die
 }
