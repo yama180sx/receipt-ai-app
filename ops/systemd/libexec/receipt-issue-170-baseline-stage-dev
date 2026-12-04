@@ -50,7 +50,7 @@ database_exists="$(docker exec "${database_container}" psql -X -qAt -U cntadm -d
 [ ! -e "${candidate_record}" ] && [ ! -L "${candidate_record}" ] || die
 
 if [ "${action}" = --dry-run ]; then
-  printf '{"ready":true,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","candidateDatabase":"%s","liveDatabaseChanged":false,"uploadsChanged":false}\\n' "$2" "$3" "${candidate_db}"
+  printf '{"ready":true,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","candidateDatabase":"%s","liveDatabaseChanged":false,"uploadsChanged":false}\n' "$2" "$3" "${candidate_db}"
   exit 0
 fi
 
@@ -131,17 +131,17 @@ SQL
 )" || die
 valid="$(printf '%s' "${validation}" | jq -er 'if (.valid | type)=="boolean" then .valid else error("invalid report") end' 2>/dev/null)" || die
 if [ "${valid}" != true ]; then
-  printf '[receipt-issue-170-baseline-stage-dev] candidate counts: %s\\n' \
+  printf '[receipt-issue-170-baseline-stage-dev] candidate counts: %s\n' \
     "$(printf '%s' "${validation}" | jq -c 'if (.counts|type)=="object" then .counts else {report:"unavailable"} end' 2>/dev/null || printf '{"report":"unavailable"}')"
   die
 fi
 
 stage='writing candidate record'
 umask 077
-printf '{"schemaVersion":1,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","database":"%s","state":"staged-and-validated","liveDatabaseChanged":false,"uploadsChanged":false}\\n' \
+printf '{"schemaVersion":1,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","database":"%s","state":"staged-and-validated","liveDatabaseChanged":false,"uploadsChanged":false}\n' \
   "$2" "$3" "${candidate_db}" >"${candidate_record}" || die
 chmod 0600 "${candidate_record}" || die
 keep_candidate=true
-printf '%s\\n' "${validation}"
+printf '%s\n' "${validation}"
 echo '[receipt-issue-170-baseline-stage-dev] candidate database restored and validated; live receipt_db and uploads unchanged'
 
