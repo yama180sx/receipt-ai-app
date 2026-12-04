@@ -55,7 +55,7 @@ fi
 
 # Stop before cloning unless the exact, previously reviewed source inventory is present.
 stage='reviewed source inventory validation'
-source_check_report="$(docker exec "${container}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 <<'SQL'
+source_check_report="$(docker exec -i "${container}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 <<'SQL'
 SELECT jsonb_build_object(
   'householdCore',
     (SELECT count(*) FROM "FamilyGroup") = 3
@@ -96,7 +96,7 @@ SELECT jsonb_build_object(
 );
 SQL
 )" || die
-failed_source_checks="$(printf '%s' "${source_check_report}" | jq -r 'to_entries | map(select(.value != true) | .key) | join(",")' 2>/dev/null)" || die
+failed_source_checks="$(printf '%s' "${source_check_report}" | jq -er 'if type == "object" and length > 0 then (to_entries | map(select(.value != true) | .key) | join(",")) else error("invalid source inventory report") end' 2>/dev/null)" || die
 [ -z "${failed_source_checks}" ] || { echo "[receipt-issue-170-baseline-curate] reviewed inventory mismatch: ${failed_source_checks}" >&2; die; }
 
 stage='operator confirmation'
@@ -180,7 +180,7 @@ then
 fi
 
 stage='validating the curated database'
-validation="$(docker exec "${container}" psql -X -qAt -U cntadm -d "${baseline_db}" -v ON_ERROR_STOP=1 <<'SQL'
+validation="$(docker exec -i "${container}" psql -X -qAt -U cntadm -d "${baseline_db}" -v ON_ERROR_STOP=1 <<'SQL'
 WITH counts AS (
   SELECT
     (SELECT count(*) FROM "FamilyGroup") AS households,
