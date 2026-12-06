@@ -58,6 +58,8 @@
 | `libexec/receipt-issue-170-baseline-stage-stable` | `/usr/local/libexec/receipt-issue-170-baseline-stage-stable` | root:root / 0750 |
 | `libexec/receipt-issue-170-cutover-dev` | `/usr/local/libexec/receipt-issue-170-cutover-dev` | root:root / 0750 |
 | `libexec/receipt-issue-170-cutover-finalize-dev` | `/usr/local/libexec/receipt-issue-170-cutover-finalize-dev` | root:root / 0750 |
+| `libexec/receipt-issue-170-cutover-stable` | `/usr/local/libexec/receipt-issue-170-cutover-stable` | root:root / 0750 |
+| `libexec/receipt-issue-170-cutover-finalize-stable` | `/usr/local/libexec/receipt-issue-170-cutover-finalize-stable` | root:root / 0750 |
 | `libexec/receipt-issue-170-clone-dev-verification` | `/usr/local/libexec/receipt-issue-170-clone-dev-verification` | root:root / 0750 |
 | `units/*.service`, `units/*.timer` | `/etc/systemd/system/` | root:root / 0644 |
 | `config/{dev,stable}.env.example` | `/etc/receipt-ai-app/{dev,stable}.env` | root:root / 0600 |
@@ -96,6 +98,8 @@ devへの適用前stagingはroot helper `receipt-issue-170-baseline-stage-dev de
 stableへの適用前stagingはroot helper `receipt-issue-170-baseline-stage-stable stable YYYYMMDD_HHMMSS --dry-run|--stage`で行う。時刻はcurated baseline generationである。stable backupはDB・uploadsの両方がそろった最新世代をhelperが自動選択する。helperはdevで検証済みのexport SHA-256、stableのDB・uploads backup pair（24時間以内）、stable PostgreSQL clusterを確認し、現在の`receipt_db`と別の`receipt_issue170_stable_candidate`へ復元して件数を再確認する。dry-runはcandidate DBを作成しない。`--stage`はTTYで固定確認語を要求し、candidate DBとroot限定recordだけを作成する。稼働中stableの`receipt_db`、uploads、キュー、アプリコンテナは変更しない。候補検証後もstable切替には別の環境固定手順とメンテナンス承認が必要である。
 
 devへの切替はroot helper `receipt-issue-170-cutover-dev dev --apply`で行う。Issue #170用の固定generationだけを対象にし、TTY確認後に新しいdev DB/uploadsバックアップを作成・検証してからcandidateを再検証する。候補DBの認証情報は空であり、FamilyGroup 1の招待コードを再発行する。アプリ停止後に旧`receipt_db`を別名へ退避しcandidateを`receipt_db`へ切り替え、旧uploadsも削除せず退避して空のuploadsを作る。Valkeyを空にしてdevを再デプロイし、レシート・明細が0件であることを確認する。切替直後は保存済みパスワード/TOTPがないため、ログイン用credentialの再設定が必要になる。FamilyGroup 3の検証用複製はこの切替には含めず、dev受入後の別作業とする。旧DB、旧uploads、直前backupは受入完了まで保持する。途中で失敗した場合は自動ロールバックせず、アプリを停止したまま退避物を維持し、表示されたbackup時刻を使って復旧担当者が判断する。 dev再デプロイと件数確認が成功したが、完了記録だけ残った場合はroot helper `receipt-issue-170-cutover-finalize-dev dev --complete`が記録・退避物・空のDB/uploadsを再検証して記録を確定する。
+
+stableへの切替は、dev受入が完了し、利用者通知・メンテナンス時間・復旧担当者が確定した後にだけ行う。root helper `receipt-issue-170-cutover-stable stable --apply`はIssue #170用の固定generationとstable candidateだけを受け付ける。TTYで固定確認語を要求し、切替直前にstable DB/uploadsの新規backup pairを作成・検証し、候補DBの認証情報が空で招待コードがstable用に更新されていることを再確認する。Expo Go Metroが稼働中なら停止して状態を保持する。アプリ停止後、旧`receipt_db`とuploadsを同じbackup時刻で別名退避し、candidateを`receipt_db`へ変更して空のuploadsを作る。Valkeyをflushしてstableを再デプロイし、DBのレシート・明細が0件、uploadsが空であることを検証する。新しいログインcredentialの設定が別途必要である。旧DB、旧uploads、直前backupは受入完了まで保持し、自動ロールバックは行わない。途中失敗時はアプリを停止したままにし、stage付きのエラーを基に復旧担当者が判断する。デプロイ後に完了記録だけが残った場合は`receipt-issue-170-cutover-finalize-stable stable --complete`で稼働DB・uploads・退避DB/uploads・直前backupを再検証して記録を確定する。この手順の実行はレビュー済みPRのマージ、stableへのコードデプロイ、事前のメンテナンス承認、切替直前dry-runを経て別途明示する。
 
 dev専用の検証用世帯はroot helper `receipt-issue-170-clone-dev-verification dev --dry-run|--apply`で作る。FamilyGroup 1のcurated baseline件数と、レシート・解析ジョブが0件であることを検査し、FamilyGroup ID 3が未使用の場合だけ作成する。適用時はTTY確認と直前のdev backupを必須とする。カテゴリ、店舗、プロンプト全版、商品辞書を複製し、パスワードとTOTPは複製しない。名前は「検証用管理者」「検証用利用者」とする。新しい招待コードは生成するがhelperの標準出力・journalには表示しない。招待コードはT320のローカル端末だけで取得してパスワードマネージャーへ保存し、チャット、Git、Issueへ貼らない。メンバーのパスワード再設定とTOTP登録は新規に行う。このhelperはdev固定であり、stable/KAGOYAへは設置・実行しない。
 

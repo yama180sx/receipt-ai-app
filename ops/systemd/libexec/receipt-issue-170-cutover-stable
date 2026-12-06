@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# Switch stable to the staged Issue #170 baseline while retaining a full rollback copy.
+set -euo pipefail
+
+stage='command validation'
+die() { echo "[receipt-issue-170-cutover-stable] operation did not complete (stage: ${stage})" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 2 ] && [ "$1" = stable ] && [ "$2" = --apply ] || die
+[ -t 0 ] && [ -t 1 ] || die
+
+# This one-time cutover is bound to the curated generation reviewed for Issue #170.
+readonly source_generation='20261204_074754'
+readonly generation="/var/lib/receipt-ai-app-isolated-restore/dev/generation-${source_generation}"
+readonly app='/srv/receipt-ai-app/stable'
+readonly data='/var/lib/receipt-ai-app/stable'
+readonly db='receipt-stable-db'
+readonly redis='receipt-stable-redis'
+readonly project='receipt-stable'
+readonly deploy_unit='receipt-deploy-stable.service'
+readonly backup_unit='receipt-backup-stable.service'
+readonly candidate_db='receipt_issue170_stable_candidate'
+readonly candidate_record="${generation}/stable-candidate-record.json"
+readonly cutover_record="${generation}/stable-cutover-record.json"
+readonly containers=(receipt-stable-backend receipt-stable-frontend receipt-stable-frontend-dev receipt-stable-frontend-go)
+
+[ -d "${app}" ] && [ -d "${data}/uploads" ] && [ ! -L "${data}/uploads" ] || die
+[ "$(stat -c '%u:%g' "${app}")" = '0:0' ] && [ "$(stat -c '%u:%g' "${data}")" = '0:0' ] || die
+[ -d "${generation}" ] && [ ! -L "${generation}" ] && [ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
+[ -f "${candidate_record}" ] && [ ! -L "${candidate_record}" ] || die
+[ "$(stat -c '%u:%g:%a' "${candidate_record}")" = '0:0:600' ] || die
+jq -e --arg generation "${source_generation}" --arg candidate "${candidate_db}" \
+  '.schemaVersion == 1 and .environment == "stable" and .sourceGeneration == $generation and .database == $candidate and .state == "staged-and-validated" and .liveDatabaseChanged == false and .uploadsChanged == false' >/dev/null 2>&1 || die
+[ ! -e "${cutover_record}" ] && [ ! -L "${cutover_record}" ] || die
+
+for container in "${db}" "${redis}"; do
+  [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die
+  [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${container}" 2>/dev/null || true)" = "${project}" ] || die
+done
+
+db_exists() {
+  docker exec "${db}" psql -X -qAt -U cntadm -d postgres -v ON_ERROR_STOP=1 \
+    -c "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$1')"
+}
+[ "$(db_exists receipt_db)" = t ] || die
+[ "$(db_exists "${candidate_db}")" = t ] || die
+
+for container in "${containers[@]}"; do
+  if [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true; then
+    [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${container}" 2>/dev/null || true)" = "${project}" ] || die
+  fi
+done
+
+read -r -p 'Type SWITCH STABLE TO ISSUE 170 BASELINE to continue: ' confirmation
+[ "${confirmation}" = 'SWITCH STABLE TO ISSUE 170 BASELINE' ] || die
+
+stage='creating immediate pre-cutover backup'
+backup_started="$(date +%s)"
+db_dir='/mnt/raid_1t/backups/receipt-app/db'
+uploads_dir='/mnt/raid_1t/backups/receipt-app/uploads'
+current_timestamp="$(date +%Y%m%d_%H%M%S)"
+[ ! -e "${db_dir}/db_backup_${current_timestamp}.sql.gz" ] || die
+[ ! -e "${uploads_dir}/uploads_backup_${current_timestamp}.tar.gz" ] || die
+systemctl start "${backup_unit}" || die
+[ "$(systemctl show "${backup_unit}" -p Result --value)" = success ] || die
+db_name="$(find "${db_dir}" -maxdepth 1 -type f -name 'db_backup_*.sql.gz' -newermt "@${backup_started}" -printf '%f\n' | sort -r | head -n 1)"
+[[ "${db_name}" =~ ^db_backup_([0-9]{8}_[0-9]{6})\.sql\.gz$ ]] || die
+backup_timestamp="${BASH_REMATCH[1]}"
+db_backup="${db_dir}/${db_name}"
+uploads_backup="${uploads_dir}/uploads_backup_${backup_timestamp}.tar.gz"
+[ -s "${db_backup}" ] && [ -s "${uploads_backup}" ] || die
+gzip -t "${db_backup}" || die
+tar -tzf "${uploads_backup}" | awk '
+  $0 ~ /(^|\/)\.\.($|\/)/ { exit 1 }
+  $0 == "uploads" || $0 ~ /^uploads\// { next }
+  { exit 1 }
+' || die
+tar -tvzf "${uploads_backup}" | awk '
+  substr($0, 1, 1) == "-" || substr($0, 1, 1) == "d" { next }
+  { exit 1 }
+' || die
+
+readonly old_database="receipt_db_pre_issue170_${backup_timestamp}"
+readonly old_uploads="${data}/uploads_pre_issue170_${backup_timestamp}"
+[ "$(db_exists "${old_database}")" = f ] || die
+[ ! -e "${old_uploads}" ] && [ ! -L "${old_uploads}" ] || die
+printf '[receipt-issue-170-cutover-stable] verified rollback backup timestamp=%s\n' "${backup_timestamp}"
+
+stage='rotating candidate invitation code'
+docker exec -i "${db}" psql -X -qAt -U cntadm -d "${candidate_db}" -v ON_ERROR_STOP=1 <<'SQL' >/dev/null || die
+BEGIN;
+UPDATE "FamilyGroup" SET "inviteCode" = 'stable-issue170-' || gen_random_uuid()::text WHERE id=1;
+COMMIT;
+SQL
+
+stage='validating the selected baseline'
+validation="$(docker exec -i "${db}" psql -X -qAt -U cntadm -d "${candidate_db}" -v ON_ERROR_STOP=1 <<'SQL'
+WITH c AS (
+ SELECT
+  (SELECT count(*) FROM "FamilyGroup") households,
+  (SELECT count(*) FROM "FamilyGroup" WHERE id=1 AND "inviteCode" LIKE 'stable-issue170-%') rotated_invites,
+  (SELECT count(*) FROM "FamilyMember") members,
+  (SELECT count(*) FROM "FamilyMember" WHERE password_hash IS NOT NULL OR "totpEnabled" OR "totpSecret" IS NOT NULL) credentials,
+  (SELECT count(*) FROM "Category") categories,
+  (SELECT count(*) FROM "Store") stores,
+  (SELECT count(*) FROM "PromptTemplate") prompts,
+  (SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS' AND "isActive") active_receipt,
+  (SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS_REPAIR' AND "isActive") active_repair,
+  (SELECT count(*) FROM "HouseholdProductDictionary") dictionary,
+  (SELECT count(*) FROM "ProductClassificationHistory") history,
+  (SELECT count(*) FROM "ProductClassificationLearningDataAudit") learning_audits,
+  (SELECT count(*) FROM "ProductClassificationReclassificationRun") reclassification_runs,
+  (SELECT count(*) FROM "Receipt") receipts,
+  (SELECT count(*) FROM "Receipt" WHERE "imagePath" IS NOT NULL) image_refs,
+  (SELECT count(*) FROM "Item") items,
+  (SELECT count(*) FROM "ReceiptAnalysisJob") jobs,
+  (SELECT count(*) FROM "SettlementTransfer") settlements,
+  (SELECT count(*) FROM "StandardCategory") standard_categories,
+  (SELECT count(*) FROM "ProductType") product_types,
+  (SELECT count(*) FROM "StandardProductClassificationRule") rules,
+  (SELECT count(*) FROM "StandardProductClassificationRuleAudit") rule_audits,
+  (SELECT count(*) FROM "AiPricingRevision") pricing,
+  (SELECT count(*) FROM "ApiUsageLog") usage_logs,
+  (SELECT count(*) FROM "GlobalAiBudgetManager") managers,
+  (SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id=m."memberId" WHERE fm."familyGroupId"=1 AND fm.role='ADMIN') admin_managers,
+  (SELECT count(*) FROM "GlobalAiBudgetSetting") budget_settings,
+  (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE cardinality("notificationEmails")=0 AND NOT "isStopped" AND "stoppedAt" IS NULL) clean_budget,
+  (SELECT count(*) FROM "GlobalAiBudgetAudit") budget_audits,
+  (SELECT count(*) FROM "AiBudgetReservation") reservations,
+  (SELECT count(*) FROM "AiBudgetNotificationDelivery") deliveries,
+  (SELECT count(*) FROM "EmergencyPasswordResetAudit") + (SELECT count(*) FROM "TotpSecretReencryptionAudit") + (SELECT count(*) FROM "InvitationCodeRotationAudit") security_audits
+)
+SELECT jsonb_build_object(
+ 'valid', households=1 AND rotated_invites=1 AND members=3 AND credentials=0 AND categories=11 AND stores=4 AND prompts=8 AND
+ active_receipt=1 AND active_repair=1 AND dictionary=2 AND history=0 AND learning_audits=0 AND reclassification_runs=0 AND
+ receipts=0 AND image_refs=0 AND items=0 AND jobs=0 AND settlements=0 AND standard_categories=18 AND product_types=22 AND
+ rules=41 AND rule_audits=0 AND pricing=2 AND usage_logs=0 AND managers=1 AND admin_managers=1 AND
+ budget_settings=1 AND clean_budget=1 AND budget_audits=0 AND reservations=0 AND deliveries=0 AND security_audits=0,
+ 'counts', jsonb_build_object('households',households,'members',members,'credentialsConfigured',credentials,
+ 'categories',categories,'stores',stores,'promptTemplates',prompts,'activeReceiptPrompts',active_receipt,
+ 'activeRepairPrompts',active_repair,'dictionaryEntries',dictionary,'classificationHistory',history,
+ 'learningAudits',learning_audits,'reclassificationRuns',reclassification_runs,'receipts',receipts,
+ 'receiptImageReferences',image_refs,'items',items,'analysisJobs',jobs,'settlementTransfers',settlements,
+ 'standardCategories',standard_categories,'productTypes',product_types,'standardRules',rules,
+ 'standardRuleAudits',rule_audits,'pricingRevisions',pricing,'apiUsageLogs',usage_logs,
+ 'budgetManagersMappedToSelectedAdmin',admin_managers,'budgetSettings',budget_settings,
+ 'notificationEmails','cleared','budgetAudits',budget_audits,'reservations',reservations,
+ 'notificationDeliveries',deliveries,'securityAuditRows',security_audits))
+FROM c;
+SQL
+)" || die
+[ "$(printf '%s' "${validation}" | jq -er '.valid | tostring' 2>/dev/null)" = true ] || {
+  printf '[receipt-issue-170-cutover-stable] candidate validation failed: %s\n' \
+    "$(printf '%s' "${validation}" | jq -c 'if (.counts|type)=="object" then .counts else {report:"unavailable"} end' 2>/dev/null || printf '{"report":"unavailable"}')" >&2
+  die
+}
+
+# Candidate mutation and full validation happen before downtime. From the
+# cutover marker onward, failures leave the app stopped and all old data retained.
+umask 077
+tmp_record="${cutover_record}.tmp.$$"
+printf '{"schemaVersion":1,"environment":"stable","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"receipt_db","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-in-progress"}\n' \
+  "${source_generation}" "${backup_timestamp}" "${old_database}" "${old_uploads}" >"${tmp_record}" || die
+chmod 0600 "${tmp_record}" || die
+mv -- "${tmp_record}" "${cutover_record}" || die
+
+stage='stopping stable application'
+expo_go_was_active=0
+if systemctl is-active --quiet receipt-expo-go-stable.service; then
+  expo_go_was_active=1
+  systemctl stop receipt-expo-go-stable.service || die
+fi
+for container in "${containers[@]}"; do
+  if [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ]; then
+    docker stop "${container}" >/dev/null || die
+  fi
+done
+
+stage='renaming stable databases'
+docker exec "${db}" psql -X -q -U cntadm -d postgres -v ON_ERROR_STOP=1 \
+  -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('receipt_db','${candidate_db}') AND pid <> pg_backend_pid()" >/dev/null || die
+docker exec "${db}" psql -X -q -U cntadm -d postgres -v ON_ERROR_STOP=1 \
+  -c "ALTER DATABASE receipt_db RENAME TO ${old_database}" >/dev/null || die
+docker exec "${db}" psql -X -q -U cntadm -d postgres -v ON_ERROR_STOP=1 \
+  -c "ALTER DATABASE ${candidate_db} RENAME TO receipt_db" >/dev/null || die
+
+stage='replacing active uploads directory'
+mv -- "${data}/uploads" "${old_uploads}" || die
+install -d -o 1000 -g 1000 -m 0750 "${data}/uploads" || die
+
+stage='clearing stable queue and deploying baseline'
+docker exec "${redis}" valkey-cli FLUSHALL >/dev/null || die
+systemctl start "${deploy_unit}" || die
+[ "$(systemctl show "${deploy_unit}" -p Result --value)" = success ] || die
+[ "$(docker inspect --format '{{.State.Running}}' receipt-stable-backend 2>/dev/null || true)" = true ] || die
+[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' receipt-stable-backend 2>/dev/null || true)" = "${project}" ] || die
+active_counts="$(docker exec "${db}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 \
+  -c 'SELECT (SELECT count(*)=0 FROM "Receipt") AND (SELECT count(*)=0 FROM "Item")')" || die
+[ "${active_counts}" = t ] || die
+[ "$(stat -c '%u:%g:%a' "${data}/uploads")" = '1000:1000:750' ] || die
+active_upload_entry="$(find "${data}/uploads" -mindepth 1 -maxdepth 1 -print -quit)" || die
+[ -z "${active_upload_entry}" ] || die
+
+stage='recording completed cutover'
+tmp_record="${cutover_record}.tmp.$$"
+printf '{"schemaVersion":1,"environment":"stable","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"receipt_db","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-deployed","uploadsActiveEmpty":true}\n' \
+  "${source_generation}" "${backup_timestamp}" "${old_database}" "${old_uploads}" >"${tmp_record}" || die
+chmod 0600 "${tmp_record}" || die
+mv -f -- "${tmp_record}" "${cutover_record}" || die
+if [ "${expo_go_was_active}" -eq 1 ]; then
+  if ! systemctl start receipt-expo-go-stable.service; then
+    echo '[receipt-issue-170-cutover-stable] baseline is deployed, but Expo Go Metro did not restart' >&2
+  fi
+fi
+printf '%s\n' "${validation}"
+printf '{"environment":"stable","state":"cutover-deployed","receipts":0,"items":0,"uploadsActiveEmpty":true,"rollbackBackupTimestamp":"%s"}\n' "${backup_timestamp}"
+echo '[receipt-issue-170-cutover-stable] stable baseline deployed; prior database and uploads retained for rollback'
