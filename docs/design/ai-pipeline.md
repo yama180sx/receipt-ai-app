@@ -172,11 +172,16 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     C->>API: POST /api/receipts/upload (multipart)
-    API->>FS: sharp → WebP 保存
+    API->>API: 元画像の SHA-256 を世帯内で照合
+    alt 同じ画像が保存済み・解析中
+        API-->>C: 202 { status: "already_saved" | "existing_job" }
+    else 初回画像
+        API->>FS: sharp → WebP 保存
     API->>Q: add("analyze-receipt", { memberId, familyGroupId, imagePath })
     API-->>C: 202 { jobId }
+    end
 
-    loop ポーリング（約 2 秒間隔）
+    loop トレイ表示中・解析中のみポーリング（約 5 秒間隔）
         C->>API: GET /api/receipts/jobs
         API->>Q: getJobs（本人ジョブのみ）
         API-->>C: ジョブ一覧（state, parsedData サマリ）
@@ -206,10 +211,14 @@ sequenceDiagram
 
 | 項目 | 内容 |
 |------|------|
-| 画像処理 | multer 受信 → 事前検査（復号可否・最小寸法・ほぼ単色の白紙/黒紙）→ sharp で回転・リサイズ（最大 1000px）→ WebP（quality 75） |
+| 画像処理 | multer 受信（最大10 MiB）→ 事前検査（復号可否・最小寸法・ほぼ単色の白紙/黒紙）→ 元バイト列の SHA-256 を**同一世帯内だけ**で照合 → 初回だけ sharp で向きを補正し、寸法を縮小せず WebP（quality 75）で保存。入力画像は端末側で加工される場合がある |
 | 保存先 | `backend/uploads/receipt-{timestamp}-{random}.webp` |
-| レスポンス | `202 Accepted` + `{ jobId, status: "queued" }` |
+| レスポンス | 初回は `202 Accepted` + `{ jobId, status: "queued" }`。同じ元画像が保存済みなら `status: "already_saved"`、未確定ジョブがあれば `status: "existing_job"` を返し、Gemini を再実行しない。SHA-256 は照合専用で、API・画面・ログには含めない。 |
 | 実装 | `receiptRoutes.ts`（ルート定義）/ `receiptController.uploadReceipt` |
+
+SHA-256 は WebP 変換・向き補正より前のアップロード byte 列から計算する。PR #944 の寸法縮小撤去は、同一画像ハッシュの照合条件を変更しない。ハッシュで検出できるのは同じ byte 列の再送であり、トリミング・再圧縮・端末側変換後の画像は別ハッシュになる。Gemini は保存後の WebP 全体を受け取るため、解像度変更は画像の読み取り結果には影響し得るが、撮影・トリミング差や AI 抽出値の揺れによる候補見逃しを防ぐものではない。
+
+購入日時は `YYYY-MM-DD` または `YYYY-MM-DD HH:mm` を日本時間として解釈し、DB の `timestamptz` には対応する時点を保存する。API の ISO 日時（UTC）も同じ時点として受け付ける。日付だけの入力は日本時間の 00:00 とする。保存前の重複候補は世帯・合計額・日時（時刻ありは前後1分、日付のみは日本時間の同一日）が一致し、店舗名（世帯別別名を含む）または印字電話番号が一致するものを対象にする。電話番号は日本国内番号として正規化できた値だけを比較する。これは確認候補の抽出条件であり、AI が店舗・日時・金額を候補範囲外に誤抽出した場合や、電話番号も店舗名も異なる場合の同一レシート検出を保証しない。
 
 事前検査を通過しても、紙のしわ・影だけが写った画像のように局所的な濃淡を持つ非レシート画像は残り得る。この場合はGemini応答後に、店舗名・購入日時・明細・正の合計がすべて欠ける空結果を失敗として扱い、空の確認画面を表示しない。確認トレイにはNode.jsやGeminiの内部エラーではなく、日本語の利用者向け失敗理由だけを表示する。画像内容をAIで事前分類する処理は費用削減にならないため行わない。
 
@@ -217,7 +226,7 @@ sequenceDiagram
 
 | 項目 | 内容 |
 |------|------|
-| ポーリング | `useReceiptJobs` — `GET /api/receipts/jobs` を定期取得 |
+| ポーリング | 確認トレイの表示中かつ解析中ジョブがある間、５秒ごとに `GET /api/receipts/jobs` を取得。アプリが非アクティブの間は取得しない |
 | 確認トレイ | `ReceiptTrayContext` — 完了ジョブを一覧表示し、`ReceiptScanScreen` へ遷移 |
 | 重複警告 | 完了ジョブに `duplicateSuspected` / `existingReceiptId` を enrich |
 | 破棄 | `DELETE /api/receipts/jobs/:jobId` — キュー除去 + 未保存画像削除 |
@@ -273,7 +282,7 @@ flowchart TB
 | ジョブ名 | `analyze-receipt` |
 | ジョブデータ | `{ memberId, familyGroupId, imagePath }` |
 | リトライ | `attempts: 3`, exponential backoff 5s |
-| 完了保持 | `removeOnComplete: { age: 1800 }`（30 分 — ポーリング用） |
+| 完了保持 | `removeOnComplete: false`（利用者が登録または破棄するまで保持。変更前に投入されたジョブには従来設定が残る） |
 | 失敗保持 | `removeOnFail: false` |
 
 **責務**: ジョブの enqueue のみ。Gemini は呼ばない。
@@ -318,10 +327,12 @@ flowchart TB
 
 ### 6.2 解析処理（`analyzeReceiptImage`）
 
-1. **プロンプト構築** — DB から `PromptTemplate`（`key=RECEIPT_ANALYSIS`, `isActive=true`）を取得。`domainHints` があれば業態別指示を追記
+1. **プロンプト構築** — DB から**解析対象世帯に限定して** `PromptTemplate`（`key=RECEIPT_ANALYSIS`, `isActive=true`）を取得。`domainHints` があれば業態別指示を追記
 2. **JSON モード** — `responseMimeType: "application/json"` で構造化出力
 3. **算術整合性チェック** — `(Σ price×quantity) + taxAmount = totalAmount`（許容誤差 1 円）
-4. **自己修復リトライ** — 不整合時、前回 JSON をプロンプトに含めて 1 回再解析。トークンは同一 `ApiUsageLog` に累積
+4. **自己修復リトライ** — 不整合時、同じ世帯の `RECEIPT_ANALYSIS_REPAIR` の有効版と前回 JSON を含めて 1 回再解析。再解析の指示もDBで管理し、トークンは同一 `ApiUsageLog` に累積する。再解析指示がなければ失敗とする。
+
+店舗電話番号を重複候補判定に使う場合は、世帯ごとの有効な `RECEIPT_ANALYSIS` と `RECEIPT_ANALYSIS_REPAIR` に、レシート上で「店舗の電話番号」と確認できる番号を `storePhoneNumber` として出力し、未記載・判読不能なら `null` とする指示を追加する。FAX、問い合わせ窓口、推測した番号は含めない。プロンプト本文は管理画面で新しい版として登録し、コードやマイグレーションへ固定文を埋め込まない。旧プロンプトの解析結果や手動登録では電話番号が `null` となり、店舗名・別名による従来判定を使う。
 5. **API リトライ** — 429 / 5xx は `withRetry` で最大 3 回
 
 ### 6.3 出力スキーマ（`ParsedReceipt`）
@@ -329,6 +340,7 @@ flowchart TB
 ```json
 {
   "storeName": "店舗名",
+  "storePhoneNumber": null,
   "purchaseDate": "YYYY-MM-DD HH:mm",
   "totalAmount": 1500,
   "taxAmount": 0,
@@ -342,19 +354,30 @@ flowchart TB
 | フィールド | 備考 |
 |------------|------|
 | `taxAmount` | 外税のみ。内税レシートは `0`（プロンプトで指示） |
+| `storePhoneNumber` | レシート上の店舗電話番号。未記載・判読不能なら `null`。DB列には国内番号の数字のみを保存 |
 | `price` / `quantity` | 小数可（ガソリンスタンド等） |
 | `usageLogId` | サーバー側で付与。commit 時に `Receipt` へ紐付け |
+
+共通指示は、商品価格を印字どおり抽出し、行合計と印字された単価・数量を区別し、商品直下・小計付近の値引きを別の負額明細として返すよう求める。内税は再加算しない。ただし指示の遵守は保証できず、算術一致も印字との一致を保証しない。行合計の画像上の印字を独立した根拠として検証する仕組みはなく、現行スキーマは内税・外税の根拠や値引きの種別を構造化して保持せず、税額の機械的な補正もしないため、引き続き確認と実画像での評価が必要である。
 
 ### 6.4 トークン使用量（`ApiUsageLog`）
 
 | タイミング | 操作 |
 |------------|------|
-| 初回解析 | `ApiUsageLog.create`（`familyMemberId`, トークン数, `modelId`, `durationMs`, 有効なら`pricingRevisionId`） |
-| 自己修復リトライ | 同一レコードへtokenと`durationMs`を`increment`で累積し、`selfRepairRetryCount`を加算 |
+| 初回解析 | `ApiUsageLog.create`（`familyMemberId`, トークン数, `modelId`, `durationMs`, 有効なら`pricingRevisionId`、世帯別プロンプトID・版・本文SHA-256） |
+| 自己修復リトライ | 同一レコードへtokenと`durationMs`を`increment`で累積し、`selfRepairRetryCount`を加算。再解析テンプレートID・版と、初回指示と再解析指示を結合したハッシュを保存する（前回の解析値はハッシュに含めない） |
 | commit 成功 | `ApiUsageLog.receiptId` を更新（1 対 1 紐付け） |
 | 手動登録 | `usageLogId` なし（AI コスト対象外） |
 
 管理者は `GET /api/admin/stats/cost` で世帯別トークン使用量・概算コストを参照できる（[api-spec.md §4.7](./api-spec.md)）。
+
+### 6.5 抽出安定性の評価
+
+算術不整合を含む試行を継続して調査する `npm run ocr:diagnose` の安全な実行・期待値・比較手順は [receipt-ai-diagnostics.md](../testing/receipt-ai-diagnostics.md) を参照する。実値の出力は明示指定時のみである。
+
+`npm run ocr:stability-evaluate` は、秘密情報・実利用者データを含まないテスト用レシートを同一条件で2〜10回解析し、`storeName`・`purchaseDate`・`totalAmount` の組合せが何通りになったかを集計する。実行には `RECEIPT_STABILITY_IMAGE_PATH`、`RECEIPT_TEST_FAMILY_GROUP_ID`、`RECEIPT_TEST_MEMBER_ID` を明示指定する。API呼び出しと通常の利用量ログを発生させるため、dev環境のテスト画像だけに使用する。
+
+出力にはモデルID、実行回数、組合せ数、各組合せの件数と店名・日時・金額が含まれる。画像本文・明細・認証情報は表示しない。実在レシートを扱う場合、結果の共有時には店名・日時・金額を伏せる。モデルまたはプロンプトを変える前後で同じ画像・同じ回数を比較し、`ApiUsageLog` のプロンプト来歴と併せて評価する。
 
 ---
 
@@ -366,7 +389,7 @@ Gemini へ渡すシステムプロンプトは **ハードコードではなく 
 
 | フィールド | 説明 |
 |------------|------|
-| `key` | 用途識別子。レシート解析は `RECEIPT_ANALYSIS` |
+| `key` | 用途識別子。初回は `RECEIPT_ANALYSIS`、再解析は `RECEIPT_ANALYSIS_REPAIR` |
 | `name` / `description` | 管理用ラベル |
 | `systemPrompt` | Gemini へ渡す本体（Chain-of-Thought 指示・JSON スキーマ含む） |
 | `domainHints` | 業態別追加指示（JSON。例: `gas_station`, `pharmacy`） |
@@ -379,7 +402,7 @@ Gemini へ渡すシステムプロンプトは **ハードコードではなく 
 
 `geminiService.buildPrompt()` が解析直前に DB を参照する。
 
-- 条件: `key = "RECEIPT_ANALYSIS"` AND `isActive = true`
+- 条件: 初回は `key = "RECEIPT_ANALYSIS"`、再解析は `key = "RECEIPT_ANALYSIS_REPAIR"`。いずれも `isActive = true`
 - 世帯フィルタ: Worker 内 `runWithTenant` により Prisma 拡張が `familyGroupId` を自動注入
 - `domainHints` がある場合、`systemPrompt` 末尾に `### 業態別特別指示:` として結合
 
@@ -418,8 +441,10 @@ Gemini へ渡すシステムプロンプトは **ハードコードではなく 
 | タイミング | 挙動 |
 |------------|------|
 | ジョブ一覧 / status | read-only で `duplicateSuspected` を enrich |
-| commit | 店名（正規化後）・日付・金額が一致する別 Receipt があれば **409** |
+| commit | 確認した候補IDと現在の候補を照合し、未確認の候補がある場合は **409**。同じ世帯の保存はトランザクションの世帯単位ロックで直列化する |
 | 同一 imagePath | 冪等 — 既存 Receipt を返却（409 ではない） |
+
+確認画面では店舗名・日時・金額を編集できる。欠落した日時は現在日時で補完せず、入力を求める。保存前に同一世帯・同額・日時（時刻があれば前後１分、日付のみなら当日）の候補を取得し、電話番号または世帯別店舗マスタと限定的な表記変換による店名の一致を確認する。電話番号が異なる場合も、店名が一致すれば従来どおり候補に含める。比較画面には候補となった理由と両レシートの店舗電話番号を表示し、通常の詳細画面でも保存済み番号を確認できる。候補の画像は今回の画像と上下に並べて確認でき、候補が未確認のまま新たに現れた場合は再確認する。電話番号・店名の両方に揺れがある場合は見逃す可能性がある。詳細は ADR-020 を参照。
 
 ---
 

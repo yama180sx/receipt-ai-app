@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Complete the audit record after a dev cutover deployed successfully but final verification interrupted.
+set -euo pipefail
+
+stage='command validation'
+die() { echo "[receipt-issue-170-cutover-finalize-dev] operation did not complete (stage: ${stage})" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 2 ] && [ "$1" = dev ] && [ "$2" = --complete ] || die
+[ -t 0 ] && [ -t 1 ] || die
+
+readonly source_generation='20261204_074754'
+readonly generation="/var/lib/receipt-ai-app-isolated-restore/dev/generation-${source_generation}"
+readonly app='/srv/receipt-ai-app/dev'
+readonly data='/var/lib/receipt-ai-app/dev'
+readonly db='receipt-dev-db'
+readonly redis='receipt-dev-redis'
+readonly project='receipt-dev'
+readonly deploy_unit='receipt-deploy-dev.service'
+readonly backup_root='/mnt/raid_1t/backups/receipt-app-dev'
+readonly cutover_record="${generation}/dev-cutover-record.json"
+readonly candidate_db='receipt_issue170_dev_candidate'
+
+[ -d "${app}" ] && [ -d "${data}/uploads" ] && [ ! -L "${data}/uploads" ] || die
+[ "$(stat -c '%u:%g' "${app}")" = '0:0' ] && [ "$(stat -c '%u:%g' "${data}")" = '0:0' ] || die
+[ -d "${generation}" ] && [ ! -L "${generation}" ] && [ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
+[ -f "${cutover_record}" ] && [ ! -L "${cutover_record}" ] || die
+[ "$(stat -c '%u:%g:%a' "${cutover_record}")" = '0:0:600' ] || die
+jq -e --arg generation "${source_generation}" \
+  '.schemaVersion == 1 and .environment == "dev" and .sourceGeneration == $generation and .activeDatabase == "receipt_db" and .state == "cutover-in-progress" and (.backupTimestamp | type == "string" and test("^[0-9]{8}_[0-9]{6}$")) and .rollbackDatabase == ("receipt_db_pre_issue170_" + .backupTimestamp) and .rollbackUploads == ("/var/lib/receipt-ai-app/dev/uploads_pre_issue170_" + .backupTimestamp)' \
+  "${cutover_record}" >/dev/null 2>&1 || die
+readonly backup_timestamp="$(jq -er '.backupTimestamp' "${cutover_record}" 2>/dev/null)" || die
+readonly old_database="receipt_db_pre_issue170_${backup_timestamp}"
+readonly old_uploads="${data}/uploads_pre_issue170_${backup_timestamp}"
+readonly db_backup="${backup_root}/db/db_backup_${backup_timestamp}.sql.gz"
+readonly uploads_backup="${backup_root}/uploads/uploads_backup_${backup_timestamp}.tar.gz"
+
+for container in "${db}" "${redis}" 'receipt-dev-backend'; do
+  [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die
+  [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${container}" 2>/dev/null || true)" = "${project}" ] || die
+done
+db_exists() {
+  docker exec "${db}" psql -X -qAt -U cntadm -d postgres -v ON_ERROR_STOP=1 \
+    -c "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$1')"
+}
+[ "$(db_exists receipt_db)" = t ] || die
+[ "$(db_exists "${old_database}")" = t ] || die
+[ "$(db_exists "${candidate_db}")" = f ] || die
+[ "$(systemctl show "${deploy_unit}" -p Result --value)" = success ] || die
+
+stage='validating deployed baseline'
+active_is_empty="$(docker exec "${db}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 \
+  -c 'SELECT (SELECT count(*)=0 FROM "Receipt") AND (SELECT count(*)=0 FROM "Item")')" || die
+[ "${active_is_empty}" = t ] || die
+[ "$(stat -c '%u:%g:%a' "${data}/uploads")" = '1000:1000:750' ] || die
+active_upload_entry="$(find "${data}/uploads" -mindepth 1 -maxdepth 1 -print -quit)" || die
+[ -z "${active_upload_entry}" ] || die
+[ -d "${old_uploads}" ] && [ ! -L "${old_uploads}" ] || die
+[ "$(stat -c '%u:%g' "${old_uploads}")" = '1000:1000' ] || die
+[ -s "${db_backup}" ] && [ -s "${uploads_backup}" ] || die
+gzip -t "${db_backup}" || die
+tar -tzf "${uploads_backup}" | awk '
+  $0 ~ /(^|\/)\.\.($|\/)/ { exit 1 }
+  $0 == "uploads" || $0 ~ /^uploads\// { next }
+  { exit 1 }
+' || die
+tar -tvzf "${uploads_backup}" | awk '
+  substr($0, 1, 1) == "-" || substr($0, 1, 1) == "d" { next }
+  { exit 1 }
+' || die
+
+read -r -p 'Type FINALIZE ISSUE 170 DEV CUTOVER to continue: ' confirmation
+[ "${confirmation}" = 'FINALIZE ISSUE 170 DEV CUTOVER' ] || die
+
+stage='writing completed cutover record'
+umask 077
+tmp_record="${cutover_record}.tmp.$$"
+printf '{"schemaVersion":1,"environment":"dev","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"receipt_db","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-deployed","uploadsActiveEmpty":true}\n' \
+  "${source_generation}" "${backup_timestamp}" "${old_database}" "${old_uploads}" >"${tmp_record}" || die
+chmod 0600 "${tmp_record}" || die
+mv -f -- "${tmp_record}" "${cutover_record}" || die
+printf '{"environment":"dev","state":"cutover-deployed","receipts":0,"items":0,"uploadsActiveEmpty":true,"rollbackBackupTimestamp":"%s"}\n' "${backup_timestamp}"
+echo '[receipt-issue-170-cutover-finalize-dev] verified cutover record finalized; prior database and uploads remain available'

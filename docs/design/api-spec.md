@@ -292,6 +292,7 @@ sequenceDiagram
 | GET | `/receipts/items/:itemId/product-classification-candidates` | JWT + tenant | 商品分類候補一覧 |
 | POST | `/receipts/items/:itemId/splits` | JWT + tenant | 明細按分（ItemSplit）保存 |
 | POST | `/receipts/commit` | JWT + tenant | AI 解析結果の確定保存 |
+| POST | `/receipts/duplicate-candidates` | JWT + tenant | 店舗名・購入日時・金額に基づく世帯内の重複候補 |
 
 **クエリパラメータ**
 
@@ -481,6 +482,10 @@ memberId=1
 
 **POST `/api/receipts/commit`**
 
+解析結果の保存前に `POST /api/receipts/duplicate-candidates` へ確認後の店舗名・日時・金額を渡す。候補を確認した場合は、そのIDを commit の `reviewedDuplicateIds` に指定する。候補がない場合は空配列を指定する。保存時に新たな未確認候補があれば 409 を返す。詳細は OpenAPI を正とする。
+
+重複候補は同一世帯・合計額・正規化した店舗名が一致し、購入日時が時刻ありなら前後1分、日付だけなら日本時間の同一日にある登録済みレシートを返す。購入日時のローカル文字列は日本時間として扱い、APIから返る `date-time` はUTCの時点として扱う。画像ハッシュは完全一致する元アップロードの二重処理を抑止する別の仕組みであり、トリミング・再圧縮画像の同一性判定には使えない。候補に出ない同一レシートや、候補に出る別会計はあり得るため、自動拒否ではなく画像比較と利用者確認を行う。
+
 ```json
 {
   "parsedData": {
@@ -650,6 +655,8 @@ sequenceDiagram
 | キュー喪失時 | 未完了の`ReceiptAnalysisJob`台帳から同じjobIdで再投入する。状態取得・一覧・画像参照・破棄・再実行は台帳をフォールバックする。 |
 | メンテナンス | `RECEIPT_ANALYSIS_MAINTENANCE_MODE=true` の間はアップロードと手動再実行を503で停止し、閲覧と確定保存は継続する。 |
 | commit 後 | `jobId` 指定時、キューと復旧台帳からジョブを削除する |
+
+アップロード時は元画像の SHA-256 を世帯内だけで照合する。同じ画像が保存済みなら `202` と `status: "already_saved"`、未確定ジョブがあるなら `202` と `status: "existing_job"` を返し、Gemini を再実行しない。初回は `jobId` と `status: "queued"` を返す。ハッシュ値は照合専用であり、API・画面・ログには含めない。
 
 ---
 

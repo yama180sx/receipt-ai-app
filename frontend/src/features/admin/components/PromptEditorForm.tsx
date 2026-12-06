@@ -15,7 +15,7 @@ type Props = {
     value: PromptEditorFormState[K]
   ) => void;
   onCancel: () => void;
-  onSave: () => void;
+  onSave: (mode: 'activate' | 'draft' | 'overwrite') => void;
 };
 
 export const PromptEditorForm: React.FC<Props> = ({
@@ -65,12 +65,15 @@ export const PromptEditorForm: React.FC<Props> = ({
     </AppFormField>
 
     <AppButton
-      title={BUTTON_LABELS.save}
-      onPress={onSave}
+      title="新しい版を保存して使用"
+      onPress={() => onSave('activate')}
       loading={isSaving}
       disabled={isSaving}
       fullWidth
       size="lg"
     />
+    <AppButton title="下書きとして保存" onPress={() => onSave('draft')} disabled={isSaving} variant="outline" fullWidth />
+    {!isCreatingNew ? <AppButton title="この版に上書き" onPress={() => onSave('overwrite')} disabled={isSaving} variant="outline" fullWidth /> : null}
+    {!isCreatingNew ? <Text>上書きすると、この版の変更前の内容は残りません。使用中の版への上書きはすぐに反映されます。</Text> : null}
   </View>
 );

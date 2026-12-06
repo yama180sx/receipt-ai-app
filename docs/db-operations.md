@@ -8,11 +8,14 @@
 
 ## 2. スクリプトの使い分け
 
+環境再構成の事前調査では、backendコンテナ内で `INVENTORY_ENV=dev npm run prisma:inventory` を実行すると、世帯IDごとの件数と全体マスター・運用データの件数だけを表示できます。読み取り専用で、世帯名、利用者名、認証情報、プロンプト本文、レシート内容、ファイルパスは取得・表示しません。stable/KAGOYAでは環境名を `stable` / `kagoya` に変えて実行します。各環境の設定済み接続先を確認してから実行してください。
+
 | スクリプト名 | 実行コマンド | 用途 | 影響範囲 |
 | :--- | :--- | :--- | :--- |
 | **seed.ts** | `npm run prisma:seed` | 開発環境の初期化 | **全データ削除後、再投入** |
 | **update-master.ts** | `npm run prisma:update` | 運用・テスト環境の更新 | **マスタデータのみ更新 (upsert)** |
 | **reset-receipt-data-preserve-auth.ts** | `npm run prisma:reset-receipt-data` | 開発環境のレシート業務データ初期化 | **認証情報を保持** |
+| **reset-dev-receipts.ts** | root管理helper経由 | devレシートと画像だけの初期化 | **分類学習データ・認証・各種マスターを保持** |
 | **reset-test-data-preserve-auth.ts** | `npm run prisma:reset-test-data` | 承認済みのdev/stableテスト運用データ再構築 | **FamilyGroup / FamilyMember以外を削除して固定JSONから再投入** |
 
 ---
@@ -27,13 +30,19 @@ Issue #117-5の専用手順でのみ使用する。`RESET_TEST_DATA_CONFIRM`、`
 - **ファイルパス**: `backend/prisma/seed.ts`
 - **動作**: 冒頭で `deleteMany()` を実行し、全テーブルを空にしてからデータを投入します。
 
-### B. 認証を保持したレシートデータ初期化
+### B. 旧・認証を保持したレシートデータ初期化（Issue #166の目的には使用しない）
 
 `npm run prisma:reset-receipt-data` は、レシート、明細、割り勘、精算、商品分類の世帯学習・監査・AI実行ログ、レシートに紐づく利用量ログに加え、Valkey上の解析待ち／解析済みBullMQジョブと未保存レシート画像を削除する。接続先サービス名と`REDIS_*`設定名は互換性のため維持する。`FamilyGroup` と `FamilyMember` は削除・更新しないため、パスワードハッシュ、ロール、TOTP、招待コードを保持できる。世帯別カテゴリ・店舗・プロンプト、および全世帯共通の標準分類ルールも保持する。
 - **実行タイミング**:
   - 開発環境でデータ構成をリセットしたいとき。
   - プロジェクトに初めて参画し、ローカル環境を構築するとき。
 - **注意**: **実行すると、蓄積したレシート業務データ、世帯別の商品分類学習・監査データ、解析ジョブ、未保存レシート画像は失われます。** `FamilyGroup`と`FamilyMember`は保持するため、パスワードハッシュ、ロール、TOTP、招待コードは失われません。世帯別Category・Store・PromptTemplateと全世帯共通の標準分類ルールも保持されます。
+
+この既存スクリプトは`HouseholdProductDictionary`、`ProductClassificationHistory`、`ProductClassificationLearningDataAudit`、精算、AI利用記録も削除します。分類学習データを残す必要がある場合は実行しないでください。
+
+### C. devレシートのみ初期化（Issue #166）
+
+学習辞書・履歴を残してdevレシートを再登録する場合は、root管理helper`receipt-reset-dev-receipts`だけを使用します。`--dry-run`で対象件数を確認し、`--apply`では直前バックアップ、backend/worker停止、対話確認を必須にします。Receipt/ItemとItemに従属する割り勘・分類修正等、ReceiptAnalysisJob/BullMQジョブ、および`receipt-`画像を削除します。HouseholdProductDictionary、ProductClassificationHistory、ProductClassificationLearningDataAudit、分類マスター、Category/Store/PromptTemplate、AI利用ログ、精算履歴、認証情報は保持します。helperがdevへ配備されるまでは実行しないでください。
 
 ### B. `update-master.ts` (安全な更新用)
 - **ファイルパス**: `backend/prisma/update-master.ts`

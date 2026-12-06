@@ -21,11 +21,13 @@ export type ReceiptCreateWithItemsInput = {
   memberId: number;
   familyGroupId: number;
   storeName: string;
+  storePhoneNumber: string | null;
   normalizedStoreName: string;
   date: Date;
   totalAmount: number;
   taxAmount: number;
   imagePath: string;
+  imageHash?: string;
   rawText: string;
   items: Array<{
     name: string;
@@ -55,11 +57,13 @@ export async function createReceiptInTx(tx: PrismaTx, input: ReceiptCreateWithIt
       memberId: input.memberId,
       familyGroupId: input.familyGroupId,
       storeName: input.storeName,
+      storePhoneNumber: input.storePhoneNumber,
       normalizedStoreName: input.normalizedStoreName,
       date: input.date,
       totalAmount: input.totalAmount,
       taxAmount: input.taxAmount,
       imagePath: input.imagePath,
+      imageHash: input.imageHash,
       items: {
         create: input.items.map(({ productClassificationCandidates = [], ...item }) => ({
           ...item,

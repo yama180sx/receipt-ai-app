@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { AppListItem } from '../../../components/ui';
 import { theme } from '../../../theme';
 import { homeScreenStyles } from '../styles/homeScreenStyles';
+import { formatReceiptDateDisplay } from '../../receipt/utils/receiptDateInput';
 
 type LatestReceipt = {
   storeName?: string;
@@ -137,7 +138,7 @@ export const HomeMenuGrid: React.FC<Props> = ({
           title={latestReceipt.storeName || '店名不明'}
           subtitle={
             latestReceipt.date
-              ? new Date(latestReceipt.date).toLocaleDateString('ja-JP')
+              ? formatReceiptDateDisplay(latestReceipt.date)
               : '日付不明'
           }
           right={

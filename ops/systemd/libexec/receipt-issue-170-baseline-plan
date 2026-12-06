@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Issue #170: read-only inventory of the isolated dev restore for baseline curation.
+set -euo pipefail
+
+die() { echo '[receipt-issue-170-baseline-plan] inventory did not complete' >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 3 ] && [ "$1" = dev ] && [ "$3" = --dry-run ] || die
+[[ "$2" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
+
+readonly environment=dev
+readonly timestamp="$2"
+readonly generation="/var/lib/receipt-ai-app-isolated-restore/${environment}/generation-${timestamp}"
+readonly container="receipt-isolated-restore-${environment}-${timestamp}-db"
+readonly network="receipt-isolated-restore-${environment}-${timestamp}"
+readonly uploads="${generation}/uploads"
+
+[ -d "${generation}" ] && [ ! -L "${generation}" ] && [ -d "${uploads}" ] && [ ! -L "${uploads}" ] && [ -f "${generation}/restore-record.json" ] && [ ! -L "${generation}/restore-record.json" ] || die
+[ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
+jq -e --arg environment "${environment}" --arg timestamp "${timestamp}" \
+  '.schemaVersion == 1 and .environment == $environment and .timestamp == $timestamp and .state == "database-and-uploads-restored"' \
+  "${generation}/restore-record.json" >/dev/null 2>&1 || die
+[ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die
+[ "$(docker network inspect --format '{{.Internal}}' "${network}" 2>/dev/null || true)" = true ] || die
+docker inspect --format '{{json .NetworkSettings.Networks}}' "${container}" 2>/dev/null \
+  | jq -e --arg network "${network}" 'keys == [$network]' >/dev/null 2>&1 || die
+port_bindings="$(docker inspect --format '{{json .HostConfig.PortBindings}}' "${container}" 2>/dev/null || true)"
+printf '%s' "${port_bindings}" | jq -e 'type == "null" or length == 0' >/dev/null 2>&1 || die
+
+readonly sql="$(cat <<'SQL'
+BEGIN TRANSACTION READ ONLY;
+WITH selected AS (
+  SELECT 1 AS id
+),
+role_counts AS (
+  SELECT COALESCE(jsonb_object_agg(role, member_count), '{}'::jsonb) AS value
+  FROM (
+    SELECT fm.role::text AS role, count(*) AS member_count
+    FROM "FamilyMember" fm JOIN selected s ON s.id = fm."familyGroupId"
+    GROUP BY fm.role
+  ) roles
+),
+other_households AS (
+  SELECT jsonb_build_object(
+    'households', count(*),
+    'members', (SELECT count(*) FROM "FamilyMember" fm WHERE fm."familyGroupId" <> 1),
+    'categories', (SELECT count(*) FROM "Category" c WHERE c."familyGroupId" <> 1),
+    'stores', (SELECT count(*) FROM "Store" st WHERE st."familyGroupId" <> 1),
+    'promptTemplates', (SELECT count(*) FROM "PromptTemplate" p WHERE p."familyGroupId" <> 1),
+    'productDictionary', (SELECT count(*) FROM "HouseholdProductDictionary" d WHERE d."familyGroupId" <> 1),
+    'classificationHistory', (SELECT count(*) FROM "ProductClassificationHistory" h WHERE h."familyGroupId" <> 1),
+    'learningAudits', (SELECT count(*) FROM "ProductClassificationLearningDataAudit" a WHERE a."familyGroupId" <> 1),
+    'classificationCorrections', (SELECT count(*) FROM "ClassificationCorrection" c WHERE c."familyGroupId" <> 1),
+    'reclassificationRuns', (SELECT count(*) FROM "ProductClassificationReclassificationRun" r WHERE r."familyGroupId" <> 1),
+    'productClassificationAiRuns', (SELECT count(*) FROM "ProductClassificationAiRun" r WHERE r."familyGroupId" <> 1),
+    'settlementTransfers', (SELECT count(*) FROM "SettlementTransfer" t WHERE t."familyGroupId" <> 1),
+    'receipts', (SELECT count(*) FROM "Receipt" r WHERE r."familyGroupId" <> 1),
+    'items', (SELECT count(*) FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE r."familyGroupId" <> 1),
+    'receiptAnalysisJobs', (SELECT count(*) FROM "ReceiptAnalysisJob" j WHERE j."familyGroupId" <> 1)
+  ) AS value
+  FROM "FamilyGroup" fg WHERE fg.id <> 1
+),
+selected_household AS (
+  SELECT jsonb_build_object(
+    'exists', EXISTS(SELECT 1 FROM "FamilyGroup" WHERE id = 1),
+    'membersByRole', (SELECT value FROM role_counts),
+    'categories', (SELECT count(*) FROM "Category" c WHERE c."familyGroupId" = 1),
+    'stores', (SELECT count(*) FROM "Store" st WHERE st."familyGroupId" = 1),
+    'promptTemplates', (SELECT count(*) FROM "PromptTemplate" p WHERE p."familyGroupId" = 1),
+    'activeReceiptPrompts', (SELECT count(*) FROM "PromptTemplate" p WHERE p."familyGroupId" = 1 AND p.key = 'RECEIPT_ANALYSIS' AND p."isActive"),
+    'activeRepairPrompts', (SELECT count(*) FROM "PromptTemplate" p WHERE p."familyGroupId" = 1 AND p.key = 'RECEIPT_ANALYSIS_REPAIR' AND p."isActive"),
+    'productDictionary', (SELECT count(*) FROM "HouseholdProductDictionary" d WHERE d."familyGroupId" = 1),
+    'classificationHistory', (SELECT count(*) FROM "ProductClassificationHistory" h WHERE h."familyGroupId" = 1),
+    'learningAudits', (SELECT count(*) FROM "ProductClassificationLearningDataAudit" a WHERE a."familyGroupId" = 1),
+    'classificationCorrections', (SELECT count(*) FROM "ClassificationCorrection" c WHERE c."familyGroupId" = 1),
+    'reclassificationRuns', (SELECT count(*) FROM "ProductClassificationReclassificationRun" r WHERE r."familyGroupId" = 1),
+    'reclassificationItemAudits', (SELECT count(*) FROM "ProductClassificationReclassificationItemAudit" a JOIN "ProductClassificationReclassificationRun" r ON r.id = a."runId" WHERE r."familyGroupId" = 1),
+    'productClassificationAiRuns', (SELECT count(*) FROM "ProductClassificationAiRun" r WHERE r."familyGroupId" = 1),
+    'settlementTransfers', (SELECT count(*) FROM "SettlementTransfer" t WHERE t."familyGroupId" = 1),
+    'receipts', (SELECT count(*) FROM "Receipt" r WHERE r."familyGroupId" = 1),
+    'receiptImageReferences', (SELECT count(*) FROM "Receipt" r WHERE r."familyGroupId" = 1 AND r."imagePath" IS NOT NULL),
+    'items', (SELECT count(*) FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE r."familyGroupId" = 1),
+    'receiptAnalysisJobs', (SELECT count(*) FROM "ReceiptAnalysisJob" j WHERE j."familyGroupId" = 1)
+  ) AS value
+),
+global_data AS (
+  SELECT jsonb_build_object(
+    'standardCategories', (SELECT count(*) FROM "StandardCategory"),
+    'productTypes', (SELECT count(*) FROM "ProductType"),
+    'standardRules', (SELECT count(*) FROM "StandardProductClassificationRule"),
+    'standardRuleAudits', (SELECT count(*) FROM "StandardProductClassificationRuleAudit"),
+    'aiPricingRevisions', (SELECT count(*) FROM "AiPricingRevision"),
+    'apiUsageLogsToArchive', (SELECT count(*) FROM "ApiUsageLog"),
+    'budgetAuditsToArchive', (SELECT count(*) FROM "GlobalAiBudgetAudit"),
+    'budgetReservationsToOmit', (SELECT count(*) FROM "AiBudgetReservation"),
+    'notificationDeliveriesToOmit', (SELECT count(*) FROM "AiBudgetNotificationDelivery"),
+    'budgetManagersForSelectedHouseholdAdmin', (
+      SELECT count(*) FROM "GlobalAiBudgetManager" m
+      JOIN "FamilyMember" fm ON fm.id = m."memberId"
+      WHERE fm."familyGroupId" = 1 AND fm.role = 'ADMIN'
+    ),
+    'budgetSettings', (SELECT count(*) FROM "GlobalAiBudgetSetting")
+  ) AS value
+)
+SELECT jsonb_build_object(
+  'environment', 'dev',
+  'generation', :'timestamp',
+  'selectedHousehold', (SELECT value FROM selected_household),
+  'otherHouseholdsCandidateForExclusion', (SELECT value FROM other_households),
+  'globalData', (SELECT value FROM global_data),
+  'uploadedFilesToOmit', :'upload_count'::integer
+);
+COMMIT;
+SQL
+)"
+
+readonly upload_count="$(find "${uploads}" -type f -printf '.' | wc -c | tr -d '[:space:]')"
+printf '%s\n' "${sql}" | docker exec -i "${container}" psql -X -qAt -U cntadm -d receipt_db \
+  -v ON_ERROR_STOP=1 -v timestamp="${timestamp}" -v upload_count="${upload_count}" || die

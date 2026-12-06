@@ -136,6 +136,18 @@ export async function findReceiptByImagePath(
   });
 }
 
+/** SHA-256 は世帯内だけで照合し、値そのものを外部へ返さない。 */
+export async function findReceiptByImageHash(
+  familyGroupId: number,
+  imageHash: string,
+  include: Prisma.ReceiptInclude = receiptWithItemsCategory
+) {
+  return prisma.receipt.findFirst({
+    where: { familyGroupId, imageHash },
+    include,
+  });
+}
+
 export async function findReceiptIdByImagePath(familyGroupId: number, imagePath: string) {
   return prisma.receipt.findFirst({
     where: { familyGroupId, imagePath },
@@ -148,6 +160,26 @@ export async function findReceiptForDuplicate(
   select: Prisma.ReceiptSelect = { id: true }
 ) {
   return prisma.receipt.findFirst({ where, select });
+}
+
+export async function findDuplicateReceiptCandidates(where: Prisma.ReceiptWhereInput) {
+  return prisma.receipt.findMany({
+    where,
+    select: { id: true, storeName: true, storePhoneNumber: true, date: true, totalAmount: true, imagePath: true },
+    orderBy: { id: 'desc' },
+  });
+}
+
+export async function findDuplicateReceiptCandidatesInTx(tx: PrismaTx, where: Prisma.ReceiptWhereInput) {
+  return tx.receipt.findMany({ where, select: { id: true, storeName: true, storePhoneNumber: true, date: true, totalAmount: true, imagePath: true }, orderBy: { id: 'desc' } });
+}
+
+export async function lockReceiptFamilyInTx(tx: PrismaTx, familyGroupId: number): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(74157, ${familyGroupId})`;
+}
+
+export async function findStoresForNormalizationInTx(tx: PrismaTx, familyGroupId: number) {
+  return tx.store.findMany({ where: { familyGroupId }, select: { officialName: true, aliases: true } });
 }
 
 export async function listFamilyMembers(familyGroupId: number) {

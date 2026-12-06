@@ -28,6 +28,8 @@ export interface ParsedItem {
 /** Gemini 解析出力 */
 export interface ParsedReceipt {
   storeName: string;
+  /** レシートに明記された店舗電話番号。未記載・判読不能なら null。 */
+  storePhoneNumber?: string | null;
   purchaseDate: string;
   totalAmount: number;
   taxAmount?: number;
@@ -43,6 +45,7 @@ export type ReceiptCommitPayload = ParsedReceipt;
 /** 重複チェック read-only 判定用（部分データを許容） */
 export type ReceiptDuplicateCheckInput = {
   storeName?: string | null;
+  storePhoneNumber?: string | null;
   purchaseDate?: string | null;
   date?: string | null;
   totalAmount?: number | null;

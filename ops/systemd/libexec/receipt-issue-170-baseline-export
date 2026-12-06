@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Export and round-trip-validate the curated Issue #170 baseline in isolation.
+set -euo pipefail
+
+stage='command validation'
+die() { echo "[receipt-issue-170-baseline-export] operation did not complete (stage: ${stage})" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 3 ] && [ "$1" = dev ] && [ "$3" = --verify ] || die
+[[ "$2" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
+stage='interactive terminal check'
+[ -t 0 ] && [ -t 1 ] || die
+
+readonly timestamp="$2"
+readonly generation="/var/lib/receipt-ai-app-isolated-restore/dev/generation-${timestamp}"
+readonly container="receipt-isolated-restore-dev-${timestamp}-db"
+readonly network="receipt-isolated-restore-dev-${timestamp}"
+readonly baseline_db='receipt_issue170_baseline'
+readonly roundtrip_db='receipt_issue170_roundtrip'
+readonly curated_record="${generation}/baseline-record.json"
+readonly export_record="${generation}/baseline-export-record.json"
+readonly archive="${generation}/baseline-export.dump"
+readonly archive_tmp="${generation}/.baseline-export.dump.tmp"
+
+[ -d "${generation}" ] && [ ! -L "${generation}" ] && [ -f "${curated_record}" ] && [ ! -L "${curated_record}" ] || die
+[ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
+jq -e --arg timestamp "${timestamp}" --arg database "${baseline_db}" \
+  '.schemaVersion == 1 and .environment == "dev" and .timestamp == $timestamp and .database == $database and .state == "curated-and-validated"' \
+  "${curated_record}" >/dev/null 2>&1 || die
+[ ! -e "${export_record}" ] && [ ! -L "${export_record}" ] && [ ! -e "${archive}" ] && [ ! -L "${archive}" ] && [ ! -e "${archive_tmp}" ] && [ ! -L "${archive_tmp}" ] || die
+[ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die
+[ "$(docker network inspect --format '{{.Internal}}' "${network}" 2>/dev/null || true)" = true ] || die
+docker inspect --format '{{json .NetworkSettings.Networks}}' "${container}" 2>/dev/null \
+  | jq -e --arg network "${network}" 'keys == [$network]' >/dev/null 2>&1 || die
+port_bindings="$(docker inspect --format '{{json .HostConfig.PortBindings}}' "${container}" 2>/dev/null || true)"
+printf '%s' "${port_bindings}" | jq -e 'type == "null" or length == 0' >/dev/null 2>&1 || die
+
+roundtrip_created=false
+keep_export=false
+cleanup() {
+  if [ "${roundtrip_created}" = true ]; then
+    docker exec "${container}" dropdb -U cntadm --force "${roundtrip_db}" >/dev/null 2>&1 || true
+  fi
+  if [ "${keep_export}" != true ]; then
+    rm -f -- "${archive_tmp}" "${archive}" "${export_record}"
+  fi
+}
+trap cleanup EXIT
+
+umask 077
+stage='exporting curated database'
+docker exec "${container}" pg_dump -Fc --no-owner --no-acl -U cntadm -d "${baseline_db}" >"${archive_tmp}" || die
+[ -s "${archive_tmp}" ] || die
+chmod 0600 "${archive_tmp}" || die
+
+stage='creating an empty round-trip database'
+docker exec "${container}" createdb -U cntadm -T template0 "${roundtrip_db}" >/dev/null || die
+roundtrip_created=true
+
+stage='restoring the exported database'
+docker exec -i "${container}" pg_restore -U cntadm --exit-on-error --no-owner --no-acl -d "${roundtrip_db}" <"${archive_tmp}" || die
+
+stage='validating the restored baseline'
+validation="$(docker exec -i "${container}" psql -X -qAt -U cntadm -d "${roundtrip_db}" -v ON_ERROR_STOP=1 <<'SQL'
+WITH counts AS (
+ SELECT
+  (SELECT count(*) FROM "FamilyGroup") AS households,
+  (SELECT count(*) FROM "FamilyGroup" WHERE id=1 AND "inviteCode" LIKE 'baseline-%') AS rotated_invites,
+  (SELECT count(*) FROM "FamilyMember") AS members,
+  (SELECT count(*) FROM "FamilyMember" WHERE password_hash IS NOT NULL OR "totpEnabled" OR "totpSecret" IS NOT NULL) AS credentials,
+  (SELECT count(*) FROM "Category") AS categories,
+  (SELECT count(*) FROM "Store") AS stores,
+  (SELECT count(*) FROM "PromptTemplate") AS prompts,
+  (SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS' AND "isActive") AS active_receipt_prompts,
+  (SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS_REPAIR' AND "isActive") AS active_repair_prompts,
+  (SELECT count(*) FROM "HouseholdProductDictionary") AS dictionary_entries,
+  (SELECT count(*) FROM "ProductClassificationHistory") AS history,
+  (SELECT count(*) FROM "ProductClassificationLearningDataAudit") AS learning_audits,
+  (SELECT count(*) FROM "ProductClassificationReclassificationRun") AS reclassification_runs,
+  (SELECT count(*) FROM "Receipt") AS receipts,
+  (SELECT count(*) FROM "Receipt" WHERE "imagePath" IS NOT NULL) AS image_references,
+  (SELECT count(*) FROM "Item") AS items,
+  (SELECT count(*) FROM "ReceiptAnalysisJob") AS analysis_jobs,
+  (SELECT count(*) FROM "SettlementTransfer") AS settlements,
+  (SELECT count(*) FROM "StandardCategory") AS standard_categories,
+  (SELECT count(*) FROM "ProductType") AS product_types,
+  (SELECT count(*) FROM "StandardProductClassificationRule") AS standard_rules,
+  (SELECT count(*) FROM "StandardProductClassificationRuleAudit") AS rule_audits,
+  (SELECT count(*) FROM "AiPricingRevision") AS pricing,
+  (SELECT count(*) FROM "ApiUsageLog") AS usage_logs,
+  (SELECT count(*) FROM "GlobalAiBudgetManager") AS managers,
+  (SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id=m."memberId" WHERE fm."familyGroupId"=1 AND fm.role='ADMIN') AS admin_managers,
+  (SELECT count(*) FROM "GlobalAiBudgetSetting") AS budget_settings,
+  (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE cardinality("notificationEmails")=0 AND NOT "isStopped" AND "stoppedAt" IS NULL) AS clean_budget_settings,
+  (SELECT count(*) FROM "GlobalAiBudgetAudit") AS budget_audits,
+  (SELECT count(*) FROM "AiBudgetReservation") AS reservations,
+  (SELECT count(*) FROM "AiBudgetNotificationDelivery") AS deliveries,
+  (SELECT count(*) FROM "EmergencyPasswordResetAudit") + (SELECT count(*) FROM "TotpSecretReencryptionAudit") + (SELECT count(*) FROM "InvitationCodeRotationAudit") AS security_audits
+)
+SELECT jsonb_build_object(
+ 'valid',
+ households=1 AND rotated_invites=1 AND members=3 AND credentials=0 AND categories=11 AND stores=4 AND prompts=8 AND
+ active_receipt_prompts=1 AND active_repair_prompts=1 AND dictionary_entries=2 AND history=0 AND learning_audits=0 AND
+ reclassification_runs=0 AND receipts=0 AND image_references=0 AND items=0 AND analysis_jobs=0 AND settlements=0 AND
+ standard_categories=18 AND product_types=22 AND standard_rules=41 AND rule_audits=0 AND pricing=2 AND usage_logs=0 AND
+ managers=1 AND admin_managers=1 AND budget_settings=1 AND clean_budget_settings=1 AND budget_audits=0 AND
+ reservations=0 AND deliveries=0 AND security_audits=0,
+ 'counts', jsonb_build_object(
+  'database','empty-template-roundtrip','households',households,'members',members,'credentialsConfigured',credentials,
+  'categories',categories,'stores',stores,'promptTemplates',prompts,'activeReceiptPrompts',active_receipt_prompts,
+  'activeRepairPrompts',active_repair_prompts,'dictionaryEntries',dictionary_entries,'classificationHistory',history,
+  'learningAudits',learning_audits,'reclassificationRuns',reclassification_runs,'receipts',receipts,
+  'receiptImageReferences',image_references,'items',items,'analysisJobs',analysis_jobs,'settlementTransfers',settlements,
+  'standardCategories',standard_categories,'productTypes',product_types,'standardRules',standard_rules,
+  'standardRuleAudits',rule_audits,'pricingRevisions',pricing,'apiUsageLogs',usage_logs,
+  'budgetManagersMappedToSelectedAdmin',admin_managers,'budgetSettings',budget_settings,'notificationEmails','cleared',
+  'budgetAudits',budget_audits,'reservations',reservations,'notificationDeliveries',deliveries,'securityAuditRows',security_audits
+ )
+)
+FROM counts;
+SQL
+)" || die
+valid="$(printf '%s' "${validation}" | jq -er 'if (.valid | type) == "boolean" then .valid else error("invalid round-trip report") end' 2>/dev/null)" || die
+if [ "${valid}" != true ]; then
+  printf '[receipt-issue-170-baseline-export] round-trip counts: %s\n' \
+    "$(printf '%s' "${validation}" | jq -c 'if (.counts | type) == "object" then .counts else {report:"unavailable"} end' 2>/dev/null || printf '{"report":"unavailable"}')"
+  die
+fi
+
+stage='finalizing protected export'
+docker exec "${container}" dropdb -U cntadm --force "${roundtrip_db}" >/dev/null || die
+roundtrip_created=false
+mv -- "${archive_tmp}" "${archive}" || die
+chmod 0600 "${archive}" || die
+archive_bytes="$(stat -c '%s' "${archive}")"
+archive_sha256="$(sha256sum "${archive}" | cut -d ' ' -f 1)"
+printf '{"schemaVersion":1,"environment":"dev","timestamp":"%s","database":"%s","artifact":"baseline-export.dump","bytes":%s,"sha256":"%s","state":"roundtrip-validated","uploadsIncluded":false}\n' \
+  "${timestamp}" "${baseline_db}" "${archive_bytes}" "${archive_sha256}" >"${export_record}" || die
+chmod 0600 "${export_record}" || die
+keep_export=true
+printf '%s\n' "${validation}"
+printf '[receipt-issue-170-baseline-export] isolated export created and round-trip validated; uploads excluded; bytes=%s sha256=%s\n' \
+  "${archive_bytes}" "${archive_sha256}"
+

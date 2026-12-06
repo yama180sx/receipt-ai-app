@@ -143,7 +143,7 @@ SafeAreaProvider
 | **ProductClassificationLearningData** | `screens/ProductClassificationLearningDataScreen.tsx` | `useProductClassificationLearningData` | `GET /product-classification/learning-data`, `PATCH /product-classification/learning-data/:type/:id/deactivate` |
 | **Statistics** | `screens/StatisticsScreen.tsx` | `useStatistics` | `GET /stats/monthly`, `GET /stats/advanced`, `GET /stats/product-classification`, `GET /categories`, `PATCH /receipts/items/:id` |
 | **ReceiptTray** | `screens/ReceiptTrayScreen.tsx` | `ReceiptTrayContext` | `GET /receipts/jobs`, `GET /receipts/status/:id`, `POST /receipts/jobs/:id/retry`, `DELETE /receipts/jobs/:id` |
-| **ReceiptScan** | `screens/ReceiptScanScreen.tsx` | `useReceiptScan` | `POST /receipts/commit` |
+| **ReceiptScan** | `screens/ReceiptScanScreen.tsx` | `useReceiptScan` | `POST /receipts/duplicate-candidates`, `POST /receipts/commit` |
 | **SplitEditor** | `screens/SplitEditorScreen.tsx` | `useSplitEditor` | `GET /family-groups/members`, `POST /receipts/items/:id/splits` |
 | **Settlement** | `screens/SettlementSummaryScreen.tsx` | `useSettlementSummary` | `GET /stats/settlement`, `POST /stats/settlement/transfers`, `DELETE /stats/settlement/transfers/:id` |
 
@@ -302,7 +302,10 @@ sequenceDiagram
   Tray->>Scan: 解析完了 → onOpenScan
   U->>Scan: 内容確認・編集
   U->>Scan: 登録
-  Scan->>API: POST /receipts/commit
+  Scan->>API: POST /receipts/duplicate-candidates
+  API-->>Scan: 世帯内の候補
+  U->>Scan: 候補と画像を確認
+  Scan->>API: POST /receipts/commit（確認済み候補ID）
   Scan->>Home: onSuccess → scanReturnView へ復帰
 ```
 
@@ -311,7 +314,9 @@ sequenceDiagram
 | ホームから | `/` | `scanPath(jobId, 'home')` |
 | トレイから | `/tray` | `scanPath(jobId, 'tray')` |
 
-`ReceiptTrayProvider` はログイン後に `useReceiptJobs` でジョブをポーリングし、完了時にスキャン画面を開く。元画像が残る失敗ジョブには再実行操作を表示し、同じ画像で新規ジョブを投入する。
+`ReceiptTrayProvider` はジョブ一覧を保持し、確認トレイの表示中かつ解析中ジョブがある間だけ約５秒ごとに状態を更新する。解析完了後、利用者がトレイからスキャン画面を開く。元画像が残る失敗ジョブには再実行操作を表示し、同じ画像で新規ジョブを投入する。
+
+スキャン画面では解析結果の店舗電話番号を確認・編集できる。編集値は重複候補の検索と登録に使い、未記載の場合は空欄のまま登録する。
 
 ---
 

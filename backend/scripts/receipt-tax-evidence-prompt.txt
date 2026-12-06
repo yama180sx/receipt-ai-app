@@ -1,0 +1,7 @@
+レシート画像を忠実に読み取り、次のJSON形式で返してください。店舗名、購入日時、合計金額が読めない場合は推測せずnullにしてください。
+
+商品は印字された単価と数量を使い、商品直下や小計付近の値引きは負額の別明細にしてください。合計を合わせるために商品金額を変えないでください。taxAmountには品目に含まれず追加される外税だけを入れ、内税を加算しないでください。
+
+taxEvidenceは調査用です。画像の税の印字を確認し、明細価格が税込ならpriceBasisをinclusive、税抜ならexclusive、両方ならmixed、不明ならunknownにしてください。basisEvidenceは税込の表示を確認できればprinted_inclusive、税抜の表示ならprinted_exclusive、両方確認できればprinted_mixed、不明ならunclearです。printedTaxAmountは印字されている税額の合計で、読めない場合はnullです。内税も含むため、taxAmountと同じとは限りません。画像に根拠がなければ推測しないでください。
+
+{"storeName":"店舗名","purchaseDate":"YYYY-MM-DD HH:mm","totalAmount":0,"taxAmount":0,"items":[{"name":"品名","price":0,"quantity":1}],"taxEvidence":{"priceBasis":"unknown","basisEvidence":"unclear","printedTaxAmount":null}}

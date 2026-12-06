@@ -1,0 +1,300 @@
+#!/usr/bin/env bash
+# Create a curated database beside, never over, the raw isolated dev restore.
+set -euo pipefail
+
+stage='command validation'
+die() { echo "[receipt-issue-170-baseline-curate] operation did not complete (stage: ${stage})" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 3 ] && [ "$1" = dev ] || die
+[[ "$2" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
+case "$3" in --apply|--cleanup) action="$3" ;; *) die ;; esac
+stage='interactive terminal check'
+[ -t 0 ] && [ -t 1 ] || die
+
+readonly timestamp="$2"
+readonly generation="/var/lib/receipt-ai-app-isolated-restore/dev/generation-${timestamp}"
+readonly container="receipt-isolated-restore-dev-${timestamp}-db"
+readonly network="receipt-isolated-restore-dev-${timestamp}"
+readonly baseline_db='receipt_issue170_baseline'
+readonly baseline_record="${generation}/baseline-record.json"
+
+[ -d "${generation}" ] && [ ! -L "${generation}" ] && [ -f "${generation}/restore-record.json" ] && [ ! -L "${generation}/restore-record.json" ] || die
+[ "$(stat -c '%u:%g' "${generation}")" = '0:0' ] || die
+stage='isolated restore validation'
+jq -e --arg timestamp "${timestamp}" \
+  '.schemaVersion == 1 and .environment == "dev" and .timestamp == $timestamp and .state == "database-and-uploads-restored"' \
+  "${generation}/restore-record.json" >/dev/null 2>&1 || die
+[ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die
+[ "$(docker network inspect --format '{{.Internal}}' "${network}" 2>/dev/null || true)" = true ] || die
+docker inspect --format '{{json .NetworkSettings.Networks}}' "${container}" 2>/dev/null \
+  | jq -e --arg network "${network}" 'keys == [$network]' >/dev/null 2>&1 || die
+port_bindings="$(docker inspect --format '{{json .HostConfig.PortBindings}}' "${container}" 2>/dev/null || true)"
+printf '%s' "${port_bindings}" | jq -e 'type == "null" or length == 0' >/dev/null 2>&1 || die
+
+database_exists() {
+  docker exec "${container}" psql -X -qAt -U cntadm -d postgres \
+    -v ON_ERROR_STOP=1 -c "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = '${baseline_db}')" 2>/dev/null
+}
+
+if [ "${action}" = '--cleanup' ]; then
+  stage='isolated baseline cleanup validation'
+  [ "$(database_exists)" = t ] || die
+  [ -f "${baseline_record}" ] && [ ! -L "${baseline_record}" ] || die
+  jq -e --arg timestamp "${timestamp}" --arg database "${baseline_db}" \
+    '.schemaVersion == 1 and .environment == "dev" and .timestamp == $timestamp and .database == $database and .state == "curated-and-validated"' \
+    "${baseline_record}" >/dev/null 2>&1 || die
+  read -r -p 'Type REMOVE ISSUE 170 BASELINE to continue: ' confirmation
+  [ "${confirmation}" = 'REMOVE ISSUE 170 BASELINE' ] || die
+  docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || die
+  rm -f -- "${baseline_record}"
+  echo '[receipt-issue-170-baseline-curate] isolated curated database removed; raw restore retained'
+  exit 0
+fi
+
+[ ! -e "${baseline_record}" ] && [ ! -L "${baseline_record}" ] && [ "$(database_exists)" = f ] || die
+
+# Stop before cloning unless the exact, previously reviewed source inventory is present.
+stage='reviewed source inventory validation'
+source_check_report="$(docker exec -i "${container}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 <<'SQL'
+SELECT jsonb_build_object(
+  'householdCore',
+    (SELECT count(*) FROM "FamilyGroup") = 3
+    AND (SELECT count(*) FROM "FamilyMember" WHERE "familyGroupId" = 1) = 3
+    AND (SELECT count(*) FROM "FamilyMember" WHERE "familyGroupId" = 1 AND role = 'ADMIN') = 1
+    AND (SELECT count(*) FROM "Category" WHERE "familyGroupId" = 1) = 11
+    AND (SELECT count(*) FROM "Store" WHERE "familyGroupId" = 1) = 4
+    AND (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1) = 8
+    AND (SELECT count(*) FROM "HouseholdProductDictionary" WHERE "familyGroupId" = 1) = 2,
+  'activePrompts',
+    (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1 AND key = 'RECEIPT_ANALYSIS' AND "isActive") = 1
+    AND (SELECT count(*) FROM "PromptTemplate" WHERE "familyGroupId" = 1 AND key = 'RECEIPT_ANALYSIS_REPAIR' AND "isActive") = 1,
+  'learningHistory',
+    (SELECT count(*) FROM "ProductClassificationHistory" WHERE "familyGroupId" = 1) = 0
+    AND (SELECT count(*) FROM "ProductClassificationLearningDataAudit" WHERE "familyGroupId" = 1) = 0
+    AND (SELECT count(*) FROM "ProductClassificationReclassificationRun" WHERE "familyGroupId" = 1) = 3
+    AND (SELECT count(*) FROM "ProductClassificationReclassificationItemAudit" a JOIN "ProductClassificationReclassificationRun" r ON r.id = a."runId" WHERE r."familyGroupId" = 1) = 0,
+  'receiptRows',
+    (SELECT count(*) FROM "Receipt" WHERE "familyGroupId" = 1) = 2
+    AND (SELECT count(*) FROM "Receipt" WHERE "familyGroupId" = 1 AND "imagePath" IS NOT NULL) = 2
+    AND (SELECT count(*) FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE r."familyGroupId" = 1) = 6
+    AND (SELECT count(*) FROM "ReceiptAnalysisJob" WHERE "familyGroupId" = 1) = 2,
+  'commonMasters',
+    (SELECT count(*) FROM "StandardCategory") = 18
+    AND (SELECT count(*) FROM "ProductType") = 22
+    AND (SELECT count(*) FROM "StandardProductClassificationRule") = 41
+    AND (SELECT count(*) FROM "StandardProductClassificationRule" r JOIN "ProductType" pt ON pt.id = r."productTypeId" JOIN "StandardCategory" sc ON sc.id = r."standardCategoryId" WHERE r."normalizedKeyword" = 'チョコ' AND pt.code = 'chocolate' AND sc.code = 'food-snacks' AND r.priority = 100 AND r."isActive") = 1
+    AND (SELECT count(*) FROM "StandardProductClassificationRuleAudit") = 7,
+  'operations',
+    (SELECT count(*) FROM "AiPricingRevision") = 2
+    AND (SELECT count(*) FROM "ApiUsageLog") = 314
+    AND (SELECT count(*) FROM "GlobalAiBudgetAudit") = 8
+    AND (SELECT count(*) FROM "AiBudgetNotificationDelivery") = 20,
+  'budgetMappingAndPolicy',
+    (SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id = m."memberId" WHERE fm."familyGroupId" = 1 AND fm.role = 'ADMIN') = 1
+    AND (SELECT count(*) FROM "GlobalAiBudgetSetting") = 1
+    AND (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE id = 1 AND NOT "isEnabled" AND "monthlyBudgetJpy" = 1000 AND "warningPercent" = 50 AND "criticalPercent" = 80 AND "stopPercent" = 100 AND NOT "isStopped" AND "notifyDiscord" AND cardinality("notificationEmails") = 1) = 1
+);
+SQL
+)" || die
+failed_source_checks="$(printf '%s' "${source_check_report}" | jq -er 'if type == "object" and length > 0 then (to_entries | map(select(.value != true) | .key) | join(",")) else error("invalid source inventory report") end' 2>/dev/null)" || die
+[ -z "${failed_source_checks}" ] || { echo "[receipt-issue-170-baseline-curate] reviewed inventory mismatch: ${failed_source_checks}" >&2; die; }
+
+stage='operator confirmation'
+read -r -p 'Type CREATE ISSUE 170 CURATED BASELINE to continue: ' confirmation
+[ "${confirmation}" = 'CREATE ISSUE 170 CURATED BASELINE' ] || die
+
+# The source database and its uploads remain untouched; only a new DB in this
+# internal-network-only PostgreSQL instance is modified.
+stage='creating separate isolated database'
+docker exec "${container}" createdb -U cntadm --template=receipt_db "${baseline_db}" >/dev/null || die
+
+stage='curating the isolated database copy'
+if ! docker exec -i "${container}" psql -X -q -U cntadm -d "${baseline_db}" -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+BEGIN;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM "FamilyMember" WHERE "familyGroupId" = 1 AND role = 'ADMIN') <> 1 THEN
+    RAISE EXCEPTION 'selected household admin invariant failed';
+  END IF;
+  IF (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE id = 1) <> 1 THEN
+    RAISE EXCEPTION 'budget setting invariant failed';
+  END IF;
+END $$;
+
+DELETE FROM "Receipt";
+DELETE FROM "ReceiptAnalysisJob";
+DELETE FROM "SettlementTransfer";
+DELETE FROM "ProductClassificationReclassificationRun";
+DELETE FROM "ProductClassificationAiRun";
+DELETE FROM "ApiUsageLog";
+DELETE FROM "GlobalAiBudgetAudit";
+DELETE FROM "AiBudgetReservation";
+DELETE FROM "AiBudgetNotificationDelivery";
+DELETE FROM "StandardProductClassificationRuleAudit";
+DELETE FROM "EmergencyPasswordResetAudit";
+DELETE FROM "TotpSecretReencryptionAudit";
+DELETE FROM "InvitationCodeRotationAudit";
+
+DELETE FROM "ClassificationCorrection";
+DELETE FROM "ProductClassificationLearningDataAudit" WHERE "familyGroupId" <> 1;
+DELETE FROM "ProductClassificationHistory" WHERE "familyGroupId" <> 1;
+DELETE FROM "HouseholdProductDictionary" WHERE "familyGroupId" <> 1;
+DELETE FROM "Category" WHERE "familyGroupId" <> 1;
+DELETE FROM "Store" WHERE "familyGroupId" <> 1;
+DELETE FROM "PromptTemplate" WHERE "familyGroupId" <> 1;
+
+DELETE FROM "GlobalAiBudgetManager";
+DELETE FROM "FamilyMember" WHERE "familyGroupId" <> 1;
+DELETE FROM "FamilyGroup" WHERE id <> 1;
+
+UPDATE "FamilyGroup"
+SET "inviteCode" = 'baseline-' || gen_random_uuid()::text
+WHERE id = 1;
+
+UPDATE "FamilyMember"
+SET password_hash = NULL,
+    "authVersion" = "authVersion" + 1,
+    "totpSecret" = NULL,
+    "totpKeyVersion" = NULL,
+    "totpEnabled" = false,
+    "totpVerifiedAt" = NULL
+WHERE "familyGroupId" = 1;
+
+INSERT INTO "GlobalAiBudgetManager" ("memberId", "createdAt")
+SELECT id, CURRENT_TIMESTAMP
+FROM "FamilyMember"
+WHERE "familyGroupId" = 1 AND role = 'ADMIN';
+
+UPDATE "GlobalAiBudgetSetting"
+SET "notificationEmails" = ARRAY[]::text[],
+    "isStopped" = false,
+    "stoppedReason" = NULL,
+    "stoppedAt" = NULL,
+    "updatedAt" = CURRENT_TIMESTAMP
+WHERE id = 1;
+COMMIT;
+SQL
+then
+  docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
+  die
+fi
+
+stage='validating the curated database'
+validation="$(docker exec -i "${container}" psql -X -qAt -U cntadm -d "${baseline_db}" -v ON_ERROR_STOP=1 <<'SQL'
+WITH counts AS (
+  SELECT
+    (SELECT count(*) FROM "FamilyGroup") AS households,
+    (SELECT count(*) FROM "FamilyGroup" WHERE id = 1 AND "inviteCode" LIKE 'baseline-%') AS rotated_invite_codes,
+    (SELECT count(*) FROM "FamilyMember") AS members,
+    (SELECT count(*) FROM "FamilyMember" WHERE password_hash IS NOT NULL OR "totpEnabled" OR "totpSecret" IS NOT NULL) AS configured_credentials,
+    (SELECT count(*) FROM "Category") AS categories,
+    (SELECT count(*) FROM "Store") AS stores,
+    (SELECT count(*) FROM "PromptTemplate") AS prompts,
+    (SELECT count(*) FROM "PromptTemplate" WHERE key = 'RECEIPT_ANALYSIS' AND "isActive") AS active_receipt_prompts,
+    (SELECT count(*) FROM "PromptTemplate" WHERE key = 'RECEIPT_ANALYSIS_REPAIR' AND "isActive") AS active_repair_prompts,
+    (SELECT count(*) FROM "HouseholdProductDictionary") AS dictionary_entries,
+    (SELECT count(*) FROM "ProductClassificationHistory") AS classification_history,
+    (SELECT count(*) FROM "ProductClassificationLearningDataAudit") AS learning_audits,
+    (SELECT count(*) FROM "ProductClassificationReclassificationRun") AS reclassification_runs,
+    (SELECT count(*) FROM "Receipt") AS receipts,
+    (SELECT count(*) FROM "Item") AS items,
+    (SELECT count(*) FROM "ReceiptAnalysisJob") AS analysis_jobs,
+    (SELECT count(*) FROM "SettlementTransfer") AS settlement_transfers,
+    (SELECT count(*) FROM "StandardCategory") AS standard_categories,
+    (SELECT count(*) FROM "ProductType") AS product_types,
+    (SELECT count(*) FROM "StandardProductClassificationRule") AS standard_rules,
+    (SELECT count(*) FROM "StandardProductClassificationRuleAudit") AS standard_rule_audits,
+    (SELECT count(*) FROM "AiPricingRevision") AS pricing_revisions,
+    (SELECT count(*) FROM "ApiUsageLog") AS api_usage_logs,
+    (SELECT count(*) FROM "GlobalAiBudgetManager") AS budget_managers,
+    (SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id = m."memberId" WHERE fm."familyGroupId" = 1 AND fm.role = 'ADMIN') AS mapped_admin_managers,
+    (SELECT count(*) FROM "GlobalAiBudgetSetting") AS budget_settings,
+    (SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE cardinality("notificationEmails") = 0 AND NOT "isStopped" AND "stoppedAt" IS NULL) AS sanitized_budget_settings,
+    (SELECT count(*) FROM "GlobalAiBudgetAudit") AS budget_audits,
+    (SELECT count(*) FROM "AiBudgetReservation") AS reservations,
+    (SELECT count(*) FROM "AiBudgetNotificationDelivery") AS notification_deliveries,
+    (SELECT count(*) FROM "EmergencyPasswordResetAudit") AS password_reset_audits,
+    (SELECT count(*) FROM "TotpSecretReencryptionAudit") AS totp_audits,
+    (SELECT count(*) FROM "InvitationCodeRotationAudit") AS invitation_audits
+)
+SELECT jsonb_build_object(
+  'valid',
+  households = 1 AND rotated_invite_codes = 1 AND members = 3 AND configured_credentials = 0 AND categories = 11 AND stores = 4 AND prompts = 8 AND
+  active_receipt_prompts = 1 AND active_repair_prompts = 1 AND dictionary_entries = 2 AND classification_history = 0 AND
+  learning_audits = 0 AND reclassification_runs = 0 AND receipts = 0 AND items = 0 AND analysis_jobs = 0 AND
+  settlement_transfers = 0 AND standard_categories = 18 AND product_types = 22 AND standard_rules = 41 AND
+  standard_rule_audits = 0 AND pricing_revisions = 2 AND api_usage_logs = 0 AND budget_managers = 1 AND
+  mapped_admin_managers = 1 AND budget_settings = 1 AND sanitized_budget_settings = 1 AND budget_audits = 0 AND
+  reservations = 0 AND notification_deliveries = 0 AND password_reset_audits = 0 AND totp_audits = 0 AND invitation_audits = 0,
+  'counts', jsonb_build_object(
+  'database', 'receipt_issue170_baseline',
+  'households', households,
+  'inviteCodesRotated', rotated_invite_codes,
+  'members', members,
+  'credentialsConfigured', configured_credentials,
+  'categories', categories,
+  'stores', stores,
+  'promptTemplates', prompts,
+  'activeReceiptPrompts', active_receipt_prompts,
+  'activeRepairPrompts', active_repair_prompts,
+  'dictionaryEntries', dictionary_entries,
+  'classificationHistory', classification_history,
+  'learningAudits', learning_audits,
+  'reclassificationRuns', reclassification_runs,
+  'receipts', receipts,
+  'items', items,
+  'analysisJobs', analysis_jobs,
+  'uploadsCopied', 0,
+  'standardCategories', standard_categories,
+  'productTypes', product_types,
+  'standardRules', standard_rules,
+  'standardRuleAudits', standard_rule_audits,
+  'pricingRevisions', pricing_revisions,
+  'apiUsageLogs', api_usage_logs,
+  'budgetManagersMappedToSelectedAdmin', mapped_admin_managers,
+  'budgetSettings', budget_settings,
+  'notificationEmails', 'cleared',
+  'budgetAudits', budget_audits,
+  'reservations', reservations,
+  'notificationDeliveries', notification_deliveries,
+  'securityAuditRows', password_reset_audits + totp_audits + invitation_audits
+  )
+)
+FROM counts;
+SQL
+)" || die
+print_validation_diagnostics() {
+  local report
+  report="$(printf '%s' "${validation}" | jq -c 'if type == "object" and (.counts | type) == "object" then .counts else {report: "unexpected-shape", valueType: type, keys: (if type == "object" then (keys | sort) else [] end)} end' 2>/dev/null || true)"
+  if [ -n "${report}" ]; then
+    printf '[receipt-issue-170-baseline-curate] sanitized validation counts: %s\n' "${report}"
+  else
+    printf '[receipt-issue-170-baseline-curate] sanitized validation report unavailable: capturedBytes=%s\n' "${#validation}"
+  fi
+}
+validation_valid="$(printf '%s' "${validation}" | jq -r 'if (.valid | type) == "boolean" then .valid else error("invalid validation report") end' 2>/dev/null)" || {
+  print_validation_diagnostics
+  docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
+  die
+}
+[ "${validation_valid}" = true ] || {
+  print_validation_diagnostics
+  docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
+  die
+}
+
+umask 077
+stage='writing the sanitized validation record'
+if ! printf '{"schemaVersion":1,"environment":"dev","timestamp":"%s","database":"%s","state":"curated-and-validated"}\n' \
+  "${timestamp}" "${baseline_db}" >"${baseline_record}"; then
+  docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
+  rm -f -- "${baseline_record}"
+  die
+fi
+if ! chmod 0600 "${baseline_record}"; then
+  docker exec "${container}" dropdb -U cntadm --force "${baseline_db}" >/dev/null 2>&1 || true
+  rm -f -- "${baseline_record}"
+  die
+fi
+printf '%s\n' "${validation}"
+echo '[receipt-issue-170-baseline-curate] isolated baseline created; raw restore and uploads retained'

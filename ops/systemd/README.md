@@ -50,6 +50,14 @@
 | `libexec/receipt-provision-a5m-readonly` | `/usr/local/libexec/receipt-provision-a5m-readonly` | root:root / 0750 |
 | `libexec/receipt-emergency-password-reset` | `/usr/local/libexec/receipt-emergency-password-reset` | root:root / 0750 |
 | `libexec/receipt-provision-dev-verification-user` | `/usr/local/libexec/receipt-provision-dev-verification-user` | root:root / 0750 |
+| `libexec/receipt-reset-dev-receipts` | `/usr/local/libexec/receipt-reset-dev-receipts` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-plan` | `/usr/local/libexec/receipt-issue-170-baseline-plan` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-curate` | `/usr/local/libexec/receipt-issue-170-baseline-curate` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-export` | `/usr/local/libexec/receipt-issue-170-baseline-export` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-stage-dev` | `/usr/local/libexec/receipt-issue-170-baseline-stage-dev` | root:root / 0750 |
+| `libexec/receipt-issue-170-cutover-dev` | `/usr/local/libexec/receipt-issue-170-cutover-dev` | root:root / 0750 |
+| `libexec/receipt-issue-170-cutover-finalize-dev` | `/usr/local/libexec/receipt-issue-170-cutover-finalize-dev` | root:root / 0750 |
+| `libexec/receipt-issue-170-clone-dev-verification` | `/usr/local/libexec/receipt-issue-170-clone-dev-verification` | root:root / 0750 |
 | `units/*.service`, `units/*.timer` | `/etc/systemd/system/` | root:root / 0644 |
 | `config/{dev,stable}.env.example` | `/etc/receipt-ai-app/{dev,stable}.env` | root:root / 0600 |
 | `config/kagoya-validation-deploy.env.example` | `/etc/receipt-ai-app/kagoya-validation/deploy.env` | root:root / 0600 |
@@ -57,6 +65,10 @@
 | `sudoers.d/receipt-deploy` | `/etc/sudoers.d/receipt-deploy` | root:root / 0440 |
 
 credentialの論理名は、deployでは`backend_database_url`、`backend_jwt_secret`、`backend_totp_encryption_key`、`backend_gemini_api_key`、`backend_ai_budget_discord_webhook`、`backend_smtp_user`、`backend_smtp_password`、`backend_smtp_from`、`postgres_password`、backupでは`db_password`、`backup_discord_webhook_url`に固定する。devとstableはcredentialを共有しない。TOTPの暗号化・復号は`backend_totp_encryption_key`だけを使用し、JWT鍵をTOTP用途へ渡さない。
+
+## devレシート初期化（Issue #166）
+
+`sudo /usr/local/libexec/receipt-reset-dev-receipts dev --dry-run`は削除対象の件数を確認するだけである。`--apply`はTTYで固定確認語を受け取り、直前のdevバックアップが成功した後に限り、devのbackend/frontendを停止して専用CLIを実行し、devを再デプロイする。学習辞書・分類履歴・分類マスターを保持する。stableおよびKAGOYAにはこのhelperを使用しない。新しいhelperとsudoers設定をroot管理位置へ設置してから利用する。
 
 Cloudflare R2オフサイトbackupは`r2_access_key_id`、`r2_secret_access_key`、`rclone_crypt_password`、`rclone_crypt_salt`を環境別encrypted credentialとして使用する。後者2つはrcloneの`obscure`形式で登録し、平文のcrypt鍵・rclone設定ファイルを永続化しない。R2 endpointとbucket名は秘密値ではないが、root所有`offsite-{env}.env`だけへ置き、Git・Issue・通知へ実値を記録しない。
 
@@ -71,6 +83,18 @@ R2読み戻し検証は`receipt-offsite-verify-{dev,stable}.service`を手動起
 隔離復旧演習の第1段階は`receipt-offsite-restore-isolated-{dev,stable}.service`である。最新の完了R2世代を検証してから、`/var/lib/receipt-ai-app-isolated-restore/{env}/generation-{timestamp}`配下の新規PostgreSQLとuploadsだけへ復元する。liveのdev/stable、local backup、R2 objectには書き込まず、専用internal Docker networkを作成し、host portは公開しない。既存のDB/JWT/TOTP/Gemini/SMTP/Discord credentialは読み込まない。成功後の隔離generationは意図的に残るため、削除はrootが対象日時と`destroy-isolated-r2-restore`確認語を指定してhelperを直接実行する。backend起動・TOTPログインを含む受入は、第2段階の明示承認作業として扱う。
 
 第2段階はroot helper `receipt-offsite-restore-isolated-login-acceptance`をTTYから直接起動する。helperは`systemd-run --pty --wait`で一時serviceを作り、JWT/TOTP鍵だけをroot専用`/run`へ短時間配置するため、パスワードとTOTPコードは呼出元端末だけで対話入力され、`systemctl start`やargv・shell history・journalへ渡らない。復元済み世代だけに空のValkeyとworkerなしbackendをinternal network内で起動する。host portは公開せず、受入専用DBパスワードとJWT/TOTP鍵だけをroot専用`/run`へ短時間配置する。Gemini、SMTP、Discord、AI Budget credentialは配備しない。パスワードとTOTPコードは対話入力で、argv・shell history・journalへ出力しない。削除は既存の明示cleanupを使い、backend、Valkey、DB、network、uploads、一時secretを回収する。
+
+Issue #170の初期データ候補を確認する時は、root helper `receipt-issue-170-baseline-plan dev YYYYMMDD_HHMMSS --dry-run`を使う。指定した隔離復元generationのPostgreSQLとuploadsだけを読み取り、FamilyGroup 1の保持候補、他世帯の除外候補、レシート関連件数、共通マスター・運用データ件数、uploadsファイル数を値なしJSONで出力する。世帯名、利用者名、プロンプト本文、メールアドレス、画像パス、レコード値は出力しない。このhelperは計画確認専用で、データの変更・書き出し・他generationや稼働環境への接続は行わない。対象generationはrestore-record、root所有、internal network、host port未公開を確認してから照会する。
+
+棚卸しをレビューした後、root helper `receipt-issue-170-baseline-curate dev YYYYMMDD_HHMMSS --apply`は、同一の隔離PostgreSQL内に`receipt_issue170_baseline`という別DBを作り、確認済みのFamilyGroup 1データと共通マスター・設定だけを残す。実行前に確認済みinventoryの件数が一致することを検査し、TTYで固定確認語を要求する。レシート、明細、解析ジョブ、履歴系運用ログ、監査台帳、他世帯を除外し、アカウントのパスワードhashとTOTPを消去、招待コードを再発行する。予算の通知先を消し、停止状態を解除して、管理者を選択世帯のADMINから再割当てする。出力は検証済み件数だけである。元の`receipt_db`とuploadsは変更・削除しない。作成した別DBだけを回収する場合は、同じgenerationに対して`--cleanup`と固定確認語を使う。
+
+curated baselineのportable exportとround-trip検証はroot helper `receipt-issue-170-baseline-export dev YYYYMMDD_HHMMSS --verify`で行う。custom-formatのDB dumpをgeneration内のroot専用ファイルとして作成し、同じinternal-only PostgreSQLにtemplate0由来の空DBを作ってrestoreし、curation時の値なし件数・認証情報除去・レシート/画像参照なしを再確認する。成功時にだけSHA-256付きのroot専用export recordを確定する。uploadsはartifactに含めず、dev/stable/KAGOYAの稼働DBへは接続しない。検証用DBは終了時に回収する。
+
+devへの適用前stagingはroot helper `receipt-issue-170-baseline-stage-dev dev YYYYMMDD_HHMMSS YYYYMMDD_HHMMSS --dry-run|--stage`で行う。1つ目の時刻は隔離generation、2つ目は検証済みdev backup世代である。helperはbackup pairとexport SHA-256を照合し、現在の`receipt_db`とは別のtemplate0 DBへrestoreして件数を再確認する。成功後もcandidate DBだけを残し、稼働中の`receipt_db`、uploads、アプリコンテナを変更しない。実環境切替は別の明示された手順で行う。
+
+devへの切替はroot helper `receipt-issue-170-cutover-dev dev --apply`で行う。Issue #170用の固定generationだけを対象にし、TTY確認後に新しいdev DB/uploadsバックアップを作成・検証してからcandidateを再検証する。候補DBの認証情報は空であり、FamilyGroup 1の招待コードを再発行する。アプリ停止後に旧`receipt_db`を別名へ退避しcandidateを`receipt_db`へ切り替え、旧uploadsも削除せず退避して空のuploadsを作る。Valkeyを空にしてdevを再デプロイし、レシート・明細が0件であることを確認する。切替直後は保存済みパスワード/TOTPがないため、ログイン用credentialの再設定が必要になる。FamilyGroup 3の検証用複製はこの切替には含めず、dev受入後の別作業とする。旧DB、旧uploads、直前backupは受入完了まで保持する。途中で失敗した場合は自動ロールバックせず、アプリを停止したまま退避物を維持し、表示されたbackup時刻を使って復旧担当者が判断する。 dev再デプロイと件数確認が成功したが、完了記録だけ残った場合はroot helper `receipt-issue-170-cutover-finalize-dev dev --complete`が記録・退避物・空のDB/uploadsを再検証して記録を確定する。
+
+dev専用の検証用世帯はroot helper `receipt-issue-170-clone-dev-verification dev --dry-run|--apply`で作る。FamilyGroup 1のcurated baseline件数と、レシート・解析ジョブが0件であることを検査し、FamilyGroup ID 3が未使用の場合だけ作成する。適用時はTTY確認と直前のdev backupを必須とする。カテゴリ、店舗、プロンプト全版、商品辞書を複製し、パスワードとTOTPは複製しない。名前は「検証用管理者」「検証用利用者」とする。新しい招待コードは生成するがhelperの標準出力・journalには表示しない。招待コードはT320のローカル端末だけで取得してパスワードマネージャーへ保存し、チャット、Git、Issueへ貼らない。メンバーのパスワード再設定とTOTP登録は新規に行う。このhelperはdev固定であり、stable/KAGOYAへは設置・実行しない。
 
 deploy unitは`RuntimeDirectoryPreserve=yes`で、稼働中コンテナが参照する最新世代を同一boot中は保持する。host再起動後にもroot管理コンテナを復旧する運用にする場合は、devでの回帰確認後に人間が`receipt-deploy-*.service`をenableし、Docker起動後に固定refから再デプロイされることを確認する。enableはテンプレートの変更だけでは有効化されない。
 

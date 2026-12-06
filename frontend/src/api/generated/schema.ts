@@ -962,6 +962,64 @@ export interface paths {
         };
         trace?: never;
     };
+    "/receipts/duplicate-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 店舗名または店舗電話番号・日時・金額で世帯内の重複候補を検索 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        storeName: string;
+                        /** @description レシートに印字された店舗電話番号。比較用。 */
+                        storePhoneNumber?: string | null;
+                        purchaseDate: string;
+                        totalAmount: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description 最大50件。hasMoreは追加候補の存在を示す。 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: {
+                                hasMore: boolean;
+                                candidates: components["schemas"]["DuplicateReceiptCandidate"][];
+                            };
+                        };
+                    };
+                };
+                /** @description 日時または金額が不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/receipts/commit": {
         parameters: {
             query?: never;
@@ -1022,7 +1080,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 画像アップロード → 解析ジョブ投入 */
+        /**
+         * 画像アップロード → 解析ジョブ投入
+         * @description 同一世帯で同じ元画像を再送した場合は、SHA-256照合によりGeminiを再実行せず、保存済みまたは既存ジョブの状態を返す。照合値そのものは応答に含めない。
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2677,6 +2738,8 @@ export interface components {
         ReceiptDetail: {
             id: number;
             storeName: string;
+            /** @description レシートから読み取った店舗電話番号（比較用に数字のみへ正規化）。 */
+            storePhoneNumber?: string | null;
             /** Format: date-time */
             date?: string;
             totalAmount: number;
@@ -2710,14 +2773,30 @@ export interface components {
             quantity: number;
             categoryId?: number | null;
         };
+        DuplicateReceiptCandidate: {
+            id: number;
+            storeName: string;
+            /** @description 登録済みレシートの店舗電話番号（数字のみ）。 */
+            storePhoneNumber?: string | null;
+            /** @description 候補になった照合理由。 */
+            matchReasons: ("store_name" | "store_phone_number")[];
+            /** Format: date-time */
+            date: string;
+            totalAmount: number;
+            imagePath: string | null;
+        };
         CommitReceiptRequest: {
             jobId?: string;
+            /** @description 内容を確認して別のレシートと判断した候補ID。保存直前の再照合に使用。 */
+            reviewedDuplicateIds?: number[];
             parsedData: components["schemas"]["ParsedReceiptCommitData"];
             imagePath: string;
             validation: components["schemas"]["ReceiptValidation"];
         };
         ParsedReceiptCommitData: {
             storeName: string;
+            /** @description レシートに印字された店舗電話番号。未記載・判読不能の場合はnull。 */
+            storePhoneNumber?: string | null;
             purchaseDate?: string;
             date?: string;
             totalAmount: number;
@@ -2743,8 +2822,10 @@ export interface components {
             existingId?: number;
         };
         UploadJobResponse: {
-            jobId: string;
-            status?: string;
+            jobId?: string | null;
+            /** @enum {string} */
+            status?: "queued" | "existing_job" | "already_saved";
+            existingReceiptId?: number | null;
         };
         ReceiptJobListItem: {
             id: string;
@@ -2911,7 +2992,7 @@ export interface components {
             systemPrompt: string;
             domainHints?: {
                 [key: string]: unknown;
-            };
+            } | null;
             isActive?: boolean;
         };
         UpdatePromptTemplateRequest: {
@@ -2920,7 +3001,7 @@ export interface components {
             systemPrompt?: string;
             domainHints?: {
                 [key: string]: unknown;
-            };
+            } | null;
         };
         AdminCostStatRow: {
             month: string;

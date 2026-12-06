@@ -1,5 +1,6 @@
 import logger from '../../utils/logger';
 import { getCleanText } from '../../utils/normalizer';
+import { normalizeReceiptStorePhoneNumber } from '../../utils/receiptStorePhoneNumber';
 import type { PrismaTx } from '../../utils/prismaTransaction';
 import type { ParsedItem, ReceiptCommitPayload } from '../../types/receipt';
 import {
@@ -22,6 +23,7 @@ export type ReceiptCommitTxInput = {
   totalAmount: number;
   taxAmount: number;
   imagePath: string;
+  imageHash?: string;
   isSuspicious: boolean;
   warnings: string[];
   usageLogId: number | null;
@@ -44,6 +46,7 @@ export async function persistReceiptCommitInTx(
     totalAmount,
     taxAmount,
     imagePath,
+    imageHash,
     isSuspicious,
     warnings,
     usageLogId,
@@ -79,11 +82,13 @@ export async function persistReceiptCommitInTx(
     memberId,
     familyGroupId,
     storeName: officialStoreName,
+    storePhoneNumber: normalizeReceiptStorePhoneNumber(parsedData.storePhoneNumber),
     normalizedStoreName: getCleanText(officialStoreName),
     date: jstDate,
     totalAmount,
     taxAmount,
     imagePath,
+    imageHash,
     rawText: JSON.stringify({ ...parsedData, validation: { isSuspicious, warnings } }),
     items: itemsToCreate,
   });

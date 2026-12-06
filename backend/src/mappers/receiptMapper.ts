@@ -58,6 +58,7 @@ type ReceiptItemForDetail = {
 type ReceiptForDetail = {
   id: number;
   storeName: string;
+  storePhoneNumber?: string | null;
   date: Date | string | null;
   totalAmount: number;
   taxAmount: number | null;
@@ -160,6 +161,7 @@ export function mapReceiptToDetail(
   return {
     id: receipt.id,
     storeName: receipt.storeName,
+    storePhoneNumber: receipt.storePhoneNumber ?? null,
     date: toIsoDateString(receipt.date),
     totalAmount: receipt.totalAmount,
     taxAmount: receipt.taxAmount ?? undefined,
@@ -197,8 +199,16 @@ export function mapFamilyMembersToSummary(
   return members.map(mapFamilyMemberToSummary);
 }
 
-export function mapUploadJobResponse(jobId: string | number | undefined): UploadJobResponse {
-  return { jobId: String(jobId ?? '') };
+export function mapUploadJobResponse(
+  jobId?: string | number,
+  status?: UploadJobResponse['status'],
+  existingReceiptId?: number
+): UploadJobResponse {
+  return {
+    ...(jobId === undefined ? {} : { jobId: String(jobId) }),
+    ...(status === undefined ? {} : { status }),
+    ...(existingReceiptId === undefined ? {} : { existingReceiptId }),
+  };
 }
 
 export function mapItemSplitsUpdateResult(

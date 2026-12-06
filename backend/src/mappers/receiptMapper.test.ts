@@ -29,6 +29,7 @@ describe('receiptMapper', () => {
     familyGroupId: 1,
     memberId: 2,
     storeName: 'テスト店',
+    storePhoneNumber: null,
     date: new Date('2026-01-15T03:00:00.000Z'),
     totalAmount: 1200,
     taxAmount: 100,
@@ -69,6 +70,7 @@ describe('receiptMapper', () => {
     expect(detail).toEqual({
       id: 10,
       storeName: 'テスト店',
+      storePhoneNumber: null,
       date: '2026-01-15T03:00:00.000Z',
       totalAmount: 1200,
       taxAmount: 100,
@@ -196,5 +198,9 @@ describe('receiptMapper', () => {
 
   it('maps upload job response', () => {
     expect(mapUploadJobResponse('job-1')).toEqual({ jobId: 'job-1' });
+    expect(mapUploadJobResponse(undefined, 'already_saved', 10)).toEqual({
+      status: 'already_saved',
+      existingReceiptId: 10,
+    });
   });
 });

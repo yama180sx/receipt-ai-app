@@ -18,16 +18,27 @@ export function ReceiptScanForm({ scan }: Props) {
   return (
     <View style={[cardStyles.chartCard, styles.card]}>
       <Text style={styles.sectionLabel}>基本情報</Text>
+      {scan.lookupFailed && <Text>登録済みのレシートを確認できませんでした。「再確認」を押してください。</Text>}
       <AppFormField label="店舗名">
         <AppTextInput
-          value={scan.receiptData.storeName}
+          value={scan.receiptData.storeName ?? ''}
           onChangeText={(val) => scan.setReceiptData({ ...scan.receiptData, storeName: val })}
           placeholder="店舗名"
         />
       </AppFormField>
-      <AppFormField label="購入日時">
+      <AppFormField label="電話番号">
         <AppTextInput
-          value={scan.receiptData.purchaseDate}
+          value={scan.receiptData.storePhoneNumber ?? ''}
+          onChangeText={(val) => scan.setReceiptData({ ...scan.receiptData, storePhoneNumber: val })}
+          placeholder="レシートに記載がある場合"
+          keyboardType="phone-pad"
+        />
+        <Text>レシートに記載がない場合は空欄にしてください。</Text>
+      </AppFormField>
+      <AppFormField label="購入日時">
+        {!scan.receiptData.purchaseDate?.trim() && <Text>日付を読み取れませんでした。レシートを確認して入力してください。</Text>}
+        <AppTextInput
+          value={scan.receiptData.purchaseDate ?? ''}
           onChangeText={(val) => scan.setReceiptData({ ...scan.receiptData, purchaseDate: val })}
           placeholder="YYYY-MM-DD HH:mm"
         />
@@ -46,9 +57,13 @@ export function ReceiptScanForm({ scan }: Props) {
       </AppFormField>
 
       <View style={styles.totalDisplay}>
-        <Text style={styles.totalLabel}>支払合計 (税込)</Text>
+        <Text style={styles.totalLabel}>明細から計算した金額</Text>
         <Text style={styles.totalValue}>¥ {scan.calculatedTotal.toLocaleString()}</Text>
       </View>
+      <AppFormField label="レシートの合計金額">
+        {scan.receiptData.totalAmount == null && <Text>合計金額を読み取れませんでした。レシートを確認して入力してください。</Text>}
+        <AppTextInput value={scan.totalOverride} onChangeText={scan.setTotalOverride} keyboardType="number-pad" placeholder={String(scan.calculatedTotal)} />
+      </AppFormField>
     </View>
   );
 }

@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Root-managed, dev-only creation of the Issue #170 verification household.
+set -euo pipefail
+
+die() { echo '[receipt-issue-170-clone-dev-verification] operation did not complete' >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 2 ] && [ "$1" = dev ] || die
+case "$2" in --dry-run|--apply) mode="$2" ;; *) die ;; esac
+[ "${mode}" != '--apply' ] || { [ -t 0 ] && [ -t 1 ] || die; }
+
+readonly app='/srv/receipt-ai-app/dev'
+readonly runtime='/run/receipt-ai-app-dev'
+readonly project='receipt-dev'
+readonly db='receipt-dev-db'
+readonly backup_unit='receipt-backup-dev.service'
+[ -d "${app}" ] && [ -f "${runtime}/compose.env" ] || die
+[ "$(stat -c '%u:%g' "${app}")" = '0:0' ] || die
+
+secret_root="${runtime}/secrets"
+secret_directory="$(find "${secret_root}" -mindepth 1 -maxdepth 1 -type d -name 'generation.*' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d ' ' -f 2-)"
+[ -n "${secret_directory}" ] || die
+for secret in backend_database_url backend_jwt_secret backend_totp_encryption_key backend_gemini_api_key backend_ai_budget_discord_webhook backend_smtp_user backend_smtp_password backend_smtp_from postgres_password; do
+  [ -r "${secret_directory}/${secret}" ] || die
+done
+
+[ "$(docker inspect --format '{{.State.Running}}' "${db}" 2>/dev/null || true)" = true ] || die
+[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${db}" 2>/dev/null || true)" = "${project}" ] || die
+
+run_compose() {
+  env RECAIPT_SECRETS_DIR="${secret_directory}" \
+    docker compose --ansi never --project-directory "${app}" \
+      --env-file "${runtime}/compose.env" \
+      -f "${app}/docker-compose.yml" \
+      -f "${app}/docker-compose.secrets.yml" \
+      -f "${app}/docker-compose.runtime.yml" "$@"
+}
+
+if [ "${mode}" = '--dry-run' ]; then
+  run_compose run --rm --no-deps -e ENV_NAME=dev backend npm run prisma:clone-issue-170-dev-verification-family -- --dry-run || die
+  exit 0
+fi
+
+read -r -p 'Type CLONE ISSUE 170 VERIFICATION FAMILY to continue: ' confirmation
+[ "${confirmation}" = 'CLONE ISSUE 170 VERIFICATION FAMILY' ] || die
+
+systemctl start "${backup_unit}" || die
+[ "$(systemctl show "${backup_unit}" -p Result --value)" = success ] || die
+
+run_compose run --rm --no-deps \
+  -e ENV_NAME=dev \
+  -e CLONE_ISSUE_170_CONFIRM='CLONE ISSUE 170 VERIFICATION FAMILY' \
+  -e CLONE_ISSUE_170_BACKUP_REFERENCE=created-by-managed-helper \
+  backend npm run prisma:clone-issue-170-dev-verification-family -- --apply || die
+
+echo '[receipt-issue-170-clone-dev-verification] dev verification household created'

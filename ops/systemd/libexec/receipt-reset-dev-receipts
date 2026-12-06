@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Root-managed, dev-only receipt reset. Back up first and stop API/worker intake before applying.
+set -euo pipefail
+
+die() { echo '[receipt-reset-dev-receipts] operation did not complete' >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 2 ] && [ "$1" = dev ] || die
+case "$2" in --dry-run|--apply) mode="$2" ;; *) die ;; esac
+[ "${mode}" != '--apply' ] || { [ -t 0 ] && [ -t 1 ] || die; }
+
+readonly app='/srv/receipt-ai-app/dev'
+readonly data='/var/lib/receipt-ai-app/dev'
+readonly runtime='/run/receipt-ai-app-dev'
+readonly project='receipt-dev'
+readonly db='receipt-dev-db'
+readonly redis='receipt-dev-redis'
+readonly backup_unit='receipt-backup-dev.service'
+readonly deploy_unit='receipt-deploy-dev.service'
+[ -d "${app}" ] && [ -d "${data}/uploads" ] && [ -f "${runtime}/compose.env" ] || die
+[ "$(stat -c '%u:%g' "${app}")" = '0:0' ] && [ "$(stat -c '%u:%g' "${data}")" = '0:0' ] || die
+
+secret_root="${runtime}/secrets"
+secret_directory="$(find "${secret_root}" -mindepth 1 -maxdepth 1 -type d -name 'generation.*' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d ' ' -f 2-)"
+[ -n "${secret_directory}" ] || die
+for secret in backend_database_url backend_jwt_secret backend_totp_encryption_key backend_gemini_api_key backend_ai_budget_discord_webhook backend_smtp_user backend_smtp_password backend_smtp_from postgres_password; do
+  [ -r "${secret_directory}/${secret}" ] || die
+done
+
+for container in "${db}" "${redis}"; do
+  [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die
+  [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${container}" 2>/dev/null || true)" = "${project}" ] || die
+done
+
+run_compose() {
+  env RECAIPT_SECRETS_DIR="${secret_directory}" \
+    docker compose --ansi never --project-directory "${app}" \
+      --env-file "${runtime}/compose.env" \
+      -f "${app}/docker-compose.yml" \
+      -f "${app}/docker-compose.secrets.yml" \
+      -f "${app}/docker-compose.runtime.yml" "$@"
+}
+
+if [ "${mode}" = '--dry-run' ]; then
+  run_compose run --rm --no-deps -e ENV_NAME=dev backend npm run prisma:reset-dev-receipts -- --dry-run || die
+  exit 0
+fi
+
+read -r -p 'Type RESET DEV RECEIPTS to continue: ' confirmation
+[ "${confirmation}" = 'RESET DEV RECEIPTS' ] || die
+
+# Stop before mutation if a fresh managed backup cannot be produced.
+systemctl start "${backup_unit}" || die
+[ "$(systemctl show "${backup_unit}" -p Result --value)" = success ] || die
+
+restart_needed=0
+restart_expo_go=0
+restore_dev() {
+  if [ "${restart_needed}" -eq 1 ]; then
+    systemctl start "${deploy_unit}" >/dev/null 2>&1 || true
+  fi
+  if [ "${restart_expo_go}" -eq 1 ]; then
+    systemctl start receipt-expo-go-dev.service >/dev/null 2>&1 || true
+  fi
+}
+trap restore_dev EXIT
+restart_needed=1
+
+if systemctl is-active --quiet receipt-expo-go-dev.service; then
+  restart_expo_go=1
+  systemctl stop receipt-expo-go-dev.service || die
+fi
+
+# Only fixed dev application containers are stopped; DB and Valkey stay available.
+for container in receipt-dev-backend receipt-dev-frontend receipt-dev-frontend-dev receipt-dev-frontend-go; do
+  if [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ]; then
+    [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${container}" 2>/dev/null || true)" = "${project}" ] || die
+    docker stop "${container}" >/dev/null || die
+  fi
+done
+
+run_compose run --rm --no-deps \
+  -e ENV_NAME=dev \
+  -e RESET_DEV_RECEIPTS_CONFIRM=RESET_DEV_RECEIPTS \
+  -e RESET_DEV_RECEIPTS_BACKUP_REFERENCE=created-by-managed-helper \
+  backend npm run prisma:reset-dev-receipts -- --apply || die
+
+systemctl start "${deploy_unit}" || die
+[ "$(systemctl show "${deploy_unit}" -p Result --value)" = success ] || die
+restart_needed=0
+if [ "${restart_expo_go}" -eq 1 ]; then
+  systemctl start receipt-expo-go-dev.service || die
+  restart_expo_go=0
+fi
+trap - EXIT
+echo '[receipt-reset-dev-receipts] dev reset completed and application redeployed'

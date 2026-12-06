@@ -185,6 +185,7 @@ export type ReceiptItemDetail = {
 export type ReceiptDetail = {
   id: number;
   storeName: string;
+  storePhoneNumber?: string | null;
   date?: string;
   totalAmount: number;
   taxAmount?: number;
@@ -238,8 +239,9 @@ export type ReceiptJobStatus = {
 };
 
 export type UploadJobResponse = {
-  jobId: string;
-  status?: string;
+  jobId?: string | null;
+  status?: 'queued' | 'existing_job' | 'already_saved';
+  existingReceiptId?: number | null;
 };
 
 export type ItemSplitInput = {

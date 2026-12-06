@@ -308,6 +308,8 @@ model ReceiptAnalysisJob {
   memberId         Int
   member           FamilyMember             @relation(fields: [memberId], references: [id], onDelete: Cascade)
   imagePath        String
+  /// 元アップロードの SHA-256。世帯内で同一画像の解析を一度だけにするための非公開照合キー。
+  imageHash        String?                  @db.Char(64)
   status           ReceiptAnalysisJobStatus @default(QUEUED)
   failureCode      String?
   failureReason    String?
@@ -318,6 +320,7 @@ model ReceiptAnalysisJob {
 
   @@index([familyGroupId, memberId, createdAt])
   @@index([status, updatedAt])
+  @@unique([familyGroupId, imageHash])
 }
 
 // 費目カテゴリー (世帯別マスタ — Issue #93-4)
@@ -356,6 +359,8 @@ model Receipt {
   memberId                    Int
   member                      FamilyMember                 @relation(fields: [memberId], references: [id])
   storeName                   String
+  /// レシートに印字された店舗電話番号（数字のみの正規化値）。
+  storePhoneNumber            String?
   normalizedStoreName         String                       @default("")
   date                        DateTime                     @db.Timestamptz(3)
   totalAmount                 Int // 支払合計（税込）
@@ -363,12 +368,15 @@ model Receipt {
   taxAmount                   Float                        @default(0.0)
   rawText                     Json?
   imagePath                   String?
+  /// 元アップロードの SHA-256。API・ログには公開しない。
+  imageHash                   String?                      @db.Char(64)
   items                       Item[]
   apiUsageLogs                ApiUsageLog[] // [Issue #59] トークンログとのリレーション
   productClassificationAiRuns ProductClassificationAiRun[]
   createdAt                   DateTime                     @default(now()) @db.Timestamptz(3)
 
   @@index([familyGroupId, date]) // 検索効率化
+  @@unique([familyGroupId, imageHash])
 }
 
 model Item {
@@ -666,6 +674,13 @@ model ApiUsageLog {
   receiptId            Int? // 関連するレシート
   receipt              Receipt?           @relation(fields: [receiptId], references: [id])
   modelId              String // 例: "gemini-1.5-flash"
+  // OCR品質の比較・再現に必要なプロンプト来歴。テンプレート削除後も監査できるようRelationは持たない。
+  promptTemplateId     Int?
+  promptTemplateVersion Int?
+  promptFingerprint    String?            @db.Char(64)
+  repairPromptTemplateId Int?
+  repairPromptTemplateVersion Int?
+  repairPromptFingerprint String?         @db.Char(64)
   promptTokens         Int // 入力トークン
   candidatesTokens     Int // 出力トークン
   totalTokens          Int // 合計トークン
