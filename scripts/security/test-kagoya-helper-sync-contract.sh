@@ -11,11 +11,18 @@ for file in "${helper}" "${unit}" "${config}"; do [ -f "${file}" ] || fail 'requ
 bash -n "${helper}"
 for expected in \
   "readonly repository_url='https://github.com/yama180sx/receipt-ai-app.git'" \
-  "readonly source_helper='scripts/vps/receipt-emergency-password-reset-kagoya'" \
-  "readonly installed_helper='/usr/local/libexec/receipt-emergency-password-reset-kagoya'" \
+  "readonly source_helpers=(" \
+  "'ops/systemd/libexec/receipt-deploy-kagoya-validation'" \
+  "'scripts/vps/receipt-emergency-password-reset-kagoya'" \
+  "'ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya'" \
+  "'ops/systemd/libexec/receipt-issue-170-cutover-kagoya'" \
+  "readonly source_units=(" \
+  "'ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service'" \
   "KAGOYA_RELEASE_SHA" \
   'git -C "${app_directory}" checkout --detach --force "${release_sha}"' \
   'install -T -o root -g root -m 0750' \
+  'install -T -o root -g root -m 0644 "${source_path}" "${installed_unit}"' \
+  'systemctl daemon-reload' \
   'cmp -s "${source_path}" "${installed_helper}"'; do
   grep -Fq "${expected}" "${helper}" || fail "missing helper boundary: ${expected}"
 done
