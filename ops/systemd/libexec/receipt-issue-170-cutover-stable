@@ -5,8 +5,9 @@ set -euo pipefail
 stage='command validation'
 die() { echo "[receipt-issue-170-cutover-stable] operation did not complete (stage: ${stage})" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die
-[ "$#" -eq 2 ] && [ "$1" = stable ] && [ "$2" = --apply ] || die
-[ -t 0 ] && [ -t 1 ] || die
+[ "$#" -eq 2 ] && [ "$1" = stable ] || die
+case "$2" in --dry-run|--apply) action="$2" ;; *) die ;; esac
+[ "${action}" != --apply ] || { [ -t 0 ] && [ -t 1 ] || die; }
 
 # This one-time cutover is bound to the curated generation reviewed for Issue #170.
 readonly source_generation='20261204_074754'
@@ -43,6 +44,15 @@ db_exists() {
 }
 [ "$(db_exists receipt_db)" = t ] || die
 [ "$(db_exists "${candidate_db}")" = t ] || die
+
+if [ "${action}" = --dry-run ]; then
+  live_counts="$(docker exec -i "${db}" psql -X -qAt -U cntadm -d receipt_db -v ON_ERROR_STOP=1 -c 'SELECT jsonb_build_object('\''receipts'\'',(SELECT count(*) FROM "Receipt"),'\''items'\'',(SELECT count(*) FROM "Item"),'\''imageReferences'\'',(SELECT count(*) FROM "Receipt" WHERE "imagePath" IS NOT NULL))')" || die
+  candidate_counts="$(docker exec -i "${db}" psql -X -qAt -U cntadm -d "${candidate_db}" -v ON_ERROR_STOP=1 -c 'SELECT jsonb_build_object('\''households'\'',(SELECT count(*) FROM "FamilyGroup"),'\''members'\'',(SELECT count(*) FROM "FamilyMember"),'\''categories'\'',(SELECT count(*) FROM "Category"),'\''stores'\'',(SELECT count(*) FROM "Store"),'\''promptTemplates'\'',(SELECT count(*) FROM "PromptTemplate"),'\''receipts'\'',(SELECT count(*) FROM "Receipt"),'\''items'\'',(SELECT count(*) FROM "Item"),'\''analysisJobs'\'',(SELECT count(*) FROM "ReceiptAnalysisJob"))')" || die
+  printf '%s' "${candidate_counts}" | jq -e '.households == 1 and .members == 3 and .categories == 11 and .stores == 4 and .promptTemplates == 8 and .receipts == 0 and .items == 0 and .analysisJobs == 0' >/dev/null 2>&1 || die
+  uploads_file_count="$(find "${data}/uploads" -type f -printf '.' | wc -c | tr -d ' ')" || die
+  jq -cn --arg database "${candidate_db}" --argjson live "${live_counts}" --argjson candidate "${candidate_counts}" --argjson uploads "${uploads_file_count}" '{ready:true,environment:"stable",candidateDatabase:$database,live:$live,candidate:$candidate,uploadsFiles:$uploads,liveDatabaseChanged:false,uploadsChanged:false}'
+  exit 0
+fi
 
 for container in "${containers[@]}"; do
   if [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true; then
