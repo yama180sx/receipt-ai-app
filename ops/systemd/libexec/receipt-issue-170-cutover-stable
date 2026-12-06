@@ -30,7 +30,8 @@ readonly containers=(receipt-stable-backend receipt-stable-frontend receipt-stab
 [ -f "${candidate_record}" ] && [ ! -L "${candidate_record}" ] || die
 [ "$(stat -c '%u:%g:%a' "${candidate_record}")" = '0:0:600' ] || die
 jq -e --arg generation "${source_generation}" --arg candidate "${candidate_db}" \
-  '.schemaVersion == 1 and .environment == "stable" and .sourceGeneration == $generation and .database == $candidate and .state == "staged-and-validated" and .liveDatabaseChanged == false and .uploadsChanged == false' >/dev/null 2>&1 || die
+  '.schemaVersion == 1 and .environment == "stable" and .sourceGeneration == $generation and .database == $candidate and .state == "staged-and-validated" and .liveDatabaseChanged == false and .uploadsChanged == false' \
+  "${candidate_record}" >/dev/null 2>&1 || die
 [ ! -e "${cutover_record}" ] && [ ! -L "${cutover_record}" ] || die
 
 for container in "${db}" "${redis}"; do
