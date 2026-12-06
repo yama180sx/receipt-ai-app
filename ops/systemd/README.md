@@ -55,6 +55,7 @@
 | `libexec/receipt-issue-170-baseline-curate` | `/usr/local/libexec/receipt-issue-170-baseline-curate` | root:root / 0750 |
 | `libexec/receipt-issue-170-baseline-export` | `/usr/local/libexec/receipt-issue-170-baseline-export` | root:root / 0750 |
 | `libexec/receipt-issue-170-baseline-stage-dev` | `/usr/local/libexec/receipt-issue-170-baseline-stage-dev` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-stage-stable` | `/usr/local/libexec/receipt-issue-170-baseline-stage-stable` | root:root / 0750 |
 | `libexec/receipt-issue-170-cutover-dev` | `/usr/local/libexec/receipt-issue-170-cutover-dev` | root:root / 0750 |
 | `libexec/receipt-issue-170-cutover-finalize-dev` | `/usr/local/libexec/receipt-issue-170-cutover-finalize-dev` | root:root / 0750 |
 | `libexec/receipt-issue-170-clone-dev-verification` | `/usr/local/libexec/receipt-issue-170-clone-dev-verification` | root:root / 0750 |
@@ -91,6 +92,8 @@ Issue #170の初期データ候補を確認する時は、root helper `receipt-i
 curated baselineのportable exportとround-trip検証はroot helper `receipt-issue-170-baseline-export dev YYYYMMDD_HHMMSS --verify`で行う。custom-formatのDB dumpをgeneration内のroot専用ファイルとして作成し、同じinternal-only PostgreSQLにtemplate0由来の空DBを作ってrestoreし、curation時の値なし件数・認証情報除去・レシート/画像参照なしを再確認する。成功時にだけSHA-256付きのroot専用export recordを確定する。uploadsはartifactに含めず、dev/stable/KAGOYAの稼働DBへは接続しない。検証用DBは終了時に回収する。
 
 devへの適用前stagingはroot helper `receipt-issue-170-baseline-stage-dev dev YYYYMMDD_HHMMSS YYYYMMDD_HHMMSS --dry-run|--stage`で行う。1つ目の時刻は隔離generation、2つ目は検証済みdev backup世代である。helperはbackup pairとexport SHA-256を照合し、現在の`receipt_db`とは別のtemplate0 DBへrestoreして件数を再確認する。成功後もcandidate DBだけを残し、稼働中の`receipt_db`、uploads、アプリコンテナを変更しない。実環境切替は別の明示された手順で行う。
+
+stableへの適用前stagingはroot helper `receipt-issue-170-baseline-stage-stable stable YYYYMMDD_HHMMSS --dry-run|--stage`で行う。時刻はcurated baseline generationである。stable backupはDB・uploadsの両方がそろった最新世代をhelperが自動選択する。helperはdevで検証済みのexport SHA-256、stableのDB・uploads backup pair（24時間以内）、stable PostgreSQL clusterを確認し、現在の`receipt_db`と別の`receipt_issue170_stable_candidate`へ復元して件数を再確認する。dry-runはcandidate DBを作成しない。`--stage`はTTYで固定確認語を要求し、candidate DBとroot限定recordだけを作成する。稼働中stableの`receipt_db`、uploads、キュー、アプリコンテナは変更しない。候補検証後もstable切替には別の環境固定手順とメンテナンス承認が必要である。
 
 devへの切替はroot helper `receipt-issue-170-cutover-dev dev --apply`で行う。Issue #170用の固定generationだけを対象にし、TTY確認後に新しいdev DB/uploadsバックアップを作成・検証してからcandidateを再検証する。候補DBの認証情報は空であり、FamilyGroup 1の招待コードを再発行する。アプリ停止後に旧`receipt_db`を別名へ退避しcandidateを`receipt_db`へ切り替え、旧uploadsも削除せず退避して空のuploadsを作る。Valkeyを空にしてdevを再デプロイし、レシート・明細が0件であることを確認する。切替直後は保存済みパスワード/TOTPがないため、ログイン用credentialの再設定が必要になる。FamilyGroup 3の検証用複製はこの切替には含めず、dev受入後の別作業とする。旧DB、旧uploads、直前backupは受入完了まで保持する。途中で失敗した場合は自動ロールバックせず、アプリを停止したまま退避物を維持し、表示されたbackup時刻を使って復旧担当者が判断する。 dev再デプロイと件数確認が成功したが、完了記録だけ残った場合はroot helper `receipt-issue-170-cutover-finalize-dev dev --complete`が記録・退避物・空のDB/uploadsを再検証して記録を確定する。
 
