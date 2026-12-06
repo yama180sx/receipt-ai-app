@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+stage='command validation'
+die() { echo "[receipt-issue-170-baseline-stage-kagoya] operation did not complete (stage: ${stage})" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 4 ] && [ "$1" = kagoya-validation ] || die
+[[ "$2" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
+[[ "$2" = 20261204_074754 ]] || die
+[[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] || die
+case "$4" in --dry-run|--stage) action="$4" ;; *) die ;; esac
+[ "${action}" != --stage ] || { [ -t 0 ] && [ -t 1 ] || die; }
+
+readonly generation="$2"
+readonly backup_timestamp="$3"
+readonly compose_env='/etc/receipt-ai-app/kagoya-validation/compose.env'
+readonly app='/srv/receipt-ai-app/kagoya-validation-node22'
+readonly incoming="/var/lib/receipt-ai-app/kagoya-validation-issue170/generation-${generation}"
+readonly archive="${incoming}/baseline-export.dump"
+readonly export_record="${incoming}/baseline-export-record.json"
+readonly candidate_record="${incoming}/kagoya-candidate-record.json"
+readonly backup_root='/var/backups/receipt-ai-app/kagoya-validation'
+readonly candidate='receipt_issue170_kagoya_candidate'
+
+[ -r "${compose_env}" ] && [ -d "${app}" ] || die
+[ "$(stat -c '%u:%g' "${compose_env}")" = '0:0' ] || die
+[ $((8#$(stat -c '%a' "${compose_env}") & 8#022)) -eq 0 ] || die
+set -a
+# shellcheck disable=SC1090
+. "${compose_env}"
+set +a
+: "${COMPOSE_PROJECT_NAME:?}" "${DB_NAME:?}" "${DB_USER:?}"
+[[ "${COMPOSE_PROJECT_NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die
+readonly db="${COMPOSE_PROJECT_NAME}-db-1"
+
+[ -d "${incoming}" ] && [ ! -L "${incoming}" ] || die
+[ "$(stat -c '%u:%g:%a' "${incoming}")" = '0:0:700' ] || die
+[ -f "${archive}" ] && [ ! -L "${archive}" ] && [ -s "${archive}" ] || die
+[ -f "${export_record}" ] && [ ! -L "${export_record}" ] || die
+[ "$(stat -c '%u:%g:%a' "${archive}")" = '0:0:600' ] || die
+[ "$(stat -c '%u:%g:%a' "${export_record}")" = '0:0:600' ] || die
+jq -e --arg generation "${generation}" '.schemaVersion==1 and .environment=="dev" and .timestamp==$generation and .artifact=="baseline-export.dump" and .state=="roundtrip-validated" and .uploadsIncluded==false' "${export_record}" >/dev/null 2>&1 || die
+[ "$(stat -c '%s' "${archive}")" = "$(jq -er '.bytes|numbers' "${export_record}")" ] || die
+[ "$(sha256sum "${archive}" | cut -d ' ' -f 1)" = "$(jq -er '.sha256|strings' "${export_record}")" ] || die
+readonly db_backup="${backup_root}/db/db_backup_${backup_timestamp}.sql.gz"
+readonly uploads_backup="${backup_root}/uploads/uploads_backup_${backup_timestamp}.tar.gz"
+[ -s "${db_backup}" ] && [ -s "${uploads_backup}" ] || die
+gzip -t "${db_backup}" || die
+tar -tzf "${uploads_backup}" >/dev/null 2>&1 || die
+[ "$(docker inspect --format '{{.State.Running}}' "${db}" 2>/dev/null || true)" = true ] || die
+[ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${db}" 2>/dev/null || true)" = "${COMPOSE_PROJECT_NAME}" ] || die
+db_exists() { docker exec "${db}" psql -X -qAt -U "${DB_USER}" -d postgres -v ON_ERROR_STOP=1 -c "SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname='$1')"; }
+[ "$(db_exists "${DB_NAME}")" = t ] && [ "$(db_exists "${candidate}")" = f ] || die
+[ ! -e "${candidate_record}" ] && [ ! -L "${candidate_record}" ] || die
+
+if [ "${action}" = --dry-run ]; then
+  printf '{"ready":true,"environment":"kagoya-validation","sourceGeneration":"%s","backupTimestamp":"%s","candidateDatabase":"%s","liveDatabaseChanged":false,"uploadsChanged":false}\n' "${generation}" "${backup_timestamp}" "${candidate}"
+  exit 0
+fi
+read -r -p 'Type STAGE ISSUE 170 BASELINE ON KAGOYA to continue: ' confirmation
+[ "${confirmation}" = 'STAGE ISSUE 170 BASELINE ON KAGOYA' ] || die
+
+created=false
+keep=false
+cleanup() { if [ "${created}" = true ] && [ "${keep}" != true ]; then docker exec "${db}" dropdb -U "${DB_USER}" --force "${candidate}" >/dev/null 2>&1 || true; rm -f -- "${candidate_record}"; fi; }
+trap cleanup EXIT
+stage='creating candidate database'
+docker exec "${db}" createdb -U "${DB_USER}" -T template0 "${candidate}" >/dev/null || die
+created=true
+stage='restoring curated export'
+docker exec -i "${db}" pg_restore -U "${DB_USER}" --exit-on-error --no-owner --no-acl -d "${candidate}" <"${archive}" || die
+stage='validating candidate counts'
+counts="$(docker exec -i "${db}" psql -X -qAt -U "${DB_USER}" -d "${candidate}" -v ON_ERROR_STOP=1 <<'SQL'
+SELECT jsonb_build_object(
+ 'households',(SELECT count(*) FROM "FamilyGroup"),
+ 'members',(SELECT count(*) FROM "FamilyMember"),
+ 'categories',(SELECT count(*) FROM "Category"),
+ 'stores',(SELECT count(*) FROM "Store"),
+ 'prompts',(SELECT count(*) FROM "PromptTemplate"),
+ 'activeReceiptPrompts',(SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS' AND "isActive"),
+ 'activeRepairPrompts',(SELECT count(*) FROM "PromptTemplate" WHERE key='RECEIPT_ANALYSIS_REPAIR' AND "isActive"),
+ 'dictionaryEntries',(SELECT count(*) FROM "HouseholdProductDictionary"),
+ 'classificationHistory',(SELECT count(*) FROM "ProductClassificationHistory"),
+ 'learningAudits',(SELECT count(*) FROM "ProductClassificationLearningDataAudit"),
+ 'reclassificationRuns',(SELECT count(*) FROM "ProductClassificationReclassificationRun"),
+ 'standardCategories',(SELECT count(*) FROM "StandardCategory"),
+ 'productTypes',(SELECT count(*) FROM "ProductType"),
+ 'standardRules',(SELECT count(*) FROM "StandardProductClassificationRule"),
+ 'standardRuleAudits',(SELECT count(*) FROM "StandardProductClassificationRuleAudit"),
+ 'pricingRevisions',(SELECT count(*) FROM "AiPricingRevision"),
+ 'settlementTransfers',(SELECT count(*) FROM "SettlementTransfer"),
+ 'apiUsageLogs',(SELECT count(*) FROM "ApiUsageLog"),
+ 'budgetManagers',(SELECT count(*) FROM "GlobalAiBudgetManager"),
+ 'budgetManagerMappedToAdmin',(SELECT count(*) FROM "GlobalAiBudgetManager" m JOIN "FamilyMember" fm ON fm.id=m."memberId" WHERE fm."familyGroupId"=1 AND fm.role='ADMIN'),
+ 'budgetSettings',(SELECT count(*) FROM "GlobalAiBudgetSetting"),
+ 'cleanBudgetSettings',(SELECT count(*) FROM "GlobalAiBudgetSetting" WHERE cardinality("notificationEmails")=0 AND NOT "isStopped" AND "stoppedAt" IS NULL),
+ 'budgetAudits',(SELECT count(*) FROM "GlobalAiBudgetAudit"),
+ 'reservations',(SELECT count(*) FROM "AiBudgetReservation"),
+ 'notificationDeliveries',(SELECT count(*) FROM "AiBudgetNotificationDelivery"),
+ 'securityAuditRows',(SELECT count(*) FROM "EmergencyPasswordResetAudit")+(SELECT count(*) FROM "TotpSecretReencryptionAudit")+(SELECT count(*) FROM "InvitationCodeRotationAudit"),
+ 'receipts',(SELECT count(*) FROM "Receipt"),
+ 'items',(SELECT count(*) FROM "Item"),
+ 'jobs',(SELECT count(*) FROM "ReceiptAnalysisJob"),
+ 'credentialsConfigured',(SELECT count(*) FROM "FamilyMember" WHERE password_hash IS NOT NULL OR "totpEnabled" OR "totpSecret" IS NOT NULL)
+);
+SQL
+)" || die
+printf '%s' "${counts}" | jq -e '.households==1 and .members==3 and .categories==11 and .stores==4 and .prompts==8 and .activeReceiptPrompts==1 and .activeRepairPrompts==1 and .dictionaryEntries==2 and .classificationHistory==0 and .learningAudits==0 and .reclassificationRuns==0 and .standardCategories==18 and .productTypes==22 and .standardRules==41 and .standardRuleAudits==0 and .pricingRevisions==2 and .settlementTransfers==0 and .apiUsageLogs==0 and .budgetManagers==1 and .budgetManagerMappedToAdmin==1 and .budgetSettings==1 and .cleanBudgetSettings==1 and .budgetAudits==0 and .reservations==0 and .notificationDeliveries==0 and .securityAuditRows==0 and .receipts==0 and .items==0 and .jobs==0 and .credentialsConfigured==0' >/dev/null 2>&1 || { printf '[receipt-issue-170-baseline-stage-kagoya] candidate counts: %s\n' "${counts}" >&2; die; }
+stage='writing candidate record'
+umask 077
+printf '{"schemaVersion":1,"environment":"kagoya-validation","sourceGeneration":"%s","backupTimestamp":"%s","database":"%s","state":"staged-and-validated","liveDatabaseChanged":false,"uploadsChanged":false}\n' "${generation}" "${backup_timestamp}" "${candidate}" >"${candidate_record}" || die
+chmod 0600 "${candidate_record}" || die
+keep=true
+printf '%s\n' "${counts}"
+echo '[receipt-issue-170-baseline-stage-kagoya] candidate database restored and validated; live database and uploads unchanged'

@@ -13,12 +13,27 @@ die() {
 [ "$#" -eq 1 ] || die "environment is fixed by the systemd unit"
 
 case "$1" in
-  dev|stable|mb-stable) readonly ENVIRONMENT="$1" ;;
+  dev|stable|mb-stable|kagoya-validation) readonly ENVIRONMENT="$1" ;;
   *) die "unknown fixed environment" ;;
 esac
 
-readonly BACKUP_UNIT="receipt-backup-${ENVIRONMENT}.service"
-readonly CONTAINER_NAME="receipt-${ENVIRONMENT}-backend"
+if [ "${ENVIRONMENT}" = kagoya-validation ]; then
+  readonly CONFIG_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env'
+  [ -r "${CONFIG_FILE}" ] || die "KAGOYA compose configuration is unavailable"
+  [ "$(stat -c '%u:%g' "${CONFIG_FILE}")" = '0:0' ] || die "KAGOYA compose configuration ownership is invalid"
+  [ $((8#$(stat -c '%a' "${CONFIG_FILE}") & 8#022)) -eq 0 ] || die "KAGOYA compose configuration permissions are invalid"
+  set -a
+  # shellcheck disable=SC1090
+  . "${CONFIG_FILE}"
+  set +a
+  : "${COMPOSE_PROJECT_NAME:?}"
+  [[ "${COMPOSE_PROJECT_NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "KAGOYA compose project is invalid"
+  readonly BACKUP_UNIT='receipt-backup-kagoya-validation.service'
+  readonly CONTAINER_NAME="${COMPOSE_PROJECT_NAME}-backend-1"
+else
+  readonly BACKUP_UNIT="receipt-backup-${ENVIRONMENT}.service"
+  readonly CONTAINER_NAME="receipt-${ENVIRONMENT}-backend"
+fi
 readonly DATA_DIRECTORY="${DATA_ROOT}/${ENVIRONMENT}"
 readonly DELIVERY_DIRECTORY="${DATA_DIRECTORY}/invitation-code-rotations"
 readonly RUNTIME_DIRECTORY="/run/receipt-ai-app-invitation-code-rotation-${ENVIRONMENT}"
