@@ -41,6 +41,8 @@ for file in \
   ops/systemd/libexec/receipt-emergency-password-reset \
   ops/systemd/libexec/receipt-provision-dev-verification-user \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-stable \
+  ops/systemd/libexec/receipt-issue-170-cutover-stable \
+  ops/systemd/libexec/receipt-issue-170-cutover-finalize-stable \
   ops/systemd/libexec/receipt-rotate-db-credentials \
   ops/systemd/libexec/receipt-provision-a5m-readonly \
   ops/systemd/units/receipt-deploy-dev.service \
@@ -88,6 +90,8 @@ for helper in \
   ops/systemd/libexec/receipt-emergency-password-reset \
   ops/systemd/libexec/receipt-provision-dev-verification-user \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-stable \
+  ops/systemd/libexec/receipt-issue-170-cutover-stable \
+  ops/systemd/libexec/receipt-issue-170-cutover-finalize-stable \
   ops/systemd/libexec/receipt-rotate-db-credentials \
   ops/systemd/libexec/receipt-provision-a5m-readonly; do
   bash -n "${helper}"
