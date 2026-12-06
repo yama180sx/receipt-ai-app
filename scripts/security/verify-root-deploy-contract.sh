@@ -41,7 +41,9 @@ for file in \
   ops/systemd/libexec/receipt-emergency-password-reset \
   ops/systemd/libexec/receipt-provision-dev-verification-user \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-stable \
+  ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya \
   ops/systemd/libexec/receipt-issue-170-cutover-stable \
+  ops/systemd/libexec/receipt-issue-170-cutover-kagoya \
   ops/systemd/libexec/receipt-issue-170-cutover-finalize-stable \
   ops/systemd/libexec/receipt-rotate-db-credentials \
   ops/systemd/libexec/receipt-provision-a5m-readonly \
@@ -63,6 +65,7 @@ for file in \
   ops/systemd/units/receipt-offsite-restore-isolated-stable.service \
   ops/systemd/units/receipt-rotate-invitation-codes-dev.service \
   ops/systemd/units/receipt-rotate-invitation-codes-stable.service \
+  ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service \
   ops/systemd/units/receipt-rotate-db-credentials-dev.service \
   ops/systemd/units/receipt-rotate-db-credentials-stable.service \
   ops/systemd/units/receipt-provision-a5m-readonly-dev.service \
@@ -90,7 +93,9 @@ for helper in \
   ops/systemd/libexec/receipt-emergency-password-reset \
   ops/systemd/libexec/receipt-provision-dev-verification-user \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-stable \
+  ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya \
   ops/systemd/libexec/receipt-issue-170-cutover-stable \
+  ops/systemd/libexec/receipt-issue-170-cutover-kagoya \
   ops/systemd/libexec/receipt-issue-170-cutover-finalize-stable \
   ops/systemd/libexec/receipt-rotate-db-credentials \
   ops/systemd/libexec/receipt-provision-a5m-readonly; do
@@ -134,6 +139,8 @@ require_exact_line 'RuntimeDirectory=receipt-ai-app-invitation-code-rotation-dev
   ops/systemd/units/receipt-rotate-invitation-codes-dev.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-invitation-code-rotation-stable' \
   ops/systemd/units/receipt-rotate-invitation-codes-stable.service
+require_exact_line 'RuntimeDirectory=receipt-ai-app-invitation-code-rotation-kagoya-validation' \
+  ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-db-credential-rotation-dev' \
   ops/systemd/units/receipt-rotate-db-credentials-dev.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-db-credential-rotation-stable' \
@@ -385,7 +392,7 @@ for expected_line in \
 done
 
 for expected_line in \
-  'systemctl start "receipt-backup-${ENVIRONMENT}.service"' \
+  'systemctl start "${BACKUP_UNIT}"' \
   'systemd-creds decrypt "${ROLLBACK_CREDENTIAL}" "${PLAINTEXT_MANIFEST}"' \
   'npm run invitation-codes:rollback --' \
   'completed without exposing invitation-code values'; do

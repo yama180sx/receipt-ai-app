@@ -8,7 +8,7 @@
 
 ## 実装契約
 
-- `receipt-rotate-invitation-codes-{dev,stable}.service` はrootだけが開始できるoneshot unitである。
+- `receipt-rotate-invitation-codes-{dev,stable,kagoya-validation}.service` はrootだけが開始できるoneshot unitである。
 - helperは対象環境のroot管理backupを先に成功させる。失敗時はDBを変更しない。
 - backend内のCLIは暗号学的乱数で重複しないコードを生成し、DB更新を単一transactionで行う。
 - stdoutと監査DBにはrotation ID、対象件数、更新件数、失敗件数だけを出す。招待コード・世帯名・利用者情報は出さない。
@@ -86,6 +86,18 @@ sudo rm -f "$temporary_file"
 復号結果は**この会話・GitHub・メール本文・共有端末へ転記せず**、各世帯の管理者へ既に合意した別経路（対面、信頼済みのパスワードマネージャ共有など）で渡す。
 5. 旧コード拒否・新コードでのログイン、TOTPログイン、backend health、root管理backupを確認する。確認結果には実値・世帯名を含めない。
 6. dev受入後にdevelop→mainのリリースPRをレビュー・マージし、stableの固定SHAを更新して承認済みworkflowでdeployする。stableで同じ再発行・配布・受入を行う。
+
+### KAGOYA validation
+
+KAGOYAの招待コード再発行は、専用helperとunitを含む変更が`feature branch → develop → main`の順に昇格した後にだけ行う。`KAGOYA_RELEASE_SHA`はmain上の完全長SHAに固定し、`receipt-deploy-kagoya-validation.service`でmainからroot helperとunitを同期する。developのSHAをKAGOYAへ直接同期しない。KAGOYAの初期データ切替後、rootで次を開始する。
+
+```bash
+sudo systemctl start receipt-rotate-invitation-codes-kagoya-validation.service
+sudo systemctl show receipt-rotate-invitation-codes-kagoya-validation.service \
+  -p Result -p ExecMainStatus -p ActiveState -p SubState
+```
+
+成功後のdelivery artifactは`/var/lib/receipt-ai-app/kagoya-validation/invitation-code-rotations/`にroot:root / 0600で保存される。安全な復号と配布は上記「再発行」手順と同じ形式で行い、`dev`を`kagoya-validation`へ読み替える。実値、一時ファイルの内容、出力をチャットやIssueへ送らない。対象限定rollbackはroot helper `receipt-rollback-invitation-codes kagoya-validation <ROTATION_ID>`を使う。任意のDB名やcontainer名を指定しない。
 
 ## 対象限定ロールバック
 

@@ -5,8 +5,17 @@ set -euo pipefail
 readonly repository_url='https://github.com/yama180sx/receipt-ai-app.git'
 readonly config_file='/etc/receipt-ai-app/kagoya-validation/deploy.env'
 readonly app_directory='/srv/receipt-ai-app/kagoya-validation-node22'
-readonly source_helper='scripts/vps/receipt-emergency-password-reset-kagoya'
-readonly installed_helper='/usr/local/libexec/receipt-emergency-password-reset-kagoya'
+readonly source_helpers=(
+  'ops/systemd/libexec/receipt-deploy-kagoya-validation'
+  'scripts/vps/receipt-emergency-password-reset-kagoya'
+  'ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya'
+  'ops/systemd/libexec/receipt-issue-170-cutover-kagoya'
+  'ops/systemd/libexec/receipt-rotate-invitation-codes'
+  'ops/systemd/libexec/receipt-rollback-invitation-codes'
+)
+readonly source_units=(
+  'ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service'
+)
 
 die() { echo "[receipt-deploy-kagoya-validation] $1" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die 'must run as root'
@@ -37,11 +46,25 @@ git -C "${app_directory}" fetch --depth=1 origin "${release_sha}"
 git -C "${app_directory}" checkout --detach --force "${release_sha}"
 [ "$(git -C "${app_directory}" rev-parse HEAD)" = "${release_sha}" ] || die 'checked out release does not match config'
 
-source_path="${app_directory}/${source_helper}"
-[ -f "${source_path}" ] || die 'allowlisted helper source is unavailable'
-require_root_owned_safe_path "${source_path}"
-install -T -o root -g root -m 0750 "${source_path}" "${installed_helper}"
-require_root_owned_safe_path "${installed_helper}"
-cmp -s "${source_path}" "${installed_helper}" || die 'installed helper does not match release source'
+for source_helper in "${source_helpers[@]}"; do
+  source_path="${app_directory}/${source_helper}"
+  installed_helper="/usr/local/libexec/$(basename "${source_helper}")"
+  [ -f "${source_path}" ] || die 'allowlisted helper source is unavailable'
+  require_root_owned_safe_path "${source_path}"
+  install -T -o root -g root -m 0750 "${source_path}" "${installed_helper}"
+  require_root_owned_safe_path "${installed_helper}"
+  cmp -s "${source_path}" "${installed_helper}" || die 'installed helper does not match release source'
+done
+
+for source_unit in "${source_units[@]}"; do
+  source_path="${app_directory}/${source_unit}"
+  installed_unit="/etc/systemd/system/$(basename "${source_unit}")"
+  [ -f "${source_path}" ] || die 'allowlisted unit source is unavailable'
+  require_root_owned_safe_path "${source_path}"
+  install -T -o root -g root -m 0644 "${source_path}" "${installed_unit}"
+  require_root_owned_safe_path "${installed_unit}"
+  cmp -s "${source_path}" "${installed_unit}" || die 'installed unit does not match release source'
+done
+systemctl daemon-reload
 
 echo '[receipt-deploy-kagoya-validation] helper synchronization completed'

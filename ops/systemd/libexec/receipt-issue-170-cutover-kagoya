@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Cut KAGOYA over to the staged Issue #170 baseline while retaining DB and uploads for rollback.
+set -euo pipefail
+
+stage='command validation'
+die() { echo "[receipt-issue-170-cutover-kagoya] operation did not complete (stage: ${stage})" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die
+[ "$#" -eq 2 ] && [ "$1" = kagoya-validation ] || die
+case "$2" in --dry-run|--apply) action="$2" ;; *) die ;; esac
+[ "${action}" != --apply ] || { [ -t 0 ] && [ -t 1 ] || die; }
+
+readonly generation='20261204_074754'
+readonly incoming="/var/lib/receipt-ai-app/kagoya-validation-issue170/generation-${generation}"
+readonly candidate='receipt_issue170_kagoya_candidate'
+readonly candidate_record="${incoming}/kagoya-candidate-record.json"
+readonly cutover_record="${incoming}/kagoya-cutover-record.json"
+readonly compose_env='/etc/receipt-ai-app/kagoya-validation/compose.env'
+readonly app='/srv/receipt-ai-app/kagoya-validation-node22'
+readonly deploy_env='/etc/receipt-ai-app/kagoya-validation/deploy.env'
+readonly backup_unit='receipt-backup-kagoya-validation.service'
+
+[ -r "${compose_env}" ] && [ -r "${deploy_env}" ] && [ -d "${app}/.git" ] || die
+[ "$(stat -c '%u:%g' "${compose_env}")" = '0:0' ] && [ "$(stat -c '%u:%g' "${deploy_env}")" = '0:0' ] || die
+[ $((8#$(stat -c '%a' "${compose_env}") & 8#022)) -eq 0 ] && [ $((8#$(stat -c '%a' "${deploy_env}") & 8#022)) -eq 0 ] || die
+release_sha=''
+while IFS= read -r line || [ -n "${line}" ]; do
+  case "${line}" in ''|'#'*) continue ;; KAGOYA_RELEASE_SHA=*) release_sha="${line#*=}" ;; *) die ;; esac
+done <"${deploy_env}"
+[[ "${release_sha}" =~ ^[0-9a-f]{40}$ ]] || die
+[ "$(git -C "${app}" rev-parse HEAD 2>/dev/null || true)" = "${release_sha}" ] || die
+set -a
+# shellcheck disable=SC1090
+. "${compose_env}"
+set +a
+: "${COMPOSE_PROJECT_NAME:?}" "${DB_NAME:?}" "${DB_USER:?}" "${RECAIPT_UPLOADS_DIR:?}"
+[[ "${COMPOSE_PROJECT_NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die
+[[ "${DB_NAME}" =~ ^[A-Za-z0-9_]+$ ]] || die
+readonly db="${COMPOSE_PROJECT_NAME}-db-1"
+readonly redis="${COMPOSE_PROJECT_NAME}-redis-1"
+readonly project="${COMPOSE_PROJECT_NAME}"
+readonly uploads="${RECAIPT_UPLOADS_DIR}"
+readonly data_root='/var/lib/receipt-ai-app/kagoya-validation'
+
+[ -d "${incoming}" ] && [ ! -L "${incoming}" ] && [ "$(stat -c '%u:%g:%a' "${incoming}")" = '0:0:700' ] || die
+[ -f "${candidate_record}" ] && [ ! -L "${candidate_record}" ] && [ "$(stat -c '%u:%g:%a' "${candidate_record}")" = '0:0:600' ] || die
+jq -e --arg generation "${generation}" --arg candidate "${candidate}" '.schemaVersion==1 and .environment=="kagoya-validation" and .sourceGeneration==$generation and .database==$candidate and .state=="staged-and-validated" and .liveDatabaseChanged==false and .uploadsChanged==false' "${candidate_record}" >/dev/null 2>&1 || die
+[ -d "${uploads}" ] && [ ! -L "${uploads}" ] || die
+[ "$(stat -c '%u:%g' "${data_root}")" = '0:0' ] || die
+[ "$(stat -c '%u:%g' "${app}")" = '0:0' ] || die
+case "${uploads}" in "${data_root}"/*) ;; *) die ;; esac
+for container in "${db}" "${redis}"; do
+  [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die
+  [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${container}" 2>/dev/null || true)" = "${project}" ] || die
+done
+db_exists() { docker exec "${db}" psql -X -qAt -U "${DB_USER}" -d postgres -v ON_ERROR_STOP=1 -c "SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname='$1')"; }
+[ "$(db_exists "${DB_NAME}")" = t ] && [ "$(db_exists "${candidate}")" = t ] || die
+[ ! -e "${cutover_record}" ] && [ ! -L "${cutover_record}" ] || die
+
+service_ids() { docker ps -aq --filter "label=com.docker.compose.project=${project}" --filter "label=com.docker.compose.service=$1"; }
+mapfile -t backend_ids < <(service_ids backend)
+mapfile -t frontend_ids < <(service_ids frontend)
+mapfile -t expo_ids < <(service_ids frontend-dev)
+[ "${#backend_ids[@]}" -eq 1 ] && [ "${#frontend_ids[@]}" -eq 1 ] && [ "${#expo_ids[@]}" -le 1 ] || die
+readonly app_ids=("${backend_ids[@]}" "${frontend_ids[@]}" "${expo_ids[@]}")
+declare -a running_ids=()
+for container in "${app_ids[@]}"; do
+  [ -n "${container}" ] || continue
+  [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "${container}" 2>/dev/null || true)" = "${project}" ] || die
+  if [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ]; then running_ids+=("${container}"); fi
+done
+[[ " ${running_ids[*]} " == *" ${backend_ids[0]} "* ]] && [[ " ${running_ids[*]} " == *" ${frontend_ids[0]} "* ]] || die
+
+if [ "${action}" = --dry-run ]; then
+  live="$(docker exec -i "${db}" psql -X -qAt -U "${DB_USER}" -d "${DB_NAME}" -v ON_ERROR_STOP=1 <<'SQL'
+SELECT jsonb_build_object('receipts',(SELECT count(*) FROM "Receipt"),'items',(SELECT count(*) FROM "Item"),'imageReferences',(SELECT count(*) FROM "Receipt" WHERE "imagePath" IS NOT NULL));
+SQL
+)" || die
+  target="$(docker exec -i "${db}" psql -X -qAt -U "${DB_USER}" -d "${candidate}" -v ON_ERROR_STOP=1 <<'SQL'
+SELECT jsonb_build_object('households',(SELECT count(*) FROM "FamilyGroup"),'members',(SELECT count(*) FROM "FamilyMember"),'categories',(SELECT count(*) FROM "Category"),'stores',(SELECT count(*) FROM "Store"),'promptTemplates',(SELECT count(*) FROM "PromptTemplate"),'receipts',(SELECT count(*) FROM "Receipt"),'items',(SELECT count(*) FROM "Item"),'jobs',(SELECT count(*) FROM "ReceiptAnalysisJob"));
+SQL
+)" || die
+  printf '%s' "${target}" | jq -e '.households==1 and .members==3 and .categories==11 and .stores==4 and .promptTemplates==8 and .receipts==0 and .items==0 and .jobs==0' >/dev/null 2>&1 || die
+  upload_count="$(find "${uploads}" -type f -printf '.' | wc -c | tr -d ' ')" || die
+  jq -cn --arg database "${candidate}" --argjson live "${live}" --argjson candidate "${target}" --argjson uploads "${upload_count}" '{ready:true,environment:"kagoya-validation",candidateDatabase:$database,live:$live,candidate:$candidate,uploadsFiles:$uploads,liveDatabaseChanged:false,uploadsChanged:false}'
+  exit 0
+fi
+
+read -r -p 'Type REPLACE KAGOYA WITH ISSUE 170 BASELINE to continue: ' confirmation
+[ "${confirmation}" = 'REPLACE KAGOYA WITH ISSUE 170 BASELINE' ] || die
+
+stage='creating immediate pre-cutover backup'
+backup_started="$(date +%s)"
+systemctl start "${backup_unit}" || die
+[ "$(systemctl show "${backup_unit}" -p Result --value)" = success ] || die
+backup_dir='/var/backups/receipt-ai-app/kagoya-validation'
+db_file="$(find "${backup_dir}/db" -maxdepth 1 -type f -name 'db_backup_*.sql.gz' -newermt "@${backup_started}" -printf '%f\n' | sort -r | head -n 1)"
+[[ "${db_file}" =~ ^db_backup_([0-9]{8}_[0-9]{6})\.sql\.gz$ ]] || die
+backup_timestamp="${BASH_REMATCH[1]}"
+db_backup="${backup_dir}/db/${db_file}"
+uploads_backup="${backup_dir}/uploads/uploads_backup_${backup_timestamp}.tar.gz"
+[ -s "${db_backup}" ] && [ -s "${uploads_backup}" ] || die
+gzip -t "${db_backup}" || die
+tar -tzf "${uploads_backup}" | awk '$0 ~ /(^|\/)\.\.($|\/)/ {exit 1} $0=="uploads" || $0~/^uploads\// {next} {exit 1}' || die
+tar -tvzf "${uploads_backup}" | awk 'substr($0,1,1)=="-" || substr($0,1,1)=="d" {next} {exit 1}' || die
+readonly old_database="${DB_NAME}_pre_issue170_${backup_timestamp}"
+readonly old_uploads="${uploads}_pre_issue170_${backup_timestamp}"
+[[ "${old_database}" =~ ^[A-Za-z0-9_]+$ ]] || die
+[ "$(db_exists "${old_database}")" = f ] && [ ! -e "${old_uploads}" ] && [ ! -L "${old_uploads}" ] || die
+printf '[receipt-issue-170-cutover-kagoya] verified rollback backup timestamp=%s\n' "${backup_timestamp}"
+
+umask 077
+tmp_record="${cutover_record}.tmp.$$"
+printf '{"schemaVersion":1,"environment":"kagoya-validation","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"%s","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-in-progress"}\n' "${generation}" "${backup_timestamp}" "${DB_NAME}" "${old_database}" "${old_uploads}" >"${tmp_record}" || die
+chmod 0600 "${tmp_record}" || die
+mv -- "${tmp_record}" "${cutover_record}" || die
+
+stage='stopping KAGOYA application containers'
+for container in "${running_ids[@]}"; do docker stop "${container}" >/dev/null || die; done
+stage='renaming KAGOYA databases'
+docker exec "${db}" psql -X -q -U "${DB_USER}" -d postgres -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('${DB_NAME}','${candidate}') AND pid<>pg_backend_pid()" >/dev/null || die
+docker exec "${db}" psql -X -q -U "${DB_USER}" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE \"${DB_NAME}\" RENAME TO \"${old_database}\"" >/dev/null || die
+docker exec "${db}" psql -X -q -U "${DB_USER}" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE \"${candidate}\" RENAME TO \"${DB_NAME}\"" >/dev/null || die
+stage='preserving old uploads and creating empty uploads'
+mv -- "${uploads}" "${old_uploads}" || die
+install -d -o 1000 -g 1000 -m 0750 "${uploads}" || die
+stage='clearing KAGOYA queue'
+docker exec "${redis}" valkey-cli FLUSHALL >/dev/null || die
+stage='restarting previously active application containers'
+for container in "${running_ids[@]}"; do docker start "${container}" >/dev/null || die; done
+stage='validating active baseline'
+active="$(docker exec "${db}" psql -X -qAt -U "${DB_USER}" -d "${DB_NAME}" -v ON_ERROR_STOP=1 -c 'SELECT (SELECT count(*)=0 FROM "Receipt") AND (SELECT count(*)=0 FROM "Item") AND (SELECT count(*)=1 FROM "FamilyGroup")')" || die
+[ "${active}" = t ] && [ "$(stat -c '%u:%g:%a' "${uploads}")" = '1000:1000:750' ] || die
+upload_entry="$(find "${uploads}" -mindepth 1 -maxdepth 1 -print -quit)" || die
+[ -z "${upload_entry}" ] || die
+for container in "${running_ids[@]}"; do [ "$(docker inspect --format '{{.State.Running}}' "${container}" 2>/dev/null || true)" = true ] || die; done
+stage='recording completed cutover'
+tmp_record="${cutover_record}.tmp.$$"
+printf '{"schemaVersion":1,"environment":"kagoya-validation","sourceGeneration":"%s","backupTimestamp":"%s","activeDatabase":"%s","rollbackDatabase":"%s","rollbackUploads":"%s","state":"cutover-deployed","uploadsActiveEmpty":true}\n' "${generation}" "${backup_timestamp}" "${DB_NAME}" "${old_database}" "${old_uploads}" >"${tmp_record}" || die
+chmod 0600 "${tmp_record}" || die
+mv -f -- "${tmp_record}" "${cutover_record}" || die
+printf '{"environment":"kagoya-validation","state":"cutover-deployed","receipts":0,"items":0,"uploadsActiveEmpty":true,"rollbackBackupTimestamp":"%s"}\n' "${backup_timestamp}"
+echo '[receipt-issue-170-cutover-kagoya] KAGOYA baseline deployed; prior database and uploads retained for rollback'

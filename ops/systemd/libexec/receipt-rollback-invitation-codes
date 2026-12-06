@@ -10,16 +10,32 @@ die() {
 }
 
 [ "$(id -u)" -eq 0 ] || die "must run as root"
-[ "$#" -eq 2 ] || die "usage: receipt-rollback-invitation-codes {dev|stable|mb-stable} ROTATION_ID"
+[ "$#" -eq 2 ] || die "usage: receipt-rollback-invitation-codes {dev|stable|mb-stable|kagoya-validation} ROTATION_ID"
 
 case "$1" in
-  dev|stable|mb-stable) readonly ENVIRONMENT="$1" ;;
+  dev|stable|mb-stable|kagoya-validation) readonly ENVIRONMENT="$1" ;;
   *) die "unknown fixed environment" ;;
 esac
 readonly ROTATION_ID="$2"
 [[ "${ROTATION_ID}" =~ ^rotation-[0-9]{14}-[0-9a-f]{8}$ ]] || die "rotation ID is invalid"
 
-readonly CONTAINER_NAME="receipt-${ENVIRONMENT}-backend"
+if [ "${ENVIRONMENT}" = kagoya-validation ]; then
+  readonly CONFIG_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env'
+  [ -r "${CONFIG_FILE}" ] || die 'KAGOYA compose configuration is unavailable'
+  [ "$(stat -c '%u:%g' "${CONFIG_FILE}")" = '0:0' ] || die 'KAGOYA compose configuration ownership is invalid'
+  [ $((8#$(stat -c '%a' "${CONFIG_FILE}") & 8#022)) -eq 0 ] || die 'KAGOYA compose configuration permissions are invalid'
+  set -a
+  # shellcheck disable=SC1090
+  . "${CONFIG_FILE}"
+  set +a
+  : "${COMPOSE_PROJECT_NAME:?}"
+  [[ "${COMPOSE_PROJECT_NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die 'KAGOYA compose project is invalid'
+  readonly CONTAINER_NAME="${COMPOSE_PROJECT_NAME}-backend-1"
+  readonly BACKUP_UNIT='receipt-backup-kagoya-validation.service'
+else
+  readonly CONTAINER_NAME="receipt-${ENVIRONMENT}-backend"
+  readonly BACKUP_UNIT="receipt-backup-${ENVIRONMENT}.service"
+fi
 readonly DELIVERY_DIRECTORY="${DATA_ROOT}/${ENVIRONMENT}/invitation-code-rotations"
 readonly ROLLBACK_CREDENTIAL="${DELIVERY_DIRECTORY}/${ROTATION_ID}.rollback.cred"
 readonly RUNTIME_DIRECTORY="/run/receipt-ai-app-invitation-code-rollback-${ENVIRONMENT}"
@@ -38,8 +54,8 @@ trap cleanup EXIT
 [ "$(stat -c '%u:%g:%a' "${ROLLBACK_CREDENTIAL}")" = "0:0:600" ] || die "rollback artifact ownership is invalid"
 [ "$(docker inspect --format '{{.State.Running}}' "${CONTAINER_NAME}" 2>/dev/null || true)" = "true" ] || die "backend container is not running"
 
-systemctl start "receipt-backup-${ENVIRONMENT}.service"
-[ "$(systemctl show "receipt-backup-${ENVIRONMENT}.service" -p Result --value)" = "success" ] || die "pre-rollback backup did not succeed"
+systemctl start "${BACKUP_UNIT}"
+[ "$(systemctl show "${BACKUP_UNIT}" -p Result --value)" = "success" ] || die "pre-rollback backup did not succeed"
 
 systemd-creds decrypt "${ROLLBACK_CREDENTIAL}" "${PLAINTEXT_MANIFEST}"
 docker cp "${PLAINTEXT_MANIFEST}" "${CONTAINER_NAME}:${CONTAINER_MANIFEST}"

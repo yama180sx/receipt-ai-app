@@ -59,9 +59,12 @@
 | `libexec/receipt-issue-170-cutover-dev` | `/usr/local/libexec/receipt-issue-170-cutover-dev` | root:root / 0750 |
 | `libexec/receipt-issue-170-cutover-finalize-dev` | `/usr/local/libexec/receipt-issue-170-cutover-finalize-dev` | root:root / 0750 |
 | `libexec/receipt-issue-170-cutover-stable` | `/usr/local/libexec/receipt-issue-170-cutover-stable` | root:root / 0750 |
+| `libexec/receipt-issue-170-baseline-stage-kagoya` | `/usr/local/libexec/receipt-issue-170-baseline-stage-kagoya` | root:root / 0750 |
+| `libexec/receipt-issue-170-cutover-kagoya` | `/usr/local/libexec/receipt-issue-170-cutover-kagoya` | root:root / 0750 |
 | `libexec/receipt-issue-170-cutover-finalize-stable` | `/usr/local/libexec/receipt-issue-170-cutover-finalize-stable` | root:root / 0750 |
 | `libexec/receipt-issue-170-clone-dev-verification` | `/usr/local/libexec/receipt-issue-170-clone-dev-verification` | root:root / 0750 |
 | `units/*.service`, `units/*.timer` | `/etc/systemd/system/` | root:root / 0644 |
+| `units/receipt-rotate-invitation-codes-kagoya-validation.service` | `/etc/systemd/system/receipt-rotate-invitation-codes-kagoya-validation.service` | root:root / 0644 |
 | `config/{dev,stable}.env.example` | `/etc/receipt-ai-app/{dev,stable}.env` | root:root / 0600 |
 | `config/kagoya-validation-deploy.env.example` | `/etc/receipt-ai-app/kagoya-validation/deploy.env` | root:root / 0600 |
 | `config/offsite-{dev,stable}.env.example` | `/etc/receipt-ai-app/offsite-{dev,stable}.env` | root:root / 0600 |
@@ -100,6 +103,25 @@ stableへの適用前stagingはroot helper `receipt-issue-170-baseline-stage-sta
 devへの切替はroot helper `receipt-issue-170-cutover-dev dev --apply`で行う。Issue #170用の固定generationだけを対象にし、TTY確認後に新しいdev DB/uploadsバックアップを作成・検証してからcandidateを再検証する。候補DBの認証情報は空であり、FamilyGroup 1の招待コードを再発行する。アプリ停止後に旧`receipt_db`を別名へ退避しcandidateを`receipt_db`へ切り替え、旧uploadsも削除せず退避して空のuploadsを作る。Valkeyを空にしてdevを再デプロイし、レシート・明細が0件であることを確認する。切替直後は保存済みパスワード/TOTPがないため、ログイン用credentialの再設定が必要になる。FamilyGroup 3の検証用複製はこの切替には含めず、dev受入後の別作業とする。旧DB、旧uploads、直前backupは受入完了まで保持する。途中で失敗した場合は自動ロールバックせず、アプリを停止したまま退避物を維持し、表示されたbackup時刻を使って復旧担当者が判断する。 dev再デプロイと件数確認が成功したが、完了記録だけ残った場合はroot helper `receipt-issue-170-cutover-finalize-dev dev --complete`が記録・退避物・空のDB/uploadsを再検証して記録を確定する。
 
 stableへの切替は、dev受入が完了し、利用者通知・メンテナンス時間・復旧担当者が確定した後にだけ行う。まずroot helper `receipt-issue-170-cutover-stable stable --dry-run`で現行stableのレシート・明細・画像参照数、uploadsファイル数、候補DBの主要件数を確認する。切替実行は別途`receipt-issue-170-cutover-stable stable --apply`を使い、TTYで固定確認語を要求する。実行時は切替直前にstable DB/uploadsの新規backup pairを作成・検証し、候補DBの認証情報が空で招待コードがstable用に更新されていることを再確認する。Expo Go Metroが稼働中なら停止して状態を保持する。アプリ停止後、旧`receipt_db`とuploadsを同じbackup時刻で別名退避し、candidateを`receipt_db`へ変更して空のuploadsを作る。Valkeyをflushしてstableを再デプロイし、DBのレシート・明細が0件、uploadsが空であることを検証する。新しいログインcredentialの設定が別途必要である。旧DB、旧uploads、直前backupは受入完了まで保持し、自動ロールバックは行わない。途中失敗時はアプリを停止したままにし、stage付きのエラーを基に復旧担当者が判断する。デプロイ後に完了記録だけが残った場合は`receipt-issue-170-cutover-finalize-stable stable --complete`で稼働DB・uploads・退避DB/uploads・直前backupを再検証して記録を確定する。この手順の実行はレビュー済みPRのマージ、stableへのコードデプロイ、事前のメンテナンス承認、切替直前dry-runを経て別途明示する。
+
+KAGOYAへの適用もstableと同じコード昇格方針を守る。専用helperの変更はfeature branchからdevelopへPRし、developからmainへ昇格後にだけ、mainの完全長SHAを`KAGOYA_RELEASE_SHA`に固定して`receipt-deploy-kagoya-validation.service`でhelperを同期する。KAGOYAへdevelopのSHAを直接適用しない。初回同期では、既設のhelperがmain SHAのcheckoutを完了した後、rootがそのcheckoutにある新しい`receipt-deploy-kagoya-validation` helperとunitを所定位置へinstallしてdaemon-reloadし、同じ固定SHAのserviceをもう一度実行する。2回目の同期でallowlistに加えたKAGOYA用helperと招待コードunitが設置される。このunitは運用helperだけを同期し、アプリコンテナのbuild・deployは行わない。KAGOYAアプリ本体も、既存の適用手順でmainの承認済みSHAから反映してから切替へ進む。curated export（`baseline-export.dump`と`baseline-export-record.json`）はT320のroot専用generationから暗号化された管理経路でKAGOYAへ転送し、`/var/lib/receipt-ai-app/kagoya-validation-issue170/generation-20261204_074754/`にroot:root / 0700、ファイルはroot:root / 0600で置く。平文の世帯・利用者情報、レシート画像、credentialはexportに含めない。
+
+初回同期後のroot bootstrapは、main checkoutにある次の固定ファイルだけをinstallする。
+
+```bash
+sudo install -o root -g root -m 0750 \
+  /srv/receipt-ai-app/kagoya-validation-node22/ops/systemd/libexec/receipt-deploy-kagoya-validation \
+  /usr/local/libexec/receipt-deploy-kagoya-validation
+sudo install -o root -g root -m 0644 \
+  /srv/receipt-ai-app/kagoya-validation-node22/ops/systemd/units/receipt-deploy-kagoya-validation.service \
+  /etc/systemd/system/receipt-deploy-kagoya-validation.service
+sudo systemctl daemon-reload
+sudo systemctl start receipt-deploy-kagoya-validation.service
+```
+
+KAGOYAでのstagingは`receipt-issue-170-baseline-stage-kagoya kagoya-validation 20261204_074754 YYYYMMDD_HHMMSS --dry-run|--stage`を使う。時刻はKAGOYAのDB/uploads backup pairであり、helperはexport recordのSHA-256・サイズと一致すること、DBとuploads backupを読めること、candidate DBにcurated件数があることを検査する。stagingは別DBだけを作り、稼働DB・uploads・Valkey・アプリを変更しない。切替は`receipt-issue-170-cutover-kagoya kagoya-validation --dry-run|--apply`で行う。実行時に新しいDB/uploads backup pairを作成・検査し、稼働中のbackend/frontend/Expo frontend-devだけを停止する。旧DB・uploadsをtimestamp付きで保持しcandidateを稼働DBへ切り替え、uploadsを空にしてValkeyをflushし、停止前に稼働していたアプリコンテナだけを再起動する。失敗時は自動rollbackせず、アプリ停止状態と退避物を保持する。受入完了まで退避DB、uploads、直前backupを削除しない。
+
+切替後は`receipt-rotate-invitation-codes-kagoya-validation.service`で招待コードを再発行し、既存の暗号化delivery artifactをroot端末で復号して管理者へ安全に渡す。招待コードはチャット、Issue、journalへ出さない。管理者パスワードはKAGOYA専用の緊急パスワード再設定手順で設定し、TOTPを再登録してからWeb/Androidの受入を行う。招待コードdelivery artifactは対面または信頼済みパスワードマネージャーで受け渡し、平文一時ファイルを配布後に削除する。
 
 dev専用の検証用世帯はroot helper `receipt-issue-170-clone-dev-verification dev --dry-run|--apply`で作る。FamilyGroup 1のcurated baseline件数と、レシート・解析ジョブが0件であることを検査し、FamilyGroup ID 3が未使用の場合だけ作成する。適用時はTTY確認と直前のdev backupを必須とする。カテゴリ、店舗、プロンプト全版、商品辞書を複製し、パスワードとTOTPは複製しない。名前は「検証用管理者」「検証用利用者」とする。新しい招待コードは生成するがhelperの標準出力・journalには表示しない。招待コードはT320のローカル端末だけで取得してパスワードマネージャーへ保存し、チャット、Git、Issueへ貼らない。メンバーのパスワード再設定とTOTP登録は新規に行う。このhelperはdev固定であり、stable/KAGOYAへは設置・実行しない。
 
