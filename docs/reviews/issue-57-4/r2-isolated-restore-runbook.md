@@ -36,7 +36,13 @@ R2への送信成功だけでは、復旧可能性を証明できない。復旧
 
 第1段階の`receipt-offsite-restore-isolated-{dev,stable,kagoya-validation}.service`は、同じ検証を通過した世代だけを隔離root領域の新規PostgreSQLとuploadsへ復元する。専用internal Docker networkを作成しhost portを公開せず、live data、local backup、R2 objectを変更しない。KAGOYAでは、環境固定serviceと同じ世帯のR2 encrypted credentialだけを使う。復元済み隔離generationは、後続の受入確認または明示cleanupまで保持する。
 
-ただし隔離backend、Valkey、静的Web UI、短時間のJWT/TOTP credential配備、ログインを含む画面受入は第2段階である。既存の`receipt-restore`を流用して稼働環境を停止してはならない。
+DB dumpがACLで参照する`receipt_a5m_ro`と`receipt_validation`は隔離DB内でNOLOGIN roleとして準備する。復元途中で失敗した場合、その実行で新規作成した隔離DB・network・generationだけをhelperが自動削除する。過去のhelperで残ったrestore recordのない不完全generationは、対象時刻を確認し、次の固定確認語付き操作で明示削除する。
+
+```bash
+sudo /usr/local/libexec/receipt-offsite-restore-isolated kagoya-validation cleanup-incomplete YYYYMMDD_HHMMSS --confirm destroy-incomplete-isolated-r2-restore
+```
+
+操作はroot専用の固定generation directory、対応する固定名DB containerとinternal networkだけを検証して削除する。restore recordがあるgenerationには使用できず、その場合は通常cleanupを使う。隔離backend、Valkey、静的Web UI、短時間のJWT/TOTP credential配備、ログインを含む画面受入は第2段階である。既存の`receipt-restore`を流用して稼働環境を停止してはならない。
 
 ## 4. 実装する隔離復旧helperの契約
 

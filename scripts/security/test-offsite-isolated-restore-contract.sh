@@ -25,6 +25,10 @@ for expected in \
   'cat /proc/1/comm' \
   'SELECT 1' \
   'docker run -d --name "${database_container}" --network "${isolated_network}"' \
+  'CREATE ROLE receipt_validation NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION' \
+  'cleanup-incomplete' \
+  'destroy-incomplete-isolated-r2-restore' \
+  'restore_in_progress=true' \
   'no host port is published' \
   'rm -rf -- "${target_directory}"'; do
   require_text "${expected}"
