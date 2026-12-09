@@ -63,6 +63,7 @@ for file in \
   ops/systemd/units/receipt-offsite-verify-stable.service \
   ops/systemd/units/receipt-offsite-restore-isolated-dev.service \
   ops/systemd/units/receipt-offsite-restore-isolated-stable.service \
+  ops/systemd/units/receipt-offsite-restore-isolated-kagoya-validation.service \
   ops/systemd/units/receipt-rotate-invitation-codes-dev.service \
   ops/systemd/units/receipt-rotate-invitation-codes-stable.service \
   ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service \

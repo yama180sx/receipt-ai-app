@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R2の完了backup世代を、稼働dev/stableから完全に分離したPostgreSQL/uploadsへだけ復元する。
+# R2の完了backup世代を、稼働環境から完全に分離したPostgreSQL/uploadsへだけ復元する。
 # 任意のpath、container名、R2世代、ref、平文.envは受け取らない。
 set -euo pipefail
 
@@ -28,6 +28,7 @@ require_root_owned_directory() {
   local directory="$1"
   if [ -e "${directory}" ]; then
     [ -d "${directory}" ] || die 'managed isolated path is not a directory'
+    [ ! -L "${directory}" ] || die 'managed isolated directory must not be a symlink'
     [ "$(stat -c '%u:%g' "${directory}")" = '0:0' ] || die 'managed isolated directory ownership is invalid'
     [ $((8#$(stat -c '%a' "${directory}") & 8#022)) -eq 0 ] || die 'managed isolated directory is writable by group or others'
   else
@@ -90,20 +91,29 @@ select_and_download_generation() {
 }
 
 [ "$(id -u)" -eq 0 ] || die 'must run as root'
-[ "$#" -ge 2 ] || die 'usage: receipt-offsite-restore-isolated {dev|stable} restore --confirm isolate-r2-backup'
+[ "$#" -ge 2 ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|kagoya-validation} restore --confirm isolate-r2-backup'
 environment="$1"
-case "${environment}" in dev|stable) ;; *) die 'unknown fixed environment' ;; esac
+case "${environment}" in dev|stable|kagoya-validation) ;; *) die 'unknown fixed environment' ;; esac
 
 if [ "$2" = 'cleanup' ]; then
-  [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable} cleanup YYYYMMDD_HHMMSS --confirm destroy-isolated-r2-restore'
+  [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|kagoya-validation} cleanup YYYYMMDD_HHMMSS --confirm destroy-isolated-r2-restore'
   target_directory="${ISOLATED_DATA_ROOT}/${environment}/generation-${3}"
-  [ -d "${target_directory}" ] || die 'isolated generation is unavailable'
+  [ -d "${target_directory}" ] && [ ! -L "${target_directory}" ] || die 'isolated generation is unavailable'
   [ "$(stat -c '%u:%g' "${target_directory}")" = '0:0' ] || die 'isolated generation ownership is invalid'
+  restore_record="${target_directory}/restore-record.json"
+  [ -f "${restore_record}" ] && [ ! -L "${restore_record}" ] || die 'isolated generation record is unavailable'
+  command -v jq >/dev/null 2>&1 || die 'jq is unavailable'
+  jq -e --arg environment "${environment}" --arg timestamp "${3}" '
+    .schemaVersion == 1 and .environment == $environment and .timestamp == $timestamp and
+    (.state == "database-and-uploads-restored" or .state == "isolated-login-totp-accepted")
+  ' "${restore_record}" >/dev/null || die 'isolated generation record is invalid'
   docker rm -f \
+    "${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-frontend" \
     "${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-backend" \
     "${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-valkey" \
     "${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-db" >/dev/null 2>&1 || true
   docker network rm "${ISOLATED_NETWORK_PREFIX}-${environment}-${3}" >/dev/null 2>&1 || true
+  docker image rm "${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-frontend:local" >/dev/null 2>&1 || true
   docker image rm "${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-backend:local" >/dev/null 2>&1 || true
   rm -rf -- "/run/receipt-ai-app-isolated-login-acceptance-${environment}/${3}"
   rm -rf -- "${target_directory}"
@@ -139,7 +149,7 @@ readonly database_container="${ISOLATED_CONTAINER_PREFIX}-${environment}-${selec
 docker inspect "${database_container}" >/dev/null 2>&1 && die 'isolated database container already exists'
 docker network inspect "${isolated_network}" >/dev/null 2>&1 && die 'isolated network already exists'
 
-# データは隔離root領域にしか書かない。liveのdata/backup/R2はこのhelperの書込み対象外。
+# データは隔離root領域にしか書かない。liveのDB/uploads/Valkey、local backup、R2は書込み対象外。
 install -d -o root -g root -m 0700 "${isolated_directory}/pgdata" "${isolated_directory}/uploads"
 chown 999:root "${isolated_directory}/pgdata"
 chmod 0700 "${isolated_directory}/pgdata"
