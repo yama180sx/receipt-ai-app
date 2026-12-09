@@ -95,6 +95,47 @@ select_and_download_generation() {
 environment="$1"
 case "${environment}" in dev|stable|kagoya-validation) ;; *) die 'unknown fixed environment' ;; esac
 
+if [ "$2" = 'cleanup-incomplete' ]; then
+  [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-incomplete-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|kagoya-validation} cleanup-incomplete YYYYMMDD_HHMMSS --confirm destroy-incomplete-isolated-r2-restore'
+  command -v jq >/dev/null 2>&1 || die 'jq is unavailable'
+  command -v docker >/dev/null 2>&1 || die 'docker is unavailable'
+  environment_directory="${ISOLATED_DATA_ROOT}/${environment}"
+  target_directory="${ISOLATED_DATA_ROOT}/${environment}/generation-${3}"
+  for directory in "${ISOLATED_DATA_ROOT}" "${environment_directory}"; do
+    [ -d "${directory}" ] && [ ! -L "${directory}" ] || die 'isolated parent directory is unavailable'
+    [ "$(stat -c '%u:%g' "${directory}")" = '0:0' ] || die 'isolated parent directory ownership is invalid'
+    [ $((8#$(stat -c '%a' "${directory}") & 8#022)) -eq 0 ] || die 'isolated parent directory permissions are invalid'
+  done
+  [ -d "${target_directory}" ] && [ ! -L "${target_directory}" ] || die 'incomplete isolated generation is unavailable'
+  [ "$(stat -c '%u:%g' "${target_directory}")" = '0:0' ] || die 'incomplete isolated generation ownership is invalid'
+  [ ! -e "${target_directory}/restore-record.json" ] || die 'generation has a restore record; use regular cleanup'
+  for entry in "${target_directory}"/*; do
+    [ -e "${entry}" ] || continue
+    case "$(basename "${entry}")" in pgdata|uploads) [ -d "${entry}" ] && [ ! -L "${entry}" ] || die 'incomplete generation layout is invalid' ;; *) die 'incomplete generation contains an unexpected entry' ;; esac
+  done
+  database_container="${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-db"
+  isolated_network="${ISOLATED_NETWORK_PREFIX}-${environment}-${3}"
+  if docker inspect "${database_container}" >/dev/null 2>&1; then
+    jq -e --arg name "/${database_container}" --arg image "${POSTGRES_IMAGE}" --arg mount "${target_directory}/pgdata" --arg network "${isolated_network}" '
+      .[0].Name == $name and .[0].Config.Image == $image and
+      (.[0].HostConfig.PortBindings | length == 0) and
+      ([.[0].Mounts[] | select(.Destination == "/var/lib/postgresql" and .Source == $mount)] | length == 1) and
+      (.[0].NetworkSettings.Networks | has($network))
+    ' < <(docker inspect "${database_container}") >/dev/null || die 'database container does not match the fixed incomplete generation'
+    docker rm -f "${database_container}" >/dev/null
+  fi
+  if docker network inspect "${isolated_network}" >/dev/null 2>&1; then
+    jq -e --arg name "${isolated_network}" '
+      .[0].Name == $name and .[0].Internal == true and
+      ([.[0].Containers[]?] | length == 0)
+    ' < <(docker network inspect "${isolated_network}") >/dev/null || die 'network does not match the empty isolated generation'
+    docker network rm "${isolated_network}" >/dev/null
+  fi
+  rm -rf -- "${target_directory}"
+  echo "[receipt-offsite-restore-isolated] incomplete ${environment} generation ${3} removed"
+  exit 0
+fi
+
 if [ "$2" = 'cleanup' ]; then
   [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|kagoya-validation} cleanup YYYYMMDD_HHMMSS --confirm destroy-isolated-r2-restore'
   target_directory="${ISOLATED_DATA_ROOT}/${environment}/generation-${3}"
@@ -137,7 +178,21 @@ install -d -o root -g root -m 0700 "${runtime_directory}"
 staging_directory="$(mktemp -d "${runtime_directory}/generation.XXXXXX")"
 config_file="${runtime_directory}/rclone.conf"
 database_password_file="${runtime_directory}/postgres_password"
-cleanup_runtime() { rm -f -- "${config_file}" "${database_password_file}"; rm -rf -- "${staging_directory}"; }
+isolated_directory=''
+isolated_network=''
+database_container=''
+restore_in_progress=false
+cleanup_runtime() {
+  local exit_status=$?
+  rm -f -- "${config_file}" "${database_password_file}"
+  rm -rf -- "${staging_directory}"
+  if [ "${exit_status}" -ne 0 ] && [ "${restore_in_progress}" = true ]; then
+    [ -n "${database_container}" ] && docker rm -f "${database_container}" >/dev/null 2>&1 || true
+    [ -n "${isolated_network}" ] && docker network rm "${isolated_network}" >/dev/null 2>&1 || true
+    [ -n "${isolated_directory}" ] && rm -rf -- "${isolated_directory}"
+  fi
+  return "${exit_status}"
+}
 trap cleanup_runtime EXIT
 write_rclone_config
 select_and_download_generation
@@ -148,6 +203,7 @@ readonly database_container="${ISOLATED_CONTAINER_PREFIX}-${environment}-${selec
 [ ! -e "${isolated_directory}" ] || die 'isolated generation already exists; use its explicit cleanup command before retrying'
 docker inspect "${database_container}" >/dev/null 2>&1 && die 'isolated database container already exists'
 docker network inspect "${isolated_network}" >/dev/null 2>&1 && die 'isolated network already exists'
+restore_in_progress=true
 
 # データは隔離root領域にしか書かない。liveのDB/uploads/Valkey、local backup、R2は書込み対象外。
 install -d -o root -g root -m 0700 "${isolated_directory}/pgdata" "${isolated_directory}/uploads"
@@ -182,15 +238,16 @@ wait_for_final_postgres() {
   die 'isolated PostgreSQL did not reach its final ready state'
 }
 wait_for_final_postgres
-# pg_dump includes ACL statements for the A5M2-only read role. The isolated
-# restore only needs a role target for those GRANTs; do not copy its live
-# LOGIN capability or password into the staging database.
+# pg_dump includes ACL statements for environment-specific support roles.
+# Prepare only NOLOGIN targets; do not copy their live LOGIN capability or
+# passwords into the isolated database.
 docker exec "${database_container}" psql -U cntadm -d receipt_db -v ON_ERROR_STOP=1 \
-  -c 'CREATE ROLE receipt_a5m_ro NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION' >/dev/null
+  -c 'CREATE ROLE receipt_a5m_ro NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION; CREATE ROLE receipt_validation NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION' >/dev/null
 gzip -cd -- "${staging_directory}/database.sql.gz" | docker exec -i "${database_container}" psql -U cntadm -d receipt_db -v ON_ERROR_STOP=1 >/dev/null
 
 # PIIを含む復号artifactは永続化せず、復元済みのroot専用DB/uploadsだけを保持する。
 printf '{"schemaVersion":1,"environment":"%s","timestamp":"%s","state":"database-and-uploads-restored"}\n' "${environment}" "${selected_timestamp}" >"${isolated_directory}/restore-record.json"
 chmod 0600 "${isolated_directory}/restore-record.json"
+restore_in_progress=false
 echo "[receipt-offsite-restore-isolated] ${environment} generation ${selected_timestamp} restored into isolated database and uploads"
 echo '[receipt-offsite-restore-isolated] no host port is published; backend/TOTP acceptance is a later explicit step'
