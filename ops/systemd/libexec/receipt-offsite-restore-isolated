@@ -184,12 +184,25 @@ database_container=''
 restore_in_progress=false
 cleanup_runtime() {
   local exit_status=$?
+  local isolated_cleanup_failed=false
   rm -f -- "${config_file}" "${database_password_file}"
   rm -rf -- "${staging_directory}"
   if [ "${exit_status}" -ne 0 ] && [ "${restore_in_progress}" = true ]; then
-    [ -n "${database_container}" ] && docker rm -f "${database_container}" >/dev/null 2>&1 || true
-    [ -n "${isolated_network}" ] && docker network rm "${isolated_network}" >/dev/null 2>&1 || true
-    [ -n "${isolated_directory}" ] && rm -rf -- "${isolated_directory}"
+    if ! docker info >/dev/null 2>&1; then
+      isolated_cleanup_failed=true
+    else
+      if [ -n "${database_container}" ] && docker inspect "${database_container}" >/dev/null 2>&1; then
+        docker rm -f "${database_container}" >/dev/null 2>&1 || isolated_cleanup_failed=true
+      fi
+      if [ -n "${isolated_network}" ] && docker network inspect "${isolated_network}" >/dev/null 2>&1; then
+        docker network rm "${isolated_network}" >/dev/null 2>&1 || isolated_cleanup_failed=true
+      fi
+    fi
+    if [ "${isolated_cleanup_failed}" = false ] && [ -n "${isolated_directory}" ]; then
+      rm -rf -- "${isolated_directory}"
+    else
+      echo '[receipt-offsite-restore-isolated] automatic cleanup was incomplete; isolated generation retained for explicit cleanup' >&2
+    fi
   fi
   return "${exit_status}"
 }
