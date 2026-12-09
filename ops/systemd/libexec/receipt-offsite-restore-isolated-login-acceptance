@@ -6,9 +6,9 @@ readonly RUNTIME_HELPER='/usr/local/libexec/receipt-offsite-restore-isolated-log
 die() { echo "[receipt-offsite-restore-isolated-login-acceptance] $1" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die 'must run as root'
-[ "$#" -eq 5 ] && [ "$2" = accept ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = --confirm ] && [ "$5" = isolated-login-acceptance ] || die 'usage: receipt-offsite-restore-isolated-login-acceptance {dev|stable} accept YYYYMMDD_HHMMSS --confirm isolated-login-acceptance'
+[ "$#" -eq 5 ] && [ "$2" = accept ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = --confirm ] && [ "$5" = isolated-login-acceptance ] || die 'usage: receipt-offsite-restore-isolated-login-acceptance {dev|stable|kagoya-validation} accept YYYYMMDD_HHMMSS --confirm isolated-login-acceptance'
 environment="$1"; timestamp="$3"
-case "$environment" in dev|stable) ;; *) die 'unknown fixed environment' ;; esac
+case "$environment" in dev|stable|kagoya-validation) ;; *) die 'unknown fixed environment' ;; esac
 [ -t 0 ] && [ -t 1 ] || die 'must run from an interactive terminal'
 [ -x "$RUNTIME_HELPER" ] || die 'runtime helper is unavailable'
 
@@ -16,6 +16,7 @@ case "$environment" in dev|stable) ;; *) die 'unknown fixed environment' ;; esac
 # read -s in the runtime helper. systemctl start cannot safely provide this interaction.
 exec systemd-run --quiet --wait --pty --collect --service-type=exec \
   --unit="receipt-isolated-login-acceptance-${environment}-${timestamp}" \
+  --property=TimeoutStartSec=15min \
   --property=User=root --property=Group=root --property=UMask=0077 \
   --property="RuntimeDirectory=receipt-ai-app-isolated-login-acceptance-${environment}" \
   --property=RuntimeDirectoryMode=0700 \
