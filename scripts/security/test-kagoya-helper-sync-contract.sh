@@ -16,8 +16,12 @@ for expected in \
   "'scripts/vps/receipt-emergency-password-reset-kagoya'" \
   "'ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya'" \
   "'ops/systemd/libexec/receipt-issue-170-cutover-kagoya'" \
+  "'ops/systemd/libexec/receipt-offsite-restore-isolated'" \
+  "'ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance'" \
+  "'ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime'" \
   "readonly source_units=(" \
   "'ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service'" \
+  "'ops/systemd/units/receipt-offsite-restore-isolated-kagoya-validation.service'" \
   "KAGOYA_RELEASE_SHA" \
   'git -C "${app_directory}" checkout --detach --force "${release_sha}"' \
   'install -T -o root -g root -m 0750' \

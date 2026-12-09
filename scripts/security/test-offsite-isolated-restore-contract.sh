@@ -20,6 +20,8 @@ for expected in \
   'validate_uploads_archive "${staging_directory}/uploads.tar.gz"' \
   'docker network create --internal "${isolated_network}"' \
   'POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password' \
+  '"${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-frontend"' \
+  '"${ISOLATED_CONTAINER_PREFIX}-${environment}-${3}-frontend:local"' \
   'cat /proc/1/comm' \
   'SELECT 1' \
   'docker run -d --name "${database_container}" --network "${isolated_network}"' \
@@ -41,7 +43,7 @@ for forbidden in \
     exit 1
   fi
 done
-for environment in dev stable; do
+for environment in dev stable kagoya-validation; do
   unit="${project_root}/ops/systemd/units/receipt-offsite-restore-isolated-${environment}.service"
   test -f "${unit}"
   for expected in \
