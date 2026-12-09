@@ -92,6 +92,8 @@ stableの第2段階は、隔離backend用の`isolatedRestoreServer.ts`と`isolat
 4. Valkeyを空として起動する。
 5. 隔離backendを起動し、migration・healthcheckを確認する。
 
+隔離Valkeyは公式image entrypointが`setpriv`でUID/GIDを切り替えるため、`SETUID`と`SETGID` capabilityだけを許可し、その他はdropする。これらを一律dropするとValkeyが`setresuid failed: Operation not permitted`で起動できない。
+
 ### 6.3 機能受入
 
 - [ ] backend healthが成功する

@@ -35,7 +35,9 @@ printf "ALTER ROLE cntadm PASSWORD '%s';\n" "$pw" | docker exec -i "$db" psql -U
 umask 077; printf 'postgresql://cntadm:%s@%s:5432/receipt_db?schema=public\n' "$pw" "$db" >"$runtime/backend_database_url"; unset pw
 install -T -m 0444 -o root -g root "$creds/backend_jwt_secret" "$runtime/backend_jwt_secret"
 install -T -m 0444 -o root -g root "$creds/backend_totp_encryption_key" "$runtime/backend_totp_encryption_key"; chmod 0444 "$runtime/backend_database_url"
-docker run -d --name "$valkey" --network "$net" --network-alias redis --cap-drop ALL --security-opt no-new-privileges "$VALKEY_IMAGE" >/dev/null
+# The pinned Valkey image entrypoint uses setpriv to drop its UID/GID. Keep
+# every other capability removed while allowing only those two startup steps.
+docker run -d --name "$valkey" --network "$net" --network-alias redis --cap-drop ALL --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges "$VALKEY_IMAGE" >/dev/null
 docker build --tag "$image" --file "$app/backend/Dockerfile.runtime" "$app/backend" >/dev/null
 docker run -d --name "$backend" --network "$net" --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges \
  --mount "type=bind,src=$gen/uploads,dst=/app/uploads" \
