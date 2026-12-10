@@ -8,10 +8,24 @@ die() { echo "[receipt-offsite-backup-failure] $1" >&2; exit 1; }
 [ "$#" -eq 1 ] || die 'environment is fixed by the systemd unit'
 
 case "$1" in
-  dev|stable) ;;
+  dev|stable|kagoya-validation) ;;
   *) die 'unknown fixed environment' ;;
 esac
 readonly environment="$1"
+case "${environment}" in
+  dev)
+    readonly display_environment='T320 dev'
+    readonly display_description='R2オフサイトバックアップが失敗しました。秘密値を表示せず、T320のroot管理journalを確認してください。'
+    ;;
+  stable)
+    readonly display_environment='T320 stable'
+    readonly display_description='R2オフサイトバックアップが失敗しました。秘密値を表示せず、T320のroot管理journalを確認してください。'
+    ;;
+  kagoya-validation)
+    readonly display_environment='KAGOYA validation'
+    readonly display_description='R2オフサイトバックアップが失敗しました。秘密値を表示せず、KAGOYAのroot管理journalを確認してください。'
+    ;;
+esac
 readonly credential_directory="${CREDENTIALS_DIRECTORY:-}"
 readonly webhook_file="${credential_directory}/backup_discord_webhook_url"
 
@@ -20,7 +34,7 @@ webhook_url="$(<"${webhook_file}")"
 [ -n "${webhook_url}" ] || die 'notification credential is unavailable'
 
 # URLはcurlの引数・journalに渡さず、標準入力のcurl設定として渡す。
-payload='{"embeds":[{"title":"[ERROR] T320 R2 Offsite Backup Alert","description":"R2オフサイトバックアップが失敗しました。秘密値を表示せず、T320のroot管理journalを確認してください。","color":16711680}]}'
+payload="$(printf '{\"embeds\":[{\"title\":\"[ERROR] %s R2 Offsite Backup Alert\",\"description\":\"%s\",\"color\":16711680}]}' "${display_environment}" "${display_description}")"
 printf 'url = "%s"\n' "${webhook_url}" | curl --config - --fail --silent --show-error \
   -H 'Content-Type: application/json' -X POST --data "${payload}"
 unset payload webhook_url

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# KAGOYA validation R2 backup-failure Discord webhookをencrypted credentialとして登録する。
+set -euo pipefail
+
+die() { echo "[receipt-register-offsite-backup-webhook] $1" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die 'must run as root'
+[ "$#" -eq 1 ] && [ "$1" = 'kagoya-validation' ] \
+  || die 'usage: receipt-register-offsite-backup-webhook kagoya-validation'
+
+readonly credential_directory='/etc/receipt-ai-app/credentials/kagoya-validation'
+readonly credential_file="${credential_directory}/backup_discord_webhook_url.cred"
+readonly credential_name='backup_discord_webhook_url'
+command -v systemd-creds >/dev/null 2>&1 || die 'systemd-creds is unavailable'
+
+install -d -o root -g root -m 0700 "${credential_directory}"
+[ "$(stat -c '%u:%g:%a' "${credential_directory}")" = '0:0:700' ] \
+  || die 'credential directory ownership or mode is invalid'
+[ ! -e "${credential_file}" ] || die 'credential already exists; use the documented rotation procedure'
+
+printf 'KAGOYA backup-failure Discord webhook URL (input hidden): ' >&2
+IFS= read -r -s webhook_url
+printf '\n' >&2
+[ -n "${webhook_url}" ] || die 'webhook URL must not be empty'
+
+temporary_file=''
+cleanup() {
+  rm -f -- "${temporary_file:-}"
+  unset webhook_url
+}
+trap cleanup EXIT
+
+temporary_file="$(mktemp "${credential_directory}/.${credential_name}.XXXXXX")"
+if ! printf '%s' "${webhook_url}" | systemd-creds encrypt --name="${credential_name}" - "${temporary_file}"; then
+  die 'credential encryption failed'
+fi
+if ! systemd-creds decrypt --name="${credential_name}" "${temporary_file}" /dev/null >/dev/null; then
+  die 'credential verification failed'
+fi
+
+install -T -o root -g root -m 0600 "${temporary_file}" "${credential_file}"
+echo '[receipt-register-offsite-backup-webhook] encrypted KAGOYA notification credential installed and verified; value was not displayed'

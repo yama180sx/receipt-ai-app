@@ -22,7 +22,7 @@ Epic: [#276 Issue #90](https://github.com/yama180sx/receipt-ai-app/issues/276)
 | root管理環境の構築・設定 | 本書 §2 | [ops/systemd/README.md](../../ops/systemd/README.md) |
 | 定期バックアップの確認・手動実行 | 本書 §3 | root管理`receipt-backup-{env}.service` |
 | 障害時の DB / 画像リストア | 本書 §5 → [restore-manual.md](../restore-manual.md) | root管理restore helperを使う |
-| オフサイトバックアップ／DR設計・導入 | [Issue #57 R2設計](../reviews/issue-57/r2-offsite-backup-design.md)、[root運用手順](../../ops/systemd/README.md) | devの暗号化送信を導入済み。stable適用、定期化、オフサイト復元演習は未完了 |
+| オフサイトバックアップ／DR設計・導入 | [Issue #57 R2設計](../reviews/issue-57/r2-offsite-backup-design.md)、[root運用手順](../../ops/systemd/README.md) | dev/stableの暗号化送信と失敗通知を運用中。KAGOYA validationの失敗通知は専用credential登録とhelper適用後に有効化。保持世代管理と本番DR手順の整理は継続中 |
 | マスタデータの追加・更新 | 本書 §4 → [db-operations.md](../db-operations.md) | seed / update-master |
 | 本番デプロイの流れ | [architecture.md §8.3](./architecture.md) | `.github/workflows/deploy.yml` |
 | コンテナイメージdigestの定期確認・更新・rollback | [Issue #152 runbook](../reviews/issue-152/container-image-update-runbook.md) | ADR-018に従いdev → stable → KAGOYAで受入する |
@@ -186,7 +186,7 @@ iPhoneのApp Store版Expo GoはSDK 58のサポート対象ではないため、S
 ## 3. バックアップ
 
 > [!NOTE]
-> Cloudflare R2への暗号化オフサイトコピーはIssue #57で段階導入中である。dev/stableは送信直後の実データ照合、起動後1回のtimer、失敗通知、読み戻し検証まで導入済みである。保持世代管理はIssue #57-3、隔離復旧演習は[Issue #57-4 runbook](../reviews/issue-57-4/r2-isolated-restore-runbook.md)で進める。R2への送信成功だけで復旧可能とみなさない。
+> Cloudflare R2への暗号化オフサイトコピーはIssue #57で段階導入中である。dev/stableは送信直後の実データ照合、起動後1回のtimer、失敗通知、読み戻し検証を導入済み。KAGOYA validationは日次timer、読み戻し・隔離復旧演習を導入済みで、失敗通知は専用credential登録とhelper適用後に有効化する。保持世代管理と本番DR手順の整理は継続中。R2への送信成功だけで復旧可能とみなさない。
 
 ### 3.1 概要
 
