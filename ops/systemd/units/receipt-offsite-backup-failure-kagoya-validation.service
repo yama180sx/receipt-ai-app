@@ -1,0 +1,20 @@
+[Unit]
+Description=Notify KAGOYA validation R2 offsite backup failure
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/receipt-ai-app/credentials/kagoya-validation/backup_discord_webhook_url.cred
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+RuntimeDirectory=receipt-ai-app-offsite-backup-failure-kagoya-validation
+RuntimeDirectoryMode=0700
+LoadCredentialEncrypted=backup_discord_webhook_url:/etc/receipt-ai-app/credentials/kagoya-validation/backup_discord_webhook_url.cred
+ExecStart=/usr/local/libexec/receipt-offsite-backup-failure kagoya-validation
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/run/receipt-ai-app-offsite-backup-failure-kagoya-validation
