@@ -15,10 +15,14 @@ readonly source_helpers=(
   'ops/systemd/libexec/receipt-offsite-restore-isolated'
   'ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance'
   'ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime'
+  'ops/systemd/libexec/receipt-offsite-backup-failure'
+  'ops/systemd/libexec/receipt-register-offsite-backup-webhook'
 )
 readonly source_units=(
   'ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service'
   'ops/systemd/units/receipt-offsite-restore-isolated-kagoya-validation.service'
+  'ops/systemd/units/receipt-offsite-backup-kagoya-validation.service'
+  'ops/systemd/units/receipt-offsite-backup-failure-kagoya-validation.service'
 )
 
 die() { echo "[receipt-deploy-kagoya-validation] $1" >&2; exit 1; }
