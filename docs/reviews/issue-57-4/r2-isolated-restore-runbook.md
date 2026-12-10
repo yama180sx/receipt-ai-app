@@ -140,6 +140,8 @@ sudo /usr/local/libexec/receipt-offsite-restore-isolated kagoya-validation clean
 
 隔離Valkeyは公式image entrypointが`setpriv`でUID/GIDを切り替えるため、`SETUID`と`SETGID` capabilityだけを許可し、その他はdropする。これらを一律dropするとValkeyが`setresuid failed: Operation not permitted`で起動できない。
 
+隔離frontendは公式Nginx entrypointが`/var/cache/nginx/client_temp`の所有者をUID 101へ変更するため、`SETUID`、`SETGID`、`NET_BIND_SERVICE`に加えて`CHOWN` capabilityを許可し、他のcapabilityはdropする。`CHOWN`がない場合はNginxが`Operation not permitted`で終了する。受入runtimeがfrontend health checkで失敗してcontainerが残った場合、再試行前に同一generationのfrontend・backend・Valkeyだけを削除する。DB、uploads、networkは保持する。
+
 ### 6.3 機能受入
 
 - [ ] backend healthが成功する
