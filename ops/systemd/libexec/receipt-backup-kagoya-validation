@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
-# KAGOYA検証環境のDB/uploadsをrootだけでローカル世代backupする。
+# 旧kagoya-validationとproductionのDB/uploadsをrootだけでローカル世代backupする。
 set -euo pipefail
 
-die() { echo "[receipt-backup-kagoya-validation] $1" >&2; exit 1; }
+die() { echo "[receipt-backup-${environment:-kagoya-validation}] $1" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die 'must run as root'
-[ "$#" -eq 0 ] || die 'this helper accepts no arguments'
+[ "$#" -le 1 ] || die 'usage: receipt-backup-kagoya-validation [production]'
+environment="${1:-kagoya-validation}"
+case "${environment}" in
+  kagoya-validation)
+    compose_env='/etc/receipt-ai-app/kagoya-validation/compose.env'
+    app_directory='/srv/receipt-ai-app/kagoya-validation-node22'
+    backup_directory='/var/backups/receipt-ai-app/kagoya-validation'
+    runtime_directory='/run/receipt-ai-app-backup-kagoya-validation'
+    ;;
+  production)
+    compose_env='/etc/receipt-ai-app/production/compose.env'
+    app_directory='/srv/receipt-ai-app/production'
+    backup_directory='/var/backups/receipt-ai-app/production'
+    runtime_directory='/run/receipt-ai-app-backup-production'
+    ;;
+  *) die 'unknown fixed environment' ;;
+esac
 
-readonly compose_env='/etc/receipt-ai-app/kagoya-validation/compose.env'
-readonly app_directory='/srv/receipt-ai-app/kagoya-validation-node22'
-readonly backup_directory='/var/backups/receipt-ai-app/kagoya-validation'
-readonly runtime_directory='/run/receipt-ai-app-backup-kagoya-validation'
+readonly compose_env app_directory backup_directory runtime_directory
 
 [ -r "${compose_env}" ] || die 'compose environment file is unavailable'
 [ -d "${app_directory}" ] || die 'managed application directory is unavailable'
@@ -65,4 +78,4 @@ fi
 
 find "${backup_directory}/db" -maxdepth 1 -type f -name 'db_backup_*.sql.gz' -mtime +7 -delete
 find "${backup_directory}/uploads" -maxdepth 1 -type f -name 'uploads_backup_*.tar.gz' -mtime +7 -delete
-echo '[receipt-backup-kagoya-validation] generation completed successfully'
+echo "[receipt-backup-${environment}] generation completed successfully"

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# mainで承認されたproduction releaseからroot管理の運用helperだけを同期する。
+set -euo pipefail
+
+readonly repository_url='https://github.com/yama180sx/receipt-ai-app.git'
+readonly config_file='/etc/receipt-ai-app/production/deploy.env'
+readonly app_directory='/srv/receipt-ai-app/production'
+readonly source_helpers=(
+  'ops/systemd/libexec/receipt-deploy-production'
+  'ops/systemd/libexec/receipt-backup-kagoya-validation'
+  'ops/systemd/libexec/receipt-offsite-backup'
+  'ops/systemd/libexec/receipt-offsite-backup-failure'
+  'ops/systemd/libexec/receipt-offsite-verify'
+  'ops/systemd/libexec/receipt-offsite-restore-isolated'
+  'ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance'
+  'ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime'
+  'ops/systemd/libexec/receipt-register-offsite-credentials'
+  'ops/systemd/libexec/receipt-register-offsite-backup-webhook'
+  'ops/systemd/libexec/receipt-rotate-invitation-codes'
+  'ops/systemd/libexec/receipt-rollback-invitation-codes'
+  'scripts/vps/receipt-emergency-password-reset-production'
+  'scripts/vps/replace-gemini-api-key'
+)
+readonly source_units=(
+  'ops/systemd/units/receipt-deploy-production.service'
+  'ops/systemd/units/receipt-backup-production.service'
+  'ops/systemd/units/receipt-backup-production.timer'
+  'ops/systemd/units/receipt-offsite-backup-production.service'
+  'ops/systemd/units/receipt-offsite-backup-production.timer'
+  'ops/systemd/units/receipt-offsite-backup-failure-production.service'
+  'ops/systemd/units/receipt-offsite-verify-production.service'
+  'ops/systemd/units/receipt-offsite-restore-isolated-production.service'
+  'ops/systemd/units/receipt-rotate-invitation-codes-production.service'
+)
+
+die() { echo "[receipt-deploy-production] $1" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die 'must run as root'
+[ "$#" -eq 0 ] || die 'this helper accepts no arguments'
+
+require_root_owned_safe_path() {
+  local path="$1"
+  [ -e "${path}" ] || die 'managed path is unavailable'
+  [ "$(stat -c '%u:%g' "${path}")" = '0:0' ] || die 'managed path ownership is invalid'
+  [ $((8#$(stat -c '%a' "${path}") & 8#022)) -eq 0 ] || die 'managed path is writable by group or others'
+}
+
+[ -r "${config_file}" ] || die 'release config is unavailable'
+require_root_owned_safe_path "${config_file}"
+release_sha=''
+while IFS= read -r line || [ -n "${line}" ]; do
+  case "${line}" in ''|'#'*) continue ;; PRODUCTION_RELEASE_SHA=*) release_sha="${line#*=}" ;; *) die 'release config contains a disallowed key' ;; esac
+done < "${config_file}"
+[[ "${release_sha}" =~ ^[0-9a-f]{40}$ ]] || die 'release SHA is invalid'
+
+if [ ! -d "${app_directory}/.git" ]; then
+  install -d -o root -g root -m 0750 "$(dirname "${app_directory}")"
+  git clone --no-checkout "${repository_url}" "${app_directory}"
+fi
+require_root_owned_safe_path "${app_directory}"
+git -C "${app_directory}" fetch --depth=1 origin "${release_sha}"
+git -C "${app_directory}" checkout --detach --force "${release_sha}"
+[ "$(git -C "${app_directory}" rev-parse HEAD)" = "${release_sha}" ] || die 'checked out release does not match config'
+
+for source_helper in "${source_helpers[@]}"; do
+  source_path="${app_directory}/${source_helper}"
+  installed_helper="/usr/local/libexec/$(basename "${source_helper}")"
+  [ -f "${source_path}" ] || die 'allowlisted helper source is unavailable'
+  require_root_owned_safe_path "${source_path}"
+  install -T -o root -g root -m 0750 "${source_path}" "${installed_helper}"
+  require_root_owned_safe_path "${installed_helper}"
+  cmp -s "${source_path}" "${installed_helper}" || die 'installed helper does not match release source'
+done
+for source_unit in "${source_units[@]}"; do
+  source_path="${app_directory}/${source_unit}"
+  installed_unit="/etc/systemd/system/$(basename "${source_unit}")"
+  [ -f "${source_path}" ] || die 'allowlisted unit source is unavailable'
+  require_root_owned_safe_path "${source_path}"
+  install -T -o root -g root -m 0644 "${source_path}" "${installed_unit}"
+  require_root_owned_safe_path "${installed_unit}"
+  cmp -s "${source_path}" "${installed_unit}" || die 'installed unit does not match release source'
+done
+systemctl daemon-reload
+echo '[receipt-deploy-production] helper synchronization completed'

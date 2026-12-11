@@ -14,7 +14,7 @@
         "EXPO_PUBLIC_APP_ENV": "dev"
       }
     },
-    "kagoya-development": {
+    "production-development": {
       "developmentClient": true,
       "distribution": "internal",
       "environment": "preview",
@@ -22,8 +22,11 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "kagoya"
+        "EXPO_PUBLIC_APP_ENV": "production"
       }
+    },
+    "kagoya-development": {
+      "extends": "production-development"
     },
     "stable": {
       "distribution": "internal",

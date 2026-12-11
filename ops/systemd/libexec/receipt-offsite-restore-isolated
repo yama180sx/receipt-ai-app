@@ -72,8 +72,8 @@ select_and_download_generation() {
   local_files="$(find "${staging_directory}" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | sort)"
   [ "${local_files}" = "${expected_remote_files}" ] || die 'downloaded backup has an unexpected artifact set'
   manifest="${staging_directory}/manifest.json"
-  jq -e --arg environment "${environment}" --arg timestamp "${selected_timestamp}" '
-    .schemaVersion == 1 and .environment == $environment and .timestamp == $timestamp and
+  jq -e --arg environment "${environment}" --arg legacyEnvironment 'kagoya-validation' --arg timestamp "${selected_timestamp}" '
+    .schemaVersion == 1 and (.environment == $environment or ($environment == "production" and .environment == $legacyEnvironment)) and .timestamp == $timestamp and
     (.artifacts | type == "array" and length == 2) and
     ([.artifacts[].name] | sort == ["database.sql.gz", "uploads.tar.gz"]) and
     all(.artifacts[]; (.bytes | type == "number" and . >= 0 and floor == .) and
@@ -91,12 +91,12 @@ select_and_download_generation() {
 }
 
 [ "$(id -u)" -eq 0 ] || die 'must run as root'
-[ "$#" -ge 2 ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|kagoya-validation} restore --confirm isolate-r2-backup'
+[ "$#" -ge 2 ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|production|kagoya-validation} restore --confirm isolate-r2-backup'
 environment="$1"
-case "${environment}" in dev|stable|kagoya-validation) ;; *) die 'unknown fixed environment' ;; esac
+case "${environment}" in dev|stable|production|kagoya-validation) ;; *) die 'unknown fixed environment' ;; esac
 
 if [ "$2" = 'cleanup-incomplete' ]; then
-  [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-incomplete-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|kagoya-validation} cleanup-incomplete YYYYMMDD_HHMMSS --confirm destroy-incomplete-isolated-r2-restore'
+  [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-incomplete-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|production|kagoya-validation} cleanup-incomplete YYYYMMDD_HHMMSS --confirm destroy-incomplete-isolated-r2-restore'
   command -v jq >/dev/null 2>&1 || die 'jq is unavailable'
   command -v docker >/dev/null 2>&1 || die 'docker is unavailable'
   environment_directory="${ISOLATED_DATA_ROOT}/${environment}"
@@ -137,7 +137,7 @@ if [ "$2" = 'cleanup-incomplete' ]; then
 fi
 
 if [ "$2" = 'cleanup' ]; then
-  [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|kagoya-validation} cleanup YYYYMMDD_HHMMSS --confirm destroy-isolated-r2-restore'
+  [ "$#" -eq 5 ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = '--confirm' ] && [ "$5" = 'destroy-isolated-r2-restore' ] || die 'usage: receipt-offsite-restore-isolated {dev|stable|production|kagoya-validation} cleanup YYYYMMDD_HHMMSS --confirm destroy-isolated-r2-restore'
   target_directory="${ISOLATED_DATA_ROOT}/${environment}/generation-${3}"
   [ -d "${target_directory}" ] && [ ! -L "${target_directory}" ] || die 'isolated generation is unavailable'
   [ "$(stat -c '%u:%g' "${target_directory}")" = '0:0' ] || die 'isolated generation ownership is invalid'

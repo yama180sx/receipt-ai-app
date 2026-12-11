@@ -3,14 +3,20 @@
 # 値をargv・標準出力・journalへ渡さない。rootでのみ実行する。
 set -Eeuo pipefail
 
-readonly COMPOSE_ENV_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env'
 readonly CREDENTIAL_NAME='backend_gemini_api_key'
 readonly CONFIRMATION='replace-gemini-key'
+environment="${1:-kagoya-validation}"
+
+case "${environment}" in
+  kagoya-validation) readonly COMPOSE_ENV_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env' ;;
+  production) readonly COMPOSE_ENV_FILE='/etc/receipt-ai-app/production/compose.env' ;;
+  *) echo '[gemini-credential] usage: replace-gemini-api-key [production|kagoya-validation]' >&2; exit 1 ;;
+esac
 
 temporary_file=''
 
 die() {
-  echo "[kagoya-gemini-credential] $1" >&2
+  echo "[${environment}-gemini-credential] $1" >&2
   exit 1
 }
 
@@ -22,7 +28,7 @@ cleanup() {
 trap cleanup EXIT
 
 [ "${EUID}" -eq 0 ] || die 'run as root via sudo bash -c; do not pass the key as an argument'
-[ "$#" -eq 0 ] || die 'this helper accepts no arguments'
+[ "$#" -le 1 ] || die 'this helper accepts at most one fixed environment argument'
 [ -r "${COMPOSE_ENV_FILE}" ] || die 'compose environment file is unavailable'
 
 # このroot所有設定はCompose実行時にも読む正本である。値は表示しない。
@@ -37,7 +43,7 @@ set +a
 target_file="${RECAIPT_SECRETS_DIR}/${CREDENTIAL_NAME}"
 [ ! -L "${target_file}" ] || die 'refusing a symbolic-link credential target'
 
-echo '[kagoya-gemini-credential] Enter the newly issued KAGOYA-only Gemini API key. Input is hidden.' >&2
+echo "[${environment}-gemini-credential] Enter the newly issued environment-specific Gemini API key. Input is hidden." >&2
 IFS= read -r -s -p 'New Gemini API key: ' new_value
 printf '\n' >&2
 [ -n "${new_value}" ] || die 'credential input is empty'
@@ -62,4 +68,4 @@ mv -f -- "${temporary_file}" "${target_file}"
 temporary_file=''
 unset new_value confirmation_value confirmation
 
-echo '[kagoya-gemini-credential] credential file replaced without exposing its value; recreate backend before testing.' >&2
+echo "[${environment}-gemini-credential] credential file replaced without exposing its value; recreate backend before testing." >&2

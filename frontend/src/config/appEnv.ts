@@ -1,8 +1,11 @@
-export type AppEnv = 'dev' | 'kagoya' | 'stable';
+export type AppEnv = 'dev' | 'production' | 'stable';
 
 export function getAppEnv(): AppEnv {
   const appEnv = process.env.EXPO_PUBLIC_APP_ENV;
-  return appEnv === 'dev' || appEnv === 'kagoya' ? appEnv : 'stable';
+  if (appEnv === 'dev') return 'dev';
+  // `kagoya` remains a compatibility value for already-deployed bundles/build profiles.
+  if (appEnv === 'production' || appEnv === 'kagoya') return 'production';
+  return 'stable';
 }
 
 export function isDevAppEnv(): boolean {
@@ -11,7 +14,7 @@ export function isDevAppEnv(): boolean {
 
 export function getAppDisplayName(): string {
   if (isDevAppEnv()) return 'RecAIpt (dev)';
-  return getAppEnv() === 'kagoya' ? 'RecAIpt (KAGOYA)' : 'RecAIpt';
+  return getAppEnv() === 'production' ? 'RecAIpt (production)' : 'RecAIpt';
 }
 
 /** ホーム見出し: 「{名前}のメニュー」 */
