@@ -8,7 +8,7 @@ die() { echo "[receipt-offsite-backup-failure] $1" >&2; exit 1; }
 [ "$#" -eq 1 ] || die 'environment is fixed by the systemd unit'
 
 case "$1" in
-  dev|stable|kagoya-validation) ;;
+  dev|stable|production|kagoya-validation) ;;
   *) die 'unknown fixed environment' ;;
 esac
 readonly environment="$1"
@@ -20,6 +20,10 @@ case "${environment}" in
   stable)
     readonly display_environment='T320 stable'
     readonly display_description='R2オフサイトバックアップが失敗しました。秘密値を表示せず、T320のroot管理journalを確認してください。'
+    ;;
+  production)
+    readonly display_environment='RecAIpt production'
+    readonly display_description='R2オフサイトバックアップが失敗しました。秘密値を表示せず、production hostのroot管理journalを確認してください。'
     ;;
   kagoya-validation)
     readonly display_environment='KAGOYA validation'

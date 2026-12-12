@@ -1,21 +1,26 @@
 /** @type {import('expo/config').ExpoConfig} */
 module.exports = ({ config }) => {
-  const appEnv = ['dev', 'kagoya'].includes(process.env.EXPO_PUBLIC_APP_ENV)
-    ? process.env.EXPO_PUBLIC_APP_ENV
-    : 'stable';
+  const configuredEnv = process.env.EXPO_PUBLIC_APP_ENV;
+  const appEnv = configuredEnv === 'dev'
+    ? 'dev'
+    : configuredEnv === 'production' || configuredEnv === 'kagoya'
+      ? 'production'
+      : 'stable';
   const isDevEnv = appEnv === 'dev';
-  const isKagoyaEnv = appEnv === 'kagoya';
-  const displayName = isDevEnv ? 'RecAIpt (dev)' : isKagoyaEnv ? 'RecAIpt (KAGOYA)' : 'RecAIpt';
-  const shortName = isDevEnv ? 'RecAIpt-dev' : isKagoyaEnv ? 'RecAIpt-KAGOYA' : 'RecAIpt';
+  const isProductionEnv = appEnv === 'production';
+  const displayName = isDevEnv ? 'RecAIpt (dev)' : isProductionEnv ? 'RecAIpt (production)' : 'RecAIpt';
+  const shortName = isDevEnv ? 'RecAIpt-dev' : isProductionEnv ? 'RecAIpt-production' : 'RecAIpt';
 
   return {
     ...config,
     name: displayName,
-    scheme: isKagoyaEnv ? 'recaipt-kagoya' : config.scheme,
+    // Keep the installed KAGOYA development build's scheme so the renamed profile
+    // can replace it without making administrators reinstall the app.
+    scheme: isProductionEnv ? 'recaipt-kagoya' : config.scheme,
     android: {
       ...config.android,
-      // KAGOYA APKとT320 dev APKを同時に端末へ置けるよう、application IDを分離する。
-      package: isKagoyaEnv ? 'jp.yama180sx.recaipt.kagoya' : config.android?.package,
+      // Preserve the existing KAGOYA application ID across the environment rename.
+      package: isProductionEnv ? 'jp.yama180sx.recaipt.kagoya' : config.android?.package,
     },
     web: {
       ...config.web,

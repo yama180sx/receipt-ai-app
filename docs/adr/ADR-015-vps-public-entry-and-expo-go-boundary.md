@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted（Issue #118-2-1で、KAGOYA CLOUD VPS 2GBを家族限定・非公開実機検証候補として採用。Cloud資源の作成、DNS、TLS、本番データ・Secretの移送は未実施）
+Accepted（当初の検証候補採用。環境の本番昇格と命名はADR-022へ移管）
 
 関連: Issue #118-1、Issue #118-2、Issue #121、Issue #130、Issue #134、Issue #94-6
 
@@ -24,7 +24,7 @@ Expo Goは開発serverからJavaScript bundleを取得する。家族4〜5名が
 
 - Expo Go用overlayは公開設定だけを持ち、backend、DB、R2、SMTP、Gemini等のSecret、永続volume、source bind mount、TTYを渡さない。API URLはVPN内部のfrontend Nginx `/api`へ向ける。T320/MacBookへCloud VPSのDB、JWT、TOTP、SMTP、Gemini、R2 credentialを複製しない。
 
-- KAGOYA CLOUD VPS 2GB（2コア、2GiB RAM、200GB NVMe）は、test-only dataによる非公開実機検証と低負荷の家族利用の候補とする。OOM、swap常用、画像処理時の応答悪化、disk逼迫が確認された場合は、本番データを移送せず4GiBへ増強して再検証する。
+- 当初はKAGOYA CLOUD VPSを家族限定・非公開実機検証候補として採用した。その後の本番環境への昇格、既存データの継続利用、環境名は[ADR-022](ADR-022-production-environment-on-kagoya.md)に従う。
 
 - VPSのdiskにはDB/uploadsだけでなくimage layerが蓄積する。稼働image、直前rollback image、永続volume、backupを保護したimage lifecycleとdisk使用率監視をstable移行の前提とする。容量逼迫を理由とする自動pruneは行わない。
 

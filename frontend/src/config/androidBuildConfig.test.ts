@@ -11,10 +11,14 @@ const easConfig = require('../../eas.json') as {
       android: { buildType: string };
     };
     'kagoya-development': {
+      extends: string;
+    };
+    'production-development': {
       developmentClient: boolean;
       distribution: string;
       environment?: string;
       android: { buildType: string };
+      env: { EXPO_PUBLIC_APP_ENV: string };
     };
   };
 };
@@ -46,23 +50,21 @@ describe('Android development build configuration', () => {
     });
   });
 
-  it('keeps the KAGOYA development APK separate from the T320 dev APK', () => {
+  it('keeps the production development APK identity compatible with the installed KAGOYA APK', () => {
     const previous = process.env.EXPO_PUBLIC_APP_ENV;
-    process.env.EXPO_PUBLIC_APP_ENV = 'kagoya';
+    process.env.EXPO_PUBLIC_APP_ENV = 'production';
     const config = appConfig({ config: baseConfig.expo });
     if (previous === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
     else process.env.EXPO_PUBLIC_APP_ENV = previous;
 
     expect(config).toMatchObject({
-      name: 'RecAIpt (KAGOYA)',
+      name: 'RecAIpt (production)',
       scheme: 'recaipt-kagoya',
       android: { package: 'jp.yama180sx.recaipt.kagoya' },
     });
     expect(easConfig.build['kagoya-development']).toMatchObject({
-      developmentClient: true,
-      distribution: 'internal',
-      environment: 'preview',
-      android: { buildType: 'apk' },
+      extends: 'production-development',
     });
+    expect(easConfig.build['production-development'].env.EXPO_PUBLIC_APP_ENV).toBe('production');
   });
 });

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run RecAIpt production backup daily and after boot
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Tokyo
+OnBootSec=2min
+Persistent=true
+Unit=receipt-backup-production.service
+
+[Install]
+WantedBy=timers.target

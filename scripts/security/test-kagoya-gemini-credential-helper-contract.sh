@@ -14,10 +14,12 @@ fail() {
 bash -n "${helper}"
 
 for required in \
-  "readonly COMPOSE_ENV_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env'" \
   "readonly CREDENTIAL_NAME='backend_gemini_api_key'" \
+  "kagoya-validation) readonly COMPOSE_ENV_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env' ;;" \
+  "production) readonly COMPOSE_ENV_FILE='/etc/receipt-ai-app/production/compose.env' ;;" \
   "[ \"\${EUID}\" -eq 0 ]" \
-  "[ \"\$#\" -eq 0 ]" \
+  'environment="${1:-kagoya-validation}"' \
+  '[ "$#" -le 1 ] || die' \
   "read -r -s -p 'New Gemini API key: ' new_value" \
   "read -r -s -p 'Confirm new Gemini API key: ' confirmation_value" \
   'mktemp "${RECAIPT_SECRETS_DIR}/.${CREDENTIAL_NAME}.tmp.XXXXXX"' \

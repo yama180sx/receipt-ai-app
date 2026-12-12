@@ -31,11 +31,17 @@ describe('appEnv', () => {
     expect(getAppDisplayName()).toBe('RecAIpt (dev)');
   });
 
-  it('detects the KAGOYA app env without treating it as T320 dev', () => {
+  it('maps the legacy KAGOYA app env to the production label', () => {
     process.env.EXPO_PUBLIC_APP_ENV = 'kagoya';
-    expect(getAppEnv()).toBe('kagoya');
+    expect(getAppEnv()).toBe('production');
     expect(isDevAppEnv()).toBe(false);
-    expect(getAppDisplayName()).toBe('RecAIpt (KAGOYA)');
+    expect(getAppDisplayName()).toBe('RecAIpt (production)');
+  });
+
+  it('uses the canonical production app env', () => {
+    process.env.EXPO_PUBLIC_APP_ENV = 'production';
+    expect(getAppEnv()).toBe('production');
+    expect(getAppDisplayName()).toBe('RecAIpt (production)');
   });
 
   it('builds member menu title', () => {

@@ -7,7 +7,9 @@ readonly config_file='/etc/receipt-ai-app/kagoya-validation/deploy.env'
 readonly app_directory='/srv/receipt-ai-app/kagoya-validation-node22'
 readonly source_helpers=(
   'ops/systemd/libexec/receipt-deploy-kagoya-validation'
+  'ops/systemd/libexec/receipt-deploy-production'
   'scripts/vps/receipt-emergency-password-reset-kagoya'
+  'scripts/vps/replace-gemini-api-key'
   'ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya'
   'ops/systemd/libexec/receipt-issue-170-cutover-kagoya'
   'ops/systemd/libexec/receipt-rotate-invitation-codes'
@@ -23,6 +25,15 @@ readonly source_units=(
   'ops/systemd/units/receipt-offsite-restore-isolated-kagoya-validation.service'
   'ops/systemd/units/receipt-offsite-backup-kagoya-validation.service'
   'ops/systemd/units/receipt-offsite-backup-failure-kagoya-validation.service'
+  'ops/systemd/units/receipt-deploy-production.service'
+  'ops/systemd/units/receipt-backup-production.service'
+  'ops/systemd/units/receipt-backup-production.timer'
+  'ops/systemd/units/receipt-offsite-backup-production.service'
+  'ops/systemd/units/receipt-offsite-backup-production.timer'
+  'ops/systemd/units/receipt-offsite-backup-failure-production.service'
+  'ops/systemd/units/receipt-offsite-verify-production.service'
+  'ops/systemd/units/receipt-offsite-restore-isolated-production.service'
+  'ops/systemd/units/receipt-rotate-invitation-codes-production.service'
 )
 
 die() { echo "[receipt-deploy-kagoya-validation] $1" >&2; exit 1; }

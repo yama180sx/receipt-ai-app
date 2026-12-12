@@ -5,8 +5,9 @@ helper="$root/ops/systemd/libexec/receipt-offsite-restore-isolated-login-accepta
 runtime="$root/ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime"
 bash -n "$helper" "$runtime"
 need_runtime() { grep -Fq "$1" "$runtime" || { echo "[ERROR] missing runtime contract: $1" >&2; exit 1; }; }
-for text in "APP_ROOT='/srv/receipt-ai-app'" 'ALTER ROLE cntadm PASSWORD' 'src/isolatedRestoreServer.ts' 'requiresTotpVerification' 'verify-totp' 'no host port is published' 'EXPO_PUBLIC_API_URL=/api' 'EXPO_PUBLIC_APP_ENV=kagoya' 'isolated browser UI is ready' 'frontend container internal IP' '--cap-add CHOWN'; do need_runtime "$text"; done
+for text in "APP_ROOT='/srv/receipt-ai-app'" 'ALTER ROLE cntadm PASSWORD' 'src/isolatedRestoreServer.ts' 'requiresTotpVerification' 'verify-totp' 'no host port is published' 'EXPO_PUBLIC_API_URL=/api' 'EXPO_PUBLIC_APP_ENV="$app_public_env"' 'isolated browser UI is ready' 'frontend container internal IP' '--cap-add CHOWN'; do need_runtime "$text"; done
 need_runtime 'kagoya-validation) app="${APP_ROOT}/kagoya-validation-node22" ;;'
+need_runtime 'production) app="${APP_ROOT}/production" ;;'
 for forbidden in backend_gemini_api_key backend_ai_budget_discord_webhook backend_smtp_user backend_smtp_password backend_smtp_from 'docker compose' '/var/lib/receipt-ai-app/${env}' /mnt/raid_1t/backups; do
   if grep -Fq "$forbidden" "$runtime"; then echo "[ERROR] forbidden: $forbidden" >&2; exit 1; fi
 done
