@@ -1,16 +1,16 @@
 # Issue #131-3-2 root管理デプロイ境界
 
-このディレクトリは、T320へ**人間がrootとして**設置する固定ヘルパー、systemd unit、非機密設定、sudoersのテンプレートである。ここに実Secret、実IP、実ポート、暗号化済みcredentialを保存してはならない。
+このディレクトリは、T320とKAGOYAへ**人間がrootとして**設置する固定ヘルパー、systemd unit、非機密設定、sudoersのテンプレートである。ここに実Secret、実IP、実ポート、暗号化済みcredentialを保存してはならない。
 
 ## 目的と境界
 
-- root所有の `/srv/receipt-ai-app/{dev,stable}` だけをruntimeソースとする。
-- root unitは公開リポジトリの固定入力だけを取得する。devは`develop`、stableはroot所有`stable.env`の`STABLE_RELEASE_SHA`で承認した完全長コミットSHAとし、runner入力は受け取らない。
+- T320のroot unitはroot所有の `/srv/receipt-ai-app/{dev,stable}` だけをruntimeソースとする。KAGOYA productionのsource pathは[専用runbook](../../docs/production-environment-migration.md)で扱う。
+- root unitは公開リポジトリの固定入力だけを取得する。T320 devは`develop`、T320 stableはroot所有`stable.env`の`STABLE_RELEASE_SHA`、productionはroot所有`production/deploy.env`の`PRODUCTION_RELEASE_SHA`で承認した完全長コミットSHAとし、runner入力は受け取らない。
 - runner／開発ユーザーの `~/dev`、`~/stable`、Actions workspaceはroot unitの入力にしない。
 - runnerに許可するのは、sudoersで固定したunit開始だけである。Docker socket、任意のsystemctl操作、任意パス・任意refは許可しない。
 - app Secretはsystemd encrypted credentialからruntimeのroot専用世代ディレクトリへコピーする。Git、ワークツリー、`.env`、frontend、runner環境には書かない。デプロイが成功してコンテナを再作成した後にだけ旧世代を削除する。
 
-`docker-compose.runtime.yml` は開発用Composeと併用しない。実行用imageを作り、ユーザー所有ソースのbind mountを、root管理のimageと`/var/lib/receipt-ai-app/{env}`の永続データへ置換する。
+T320の `docker-compose.runtime.yml` は開発用Composeと併用しない。実行用imageを作り、ユーザー所有ソースのbind mountを、root管理のimageと`/var/lib/receipt-ai-app/{dev,stable}`の永続データへ置換する。productionは`docker-compose.production.yml`とVPN overlayを専用runbookに従って使う。
 
 ## root適用前の確認
 
@@ -33,6 +33,9 @@
 | --- | --- | --- |
 | `libexec/receipt-deploy` | `/usr/local/libexec/receipt-deploy` | root:root / 0750 |
 | `libexec/receipt-deploy-kagoya-validation` | `/usr/local/libexec/receipt-deploy-kagoya-validation` | root:root / 0750 |
+| `libexec/receipt-deploy-production` | `/usr/local/libexec/receipt-deploy-production` | root:root / 0750 |
+| `scripts/vps/receipt-emergency-password-reset-production` | `/usr/local/libexec/receipt-emergency-password-reset-production` | root:root / 0750 |
+| `scripts/vps/replace-gemini-api-key` | `/usr/local/libexec/replace-gemini-api-key` | root:root / 0750 |
 | `libexec/receipt-expo-go` | `/usr/local/libexec/receipt-expo-go` | root:root / 0750 |
 | `libexec/receipt-backup` | `/usr/local/libexec/receipt-backup` | root:root / 0750 |
 | `libexec/receipt-offsite-backup` | `/usr/local/libexec/receipt-offsite-backup` | root:root / 0750 |
@@ -44,6 +47,15 @@
 | `libexec/receipt-offsite-restore-isolated-login-acceptance-runtime` | `/usr/local/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime` | root:root / 0750 |
 | `units/receipt-offsite-restore-isolated-kagoya-validation.service` | `/etc/systemd/system/receipt-offsite-restore-isolated-kagoya-validation.service` | root:root / 0644 |
 | `units/receipt-offsite-backup-failure-kagoya-validation.service` | `/etc/systemd/system/receipt-offsite-backup-failure-kagoya-validation.service` | root:root / 0644 |
+| `units/receipt-deploy-production.service` | `/etc/systemd/system/receipt-deploy-production.service` | root:root / 0644 |
+| `units/receipt-backup-production.service` | `/etc/systemd/system/receipt-backup-production.service` | root:root / 0644 |
+| `units/receipt-backup-production.timer` | `/etc/systemd/system/receipt-backup-production.timer` | root:root / 0644 |
+| `units/receipt-offsite-backup-production.service` | `/etc/systemd/system/receipt-offsite-backup-production.service` | root:root / 0644 |
+| `units/receipt-offsite-backup-production.timer` | `/etc/systemd/system/receipt-offsite-backup-production.timer` | root:root / 0644 |
+| `units/receipt-offsite-backup-failure-production.service` | `/etc/systemd/system/receipt-offsite-backup-failure-production.service` | root:root / 0644 |
+| `units/receipt-offsite-verify-production.service` | `/etc/systemd/system/receipt-offsite-verify-production.service` | root:root / 0644 |
+| `units/receipt-offsite-restore-isolated-production.service` | `/etc/systemd/system/receipt-offsite-restore-isolated-production.service` | root:root / 0644 |
+| `units/receipt-rotate-invitation-codes-production.service` | `/etc/systemd/system/receipt-rotate-invitation-codes-production.service` | root:root / 0644 |
 | `libexec/receipt-offsite-restore-isolated-login-acceptance-runtime` | `/usr/local/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime` | root:root / 0750 |
 | `libexec/receipt-register-offsite-credentials` | `/usr/local/libexec/receipt-register-offsite-credentials` | root:root / 0750 |
 | `libexec/receipt-restore` | `/usr/local/libexec/receipt-restore` | root:root / 0750 |
@@ -70,8 +82,14 @@
 | `units/receipt-rotate-invitation-codes-kagoya-validation.service` | `/etc/systemd/system/receipt-rotate-invitation-codes-kagoya-validation.service` | root:root / 0644 |
 | `config/{dev,stable}.env.example` | `/etc/receipt-ai-app/{dev,stable}.env` | root:root / 0600 |
 | `config/kagoya-validation-deploy.env.example` | `/etc/receipt-ai-app/kagoya-validation/deploy.env` | root:root / 0600 |
+| `config/production-deploy.env.example` | `/etc/receipt-ai-app/production/deploy.env` | root:root / 0600 |
+| `config/offsite-production.env.example` | `/etc/receipt-ai-app/offsite-production.env` | root:root / 0600 |
 | `config/offsite-{dev,stable}.env.example` | `/etc/receipt-ai-app/offsite-{dev,stable}.env` | root:root / 0600 |
 | `sudoers.d/receipt-deploy` | `/etc/sudoers.d/receipt-deploy` | root:root / 0440 |
+
+KAGOYA上の環境名移行では、新しい運用名`production`を使う。移行方針は[ADR-022](../../docs/adr/ADR-022-production-environment-on-kagoya.md)、段階手順は[production environment migration runbook](../../docs/production-environment-migration.md)を正とする。既存の`receipt-deploy-kagoya-validation.service`は新production helper/unitを最初に同期するbootstrapとして残す。production helperはmainの完全長SHAだけを受け取り、運用helper/unitを同期する。アプリのbuild/deployもmain releaseの承認手順に従う。移行完了まで`kagoya-validation`設定・credential・保存先を削除しない。
+
+production用backup/R2 timerは旧timerを停止し、production受入が終わるまでenableしない。旧timerとproduction timerを同時に有効にしない。既存KAGOYA R2世代は同じbucketに保持し、production readback/restore helperは旧`kagoya-validation` manifestも履歴として読み戻す。
 
 credentialの論理名は、deployでは`backend_database_url`、`backend_jwt_secret`、`backend_totp_encryption_key`、`backend_gemini_api_key`、`backend_ai_budget_discord_webhook`、`backend_smtp_user`、`backend_smtp_password`、`backend_smtp_from`、`postgres_password`、backupでは`db_password`、`backup_discord_webhook_url`に固定する。devとstableはcredentialを共有しない。TOTPの暗号化・復号は`backend_totp_encryption_key`だけを使用し、JWT鍵をTOTP用途へ渡さない。
 
@@ -83,15 +101,15 @@ Cloudflare R2オフサイトbackupは`r2_access_key_id`、`r2_secret_access_key`
 
 R2のS3互換APIは、新規objectへのupload直後にrcloneの追加`HEAD`へ501を返すことがある。そのためoffsite backup helperは`no_head = true`でpost-upload HEADだけを抑止する。crypt remoteではlocalと共通hashを比較できないため、送信直後は`rclone check --download`でremoteを復号しながらlocal artifactと実データを照合する。これは送信成功だけを復旧可能性と扱うものではない。manifestは最後に送信し、別の`receipt-offsite-verify-{env}.service`が復号後のmanifest SHA-256、gzip、uploads archive構造を検証する。
 
-R2 credentialの初回登録は、root所有で設置した`receipt-register-offsite-credentials {dev|stable|kagoya-validation}`だけを使う。このhelperは4値を非表示入力で受け取り、`rclone obscure -`の標準入力と`systemd-creds encrypt`の標準入力だけを経由してencrypted credentialにする。既存credentialは上書きしない。入力前にcrypt passwordとcrypt saltを異なる値として暗号化された復旧キットへ保管し、値自体を端末表示・Git・Issue・shell履歴へ残さない。KAGOYAのbackup失敗通知先はR2 credentialと分離し、root helper`receipt-register-offsite-backup-webhook kagoya-validation`で個別にencrypted credentialとして登録する。
+R2 credentialの初回登録は、root所有で設置した`receipt-register-offsite-credentials {dev|stable|production|kagoya-validation}`だけを使う。このhelperは4値を非表示入力で受け取り、`rclone obscure -`の標準入力と`systemd-creds encrypt`の標準入力だけを経由してencrypted credentialにする。既存credentialは上書きしない。入力前にcrypt passwordとcrypt saltを異なる値として暗号化された復旧キットへ保管し、値自体を端末表示・Git・Issue・shell履歴へ残さない。productionのbackup失敗通知先はR2 credentialと分離し、root helper`receipt-register-offsite-backup-webhook production`で個別にencrypted credentialとして登録する。旧`kagoya-validation` credential pathは互換期間中だけ利用する。
 
-R2 offsite timerはdev/stableでは起動10分後の1回、KAGOYA validationでは起動10分後および毎日03:20 JSTに実行する。既存の`receipt-backup-{env}.timer`（起動後・毎日）は維持する。offsite helperは送信直前に新しいlocal backupを作るため、host起動後にはlocal backupが追加で1回作成されるが、既存local世代やR2世代を削除しない。dev/stable/KAGOYA validationはoffsite service失敗時に`OnFailure`で環境別Discord通知unitを起動する。通知本文にはendpoint、bucket名、credential、artifact名を含めない。timerはテンプレートを設置しただけでは有効化されず、人間が確認してからenableする。KAGOYAでは専用encrypted webhook credentialを登録した後にだけ通知が成功する。
+R2 offsite timerはdev/stableでは起動10分後の1回、productionでは起動10分後および毎日03:20 JSTに実行する。既存の`receipt-backup-{env}.timer`（起動後・毎日）は維持する。offsite helperは送信直前に新しいlocal backupを作るため、host起動後にはlocal backupが追加で1回作成されるが、既存local世代やR2世代を削除しない。dev/stable/productionはoffsite service失敗時に`OnFailure`で環境別Discord通知unitを起動する。通知本文にはendpoint、bucket名、credential、artifact名を含めない。timerはテンプレートを設置しただけでは有効化されず、人間が確認してからenableする。productionでは専用encrypted webhook credentialを登録した後にだけ通知が成功する。
 
-R2読み戻し検証は`receipt-offsite-verify-{dev,stable,kagoya-validation}.service`を手動起動する。helperはcrypt remote上の最新の**完了世代**（`database.sql.gz`、`uploads.tar.gz`、`manifest.json`が厳密にそろう世代）だけを`/run`配下のroot専用一時領域へ読み戻す。manifestの環境・時刻・サイズ・SHA-256、gzip、uploads archive構造を検査し、終了時に一時ファイルとrclone設定を削除する。DB、uploads、Valkey、コンテナ、R2上のobjectは変更しない。復元操作ではなく、オフサイトバックアップが復号・検証できることを確かめるための手動検査である。
+R2読み戻し検証は`receipt-offsite-verify-{dev,stable,production}.service`を手動起動する。helperはcrypt remote上の最新の**完了世代**（`database.sql.gz`、`uploads.tar.gz`、`manifest.json`が厳密にそろう世代）だけを`/run`配下のroot専用一時領域へ読み戻す。manifestの環境・時刻・サイズ・SHA-256、gzip、uploads archive構造を検査し、終了時に一時ファイルとrclone設定を削除する。DB、uploads、Valkey、コンテナ、R2上のobjectは変更しない。復元操作ではなく、オフサイトバックアップが復号・検証できることを確かめるための手動検査である。productionでは旧`kagoya-validation` manifestも同じR2履歴の一部として読み取る。
 
-隔離復旧演習の第1段階は`receipt-offsite-restore-isolated-{dev,stable,kagoya-validation}.service`である。最新の完了R2世代を検証してから、`/var/lib/receipt-ai-app-isolated-restore/{env}/generation-{timestamp}`配下の新規PostgreSQLとuploadsだけへ復元する。liveの各環境のDB、uploads、Valkey、local backup、R2 objectには書き込まず、専用internal Docker networkを作成し、host portは公開しない。復元したDBにはdump ACLで参照される`receipt_a5m_ro`と`receipt_validation`をNOLOGIN roleとして作り、liveのlogin capabilityやpasswordを複製しない。復元途中で失敗した場合は、その実行で新規作成した隔離DB・network・generationだけを自動削除する。過去のhelperで残った不完全generationは、rootが環境・対象日時・`destroy-incomplete-isolated-r2-restore`確認語を指定する`cleanup-incomplete`操作で個別削除できる。Gemini/SMTP/Discord credentialは読み込まない。成功後の隔離generationは意図的に残るため、削除はrootが環境・対象日時・`destroy-isolated-r2-restore`確認語を指定してhelperを直接実行する。backend起動・TOTPログインを含む受入は、第2段階の明示承認作業として扱う。
+隔離復旧演習の第1段階は`receipt-offsite-restore-isolated-{dev,stable,production}.service`である。最新の完了R2世代を検証してから、`/var/lib/receipt-ai-app-isolated-restore/{env}/generation-{timestamp}`配下の新規PostgreSQLとuploadsだけへ復元する。liveの各環境のDB、uploads、Valkey、local backup、R2 objectには書き込まず、専用internal Docker networkを作成し、host portは公開しない。復元したDBにはdump ACLで参照される`receipt_a5m_ro`と`receipt_validation`をNOLOGIN roleとして作り、liveのlogin capabilityやpasswordを複製しない。復元途中で失敗した場合は、その実行で新規作成した隔離DB・network・generationだけを自動削除する。過去のhelperで残った不完全generationは、rootが環境・対象日時・`destroy-incomplete-isolated-r2-restore`確認語を指定する`cleanup-incomplete`操作で個別削除できる。Gemini/SMTP/Discord credentialは読み込まない。成功後の隔離generationは意図的に残るため、削除はrootが環境・対象日時・`destroy-isolated-r2-restore`確認語を指定してhelperを直接実行する。backend起動・TOTPログインを含む受入は、第2段階の明示承認作業として扱う。旧`kagoya-validation`から作成したgenerationは旧環境名でcleanupする。
 
-第2段階はroot helper `receipt-offsite-restore-isolated-login-acceptance`をTTYから直接起動する。helperは`systemd-run --pty --wait`で一時serviceを作り、JWT/TOTP鍵だけをroot専用`/run`へ短時間配置するため、パスワードとTOTPコードは呼出元端末だけで対話入力され、`systemctl start`やargv・shell history・journalへ渡らない。KAGOYAでは`/srv/receipt-ai-app/kagoya-validation-node22`のroot管理ソースを使用し、dev/stableとは独立したKAGOYA環境のJWT/TOTP encrypted credentialだけを読む。復元済み世代だけに空のValkey、workerなしbackend、静的Web UIをinternal network内で起動する。host portは公開せず、ブラウザー確認時はfrontend containerのinternal IPへSSH local port forwardを張る。Gemini、SMTP、Discord、AI Budget credentialは配備しない。パスワードとTOTPコードは対話入力で、argv・shell history・journalへ出力しない。削除は既存の明示cleanupを使い、frontend/backend/Valkey/DB、network、uploads、一時secretとbuild imageを回収する。
+第2段階はroot helper `receipt-offsite-restore-isolated-login-acceptance`をTTYから直接起動する。helperは`systemd-run --pty --wait`で一時serviceを作り、JWT/TOTP鍵だけをroot専用`/run`へ短時間配置するため、パスワードとTOTPコードは呼出元端末だけで対話入力され、`systemctl start`やargv・shell history・journalへ渡らない。productionでは`/srv/receipt-ai-app/production`のroot管理ソースとproduction専用のJWT/TOTP encrypted credentialを使用する。復元済み世代だけに空のValkey、workerなしbackend、静的Web UIをinternal network内で起動する。host portは公開せず、ブラウザー確認時はfrontend containerのinternal IPへSSH local port forwardを張る。Gemini、SMTP、Discord、AI Budget credentialは配備しない。パスワードとTOTPコードは対話入力で、argv・shell history・journalへ出力しない。削除は明示cleanupを使い、frontend/backend/Valkey/DB、network、uploads、一時secretとbuild imageを回収する。旧環境名のgenerationは`kagoya-validation`でcleanupする。
 
 Issue #170の初期データ候補を確認する時は、root helper `receipt-issue-170-baseline-plan dev YYYYMMDD_HHMMSS --dry-run`を使う。指定した隔離復元generationのPostgreSQLとuploadsだけを読み取り、FamilyGroup 1の保持候補、他世帯の除外候補、レシート関連件数、共通マスター・運用データ件数、uploadsファイル数を値なしJSONで出力する。世帯名、利用者名、プロンプト本文、メールアドレス、画像パス、レコード値は出力しない。このhelperは計画確認専用で、データの変更・書き出し・他generationや稼働環境への接続は行わない。対象generationはrestore-record、root所有、internal network、host port未公開を確認してから照会する。
 

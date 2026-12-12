@@ -19,8 +19,10 @@ for file in \
 done
 
 for expected in \
-  "readonly compose_env='/etc/receipt-ai-app/kagoya-validation/compose.env'" \
-  "readonly backup_directory='/var/backups/receipt-ai-app/kagoya-validation'" \
+  "compose_env='/etc/receipt-ai-app/kagoya-validation/compose.env'" \
+  "backup_directory='/var/backups/receipt-ai-app/kagoya-validation'" \
+  "compose_env='/etc/receipt-ai-app/production/compose.env'" \
+  "backup_directory='/var/backups/receipt-ai-app/production'" \
   'postgres_password' \
   'docker exec -i "${database_container}" sh -c' \
   'find "${backup_directory}/db"' \

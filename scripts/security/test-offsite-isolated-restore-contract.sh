@@ -47,7 +47,7 @@ for forbidden in \
     exit 1
   fi
 done
-for environment in dev stable kagoya-validation; do
+for environment in dev stable production kagoya-validation; do
   unit="${project_root}/ops/systemd/units/receipt-offsite-restore-isolated-${environment}.service"
   test -f "${unit}"
   for expected in \

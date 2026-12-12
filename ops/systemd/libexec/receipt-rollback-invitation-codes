@@ -10,17 +10,23 @@ die() {
 }
 
 [ "$(id -u)" -eq 0 ] || die "must run as root"
-[ "$#" -eq 2 ] || die "usage: receipt-rollback-invitation-codes {dev|stable|mb-stable|kagoya-validation} ROTATION_ID"
+[ "$#" -eq 2 ] || die "usage: receipt-rollback-invitation-codes {dev|stable|mb-stable|production|kagoya-validation} ROTATION_ID"
 
 case "$1" in
-  dev|stable|mb-stable|kagoya-validation) readonly ENVIRONMENT="$1" ;;
+  dev|stable|mb-stable|production|kagoya-validation) readonly ENVIRONMENT="$1" ;;
   *) die "unknown fixed environment" ;;
 esac
 readonly ROTATION_ID="$2"
 [[ "${ROTATION_ID}" =~ ^rotation-[0-9]{14}-[0-9a-f]{8}$ ]] || die "rotation ID is invalid"
 
-if [ "${ENVIRONMENT}" = kagoya-validation ]; then
-  readonly CONFIG_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env'
+if [ "${ENVIRONMENT}" = kagoya-validation ] || [ "${ENVIRONMENT}" = production ]; then
+  if [ "${ENVIRONMENT}" = production ]; then
+    readonly CONFIG_FILE='/etc/receipt-ai-app/production/compose.env'
+    readonly BACKUP_UNIT='receipt-backup-production.service'
+  else
+    readonly CONFIG_FILE='/etc/receipt-ai-app/kagoya-validation/compose.env'
+    readonly BACKUP_UNIT='receipt-backup-kagoya-validation.service'
+  fi
   [ -r "${CONFIG_FILE}" ] || die 'KAGOYA compose configuration is unavailable'
   [ "$(stat -c '%u:%g' "${CONFIG_FILE}")" = '0:0' ] || die 'KAGOYA compose configuration ownership is invalid'
   [ $((8#$(stat -c '%a' "${CONFIG_FILE}") & 8#022)) -eq 0 ] || die 'KAGOYA compose configuration permissions are invalid'
@@ -31,7 +37,6 @@ if [ "${ENVIRONMENT}" = kagoya-validation ]; then
   : "${COMPOSE_PROJECT_NAME:?}"
   [[ "${COMPOSE_PROJECT_NAME}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die 'KAGOYA compose project is invalid'
   readonly CONTAINER_NAME="${COMPOSE_PROJECT_NAME}-backend-1"
-  readonly BACKUP_UNIT='receipt-backup-kagoya-validation.service'
 else
   readonly CONTAINER_NAME="receipt-${ENVIRONMENT}-backend"
   readonly BACKUP_UNIT="receipt-backup-${ENVIRONMENT}.service"

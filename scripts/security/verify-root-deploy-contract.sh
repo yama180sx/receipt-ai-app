@@ -25,6 +25,7 @@ fi
 
 for file in \
   ops/systemd/libexec/receipt-deploy \
+  ops/systemd/libexec/receipt-deploy-production \
   ops/systemd/libexec/receipt-expo-go \
   ops/systemd/libexec/receipt-backup \
   ops/systemd/libexec/receipt-offsite-backup \
@@ -33,12 +34,13 @@ for file in \
   ops/systemd/libexec/receipt-offsite-restore-isolated \
   ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance \
   ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime \
-  ops/systemd/libexec/receipt-offsite-restore-isolated-login-acceptance-runtime \
   ops/systemd/libexec/receipt-register-offsite-credentials \
   ops/systemd/libexec/receipt-restore \
   ops/systemd/libexec/receipt-rotate-invitation-codes \
   ops/systemd/libexec/receipt-rollback-invitation-codes \
   ops/systemd/libexec/receipt-emergency-password-reset \
+  scripts/vps/receipt-emergency-password-reset-production \
+  scripts/vps/replace-gemini-api-key \
   ops/systemd/libexec/receipt-provision-dev-verification-user \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-stable \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya \
@@ -49,23 +51,32 @@ for file in \
   ops/systemd/libexec/receipt-provision-a5m-readonly \
   ops/systemd/units/receipt-deploy-dev.service \
   ops/systemd/units/receipt-deploy-stable.service \
+  ops/systemd/units/receipt-deploy-production.service \
   ops/systemd/units/receipt-expo-go-dev.service \
   ops/systemd/units/receipt-expo-go-stable.service \
   ops/systemd/units/receipt-backup-dev.service \
   ops/systemd/units/receipt-backup-stable.service \
+  ops/systemd/units/receipt-backup-production.service \
+  ops/systemd/units/receipt-backup-production.timer \
   ops/systemd/units/receipt-offsite-backup-dev.service \
   ops/systemd/units/receipt-offsite-backup-stable.service \
+  ops/systemd/units/receipt-offsite-backup-production.service \
+  ops/systemd/units/receipt-offsite-backup-production.timer \
   ops/systemd/units/receipt-offsite-backup-dev.timer \
   ops/systemd/units/receipt-offsite-backup-stable.timer \
   ops/systemd/units/receipt-offsite-backup-failure-dev.service \
   ops/systemd/units/receipt-offsite-backup-failure-stable.service \
+  ops/systemd/units/receipt-offsite-backup-failure-production.service \
   ops/systemd/units/receipt-offsite-verify-dev.service \
   ops/systemd/units/receipt-offsite-verify-stable.service \
+  ops/systemd/units/receipt-offsite-verify-production.service \
   ops/systemd/units/receipt-offsite-restore-isolated-dev.service \
   ops/systemd/units/receipt-offsite-restore-isolated-stable.service \
+  ops/systemd/units/receipt-offsite-restore-isolated-production.service \
   ops/systemd/units/receipt-offsite-restore-isolated-kagoya-validation.service \
   ops/systemd/units/receipt-rotate-invitation-codes-dev.service \
   ops/systemd/units/receipt-rotate-invitation-codes-stable.service \
+  ops/systemd/units/receipt-rotate-invitation-codes-production.service \
   ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service \
   ops/systemd/units/receipt-rotate-db-credentials-dev.service \
   ops/systemd/units/receipt-rotate-db-credentials-stable.service \
@@ -79,6 +90,7 @@ done
 
 for helper in \
   ops/systemd/libexec/receipt-deploy \
+  ops/systemd/libexec/receipt-deploy-production \
   ops/systemd/libexec/receipt-expo-go \
   ops/systemd/libexec/receipt-backup \
   ops/systemd/libexec/receipt-offsite-backup \
@@ -92,6 +104,8 @@ for helper in \
   ops/systemd/libexec/receipt-rotate-invitation-codes \
   ops/systemd/libexec/receipt-rollback-invitation-codes \
   ops/systemd/libexec/receipt-emergency-password-reset \
+  scripts/vps/receipt-emergency-password-reset-production \
+  scripts/vps/replace-gemini-api-key \
   ops/systemd/libexec/receipt-provision-dev-verification-user \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-stable \
   ops/systemd/libexec/receipt-issue-170-baseline-stage-kagoya \
@@ -115,6 +129,7 @@ done
 "${project_root}/scripts/security/test-kagoya-backup-contract.sh"
 "${project_root}/scripts/security/test-kagoya-selective-migration-contract.sh"
 "${project_root}/scripts/security/test-kagoya-emergency-password-reset-contract.sh"
+"${project_root}/scripts/security/test-kagoya-gemini-credential-helper-contract.sh"
 "${project_root}/scripts/security/test-dev-verification-user-provision-contract.sh"
 "${project_root}/scripts/security/test-issue-170-stable-baseline-stage-contract.sh"
 "${project_root}/scripts/security/test-expo-go-runtime-contract.sh"
@@ -136,12 +151,16 @@ require_exact_line 'RuntimeDirectory=receipt-ai-app-backup-dev' \
   ops/systemd/units/receipt-backup-dev.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-backup-stable' \
   ops/systemd/units/receipt-backup-stable.service
+require_exact_line 'RuntimeDirectory=receipt-ai-app-backup-production' \
+  ops/systemd/units/receipt-backup-production.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-invitation-code-rotation-dev' \
   ops/systemd/units/receipt-rotate-invitation-codes-dev.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-invitation-code-rotation-stable' \
   ops/systemd/units/receipt-rotate-invitation-codes-stable.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-invitation-code-rotation-kagoya-validation' \
   ops/systemd/units/receipt-rotate-invitation-codes-kagoya-validation.service
+require_exact_line 'RuntimeDirectory=receipt-ai-app-invitation-code-rotation-production' \
+  ops/systemd/units/receipt-rotate-invitation-codes-production.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-db-credential-rotation-dev' \
   ops/systemd/units/receipt-rotate-db-credentials-dev.service
 require_exact_line 'RuntimeDirectory=receipt-ai-app-db-credential-rotation-stable' \

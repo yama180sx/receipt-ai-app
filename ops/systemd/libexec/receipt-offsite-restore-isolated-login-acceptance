@@ -6,9 +6,9 @@ readonly RUNTIME_HELPER='/usr/local/libexec/receipt-offsite-restore-isolated-log
 die() { echo "[receipt-offsite-restore-isolated-login-acceptance] $1" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die 'must run as root'
-[ "$#" -eq 5 ] && [ "$2" = accept ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = --confirm ] && [ "$5" = isolated-login-acceptance ] || die 'usage: receipt-offsite-restore-isolated-login-acceptance {dev|stable|kagoya-validation} accept YYYYMMDD_HHMMSS --confirm isolated-login-acceptance'
+[ "$#" -eq 5 ] && [ "$2" = accept ] && [[ "$3" =~ ^[0-9]{8}_[0-9]{6}$ ]] && [ "$4" = --confirm ] && [ "$5" = isolated-login-acceptance ] || die 'usage: receipt-offsite-restore-isolated-login-acceptance {dev|stable|production|kagoya-validation} accept YYYYMMDD_HHMMSS --confirm isolated-login-acceptance'
 environment="$1"; timestamp="$3"
-case "$environment" in dev|stable|kagoya-validation) ;; *) die 'unknown fixed environment' ;; esac
+case "$environment" in dev|stable|production|kagoya-validation) ;; *) die 'unknown fixed environment' ;; esac
 [ -t 0 ] && [ -t 1 ] || die 'must run from an interactive terminal'
 [ -x "$RUNTIME_HELPER" ] || die 'runtime helper is unavailable'
 
