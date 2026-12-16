@@ -1,9 +1,10 @@
+import { useMemo } from 'react';
+import { useThemeColors } from '../hooks/useThemeColors';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton, AppModal, AppSelect } from './ui';
 import type { ProductTypeSummary, ReceiptItemDetail } from '../api/generated';
 import type { ProductClassificationCorrectionScope } from '../api/receiptApi';
-import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
 type Props = {
@@ -26,7 +27,10 @@ const scopeOptions: Array<{ value: ProductClassificationCorrectionScope; label: 
 export const ProductClassificationCorrectionModal: React.FC<Props> = ({
   item, productTypes, selectedProductTypeId, scope, loading, onClose,
   onProductTypeChange, onScopeChange, onSave,
-}) => (
+}) => {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  return (
   <AppModal
     visible={Boolean(item)} onRequestClose={onClose} title="商品種別を修正"
     description={item ? `対象明細: ${item.name}` : undefined}
@@ -50,12 +54,13 @@ export const ProductClassificationCorrectionModal: React.FC<Props> = ({
       </TouchableOpacity>;
     })}
   </AppModal>
-);
+  );
+};
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   label: { color: colors.text.main, fontSize: 14, fontWeight: '600', marginBottom: spacing.xs, marginTop: spacing.sm },
   scopeOption: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.sm, marginTop: spacing.xs },
   scopeOptionSelected: { borderColor: colors.primary, backgroundColor: colors.semantic.active.bg },
   scopeLabel: { color: colors.text.main, fontSize: 14, fontWeight: '600' },
-  scopeLabelSelected: { color: colors.primary }, scopeDetail: { color: colors.text.muted, fontSize: 12, marginTop: 2 },
+  scopeLabelSelected: { color: colors.link }, scopeDetail: { color: colors.text.muted, fontSize: 12, marginTop: 2 },
 });

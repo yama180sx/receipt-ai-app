@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, Text, TextInput } from 'react-native';
 import { webTextInputOutlineNone } from '../../../utils/webPlatformStyles';
-import { splitEditorItemTableStyles as styles } from '../styles/splitEditorItemTableStyles';
+import { useSplitEditorItemTableStyles } from '../styles/splitEditorItemTableStyles';
 
 type Props = {
   percentValue: number;
   amountValue: number;
   isFirst: boolean;
+  disabled?: boolean;
   variant?: 'default' | 'total';
   onPercentChange: (value: string) => void;
   onAmountChange: (value: string) => void;
@@ -16,17 +17,19 @@ export const SplitEditorMemberSplitInputs: React.FC<Props> = ({
   percentValue,
   amountValue,
   isFirst,
+  disabled = false,
   variant = 'default',
   onPercentChange,
   onAmountChange,
 }) => {
+  const styles = useSplitEditorItemTableStyles();
   const isTotal = variant === 'total';
   const inputGroupStyle = isTotal
     ? [styles.inputGroup, styles.totalInputGroup]
     : styles.inputGroup;
   const inputBoxBase = [
     styles.inputBox,
-    isFirst && styles.disabledInputBox,
+    (isFirst || disabled) && styles.disabledInputBox,
     isTotal && styles.totalInputBox,
     webTextInputOutlineNone,
   ];
@@ -40,7 +43,7 @@ export const SplitEditorMemberSplitInputs: React.FC<Props> = ({
           value={String(percentValue)}
           onChangeText={onPercentChange}
           keyboardType="number-pad"
-          editable={!isFirst}
+          editable={!isFirst && !disabled}
           selectTextOnFocus
         />
         <Text style={unitStyle}>%</Text>
@@ -52,7 +55,7 @@ export const SplitEditorMemberSplitInputs: React.FC<Props> = ({
           value={String(amountValue)}
           onChangeText={onAmountChange}
           keyboardType="number-pad"
-          editable={!isFirst}
+          editable={!isFirst && !disabled}
           selectTextOnFocus
         />
         <Text style={unitStyle}>円</Text>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -9,9 +9,11 @@ import {
   useReceiptScan,
 } from '../features/receipt';
 import { colors } from '../theme/colors';
-import { screenLayout } from '../theme/screenLayout';
 import type { ReceiptScanInitialData } from '../types/receiptScan';
 import { DuplicateReceiptReview } from '../features/receipt/components/DuplicateReceiptReview';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 const s = colors.semantic.scan;
 
@@ -32,14 +34,18 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
   onCancel,
 }) => {
   const scan = useReceiptScan({ initialData, categories, onSuccess, onCancel });
+  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { screen } = useThemedLayout();
+  const c = useThemeColors();
+  useEffect(() => onEditStateChange(scan.isDirty, scan.loading), [onEditStateChange, scan.isDirty, scan.loading]);
 
   return (
-    <SafeAreaView style={[screenLayout.container, styles.containerScan]}>
+    <SafeAreaView style={[screen.container, styles.containerScan, { backgroundColor: c.semantic.scan.background }]}>
       {scan.candidates && <DuplicateReceiptReview candidates={scan.candidates} currentImage={scan.imageSource} currentStore={scan.receiptData.storeName} currentPhone={scan.receiptData.storePhoneNumber ?? null} currentDate={scan.receiptData.purchaseDate} currentTotal={scan.totalOverride.trim() === '' ? scan.calculatedTotal : Number(scan.totalOverride)} onClose={scan.closeCandidates} onConfirm={scan.confirmCandidates} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ReceiptScanHeader onCancel={onCancel} scan={scan} />
+        <ReceiptScanHeader onCancel={() => guard(onCancel)} scan={scan} />
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-          <ReceiptScanPreview showDuplicate={scan.showDuplicate} imageSource={scan.imageSource} />
+          <ReceiptScanPreview showDuplicate={scan.showDuplicate} imageSource={scan.imageSource} imageLoading={scan.imageLoading} imageAvailable={scan.imageAvailable} onRetryImage={scan.retryImage} />
           <ReceiptScanForm scan={scan} />
           <ReceiptScanItemList scan={scan} />
         </ScrollView>

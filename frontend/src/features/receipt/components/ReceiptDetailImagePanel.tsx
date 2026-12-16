@@ -1,26 +1,38 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { AppButton } from '../../../components/ui';
 import { ReceiptImageViewer } from './ReceiptImageViewer';
 import type { ReceiptImageSource } from '../../../utils/receiptImageSource';
 import type { ReceiptDetail } from '../../../types/receipt';
-import { receiptDetailStyles as styles } from '../styles/receiptDetailStyles';
+import { useReceiptDetailStyles } from '../styles/receiptDetailStyles';
 
 type Props = {
   receipt: ReceiptDetail;
   imageSource: ReceiptImageSource | null;
   isWide: boolean;
+  loading: boolean;
+  onRetry: () => void;
 };
 
-export const ReceiptDetailImagePanel: React.FC<Props> = ({ receipt, imageSource, isWide }) => (
+export const ReceiptDetailImagePanel: React.FC<Props> = ({ receipt, imageSource, isWide, loading, onRetry }) => {
+  const styles = useReceiptDetailStyles();
+  const [showImage, setShowImage] = useState(false);
+  useEffect(() => { setShowImage(false); }, [receipt.id]);
+  return (
   <View style={isWide ? styles.wideImageColumn : styles.mobileImageArea}>
+    {!isWide && receipt.imagePath ? <AppButton title={showImage ? '画像を閉じる' : '画像を見る'} variant="secondary" onPress={() => setShowImage((current) => !current)} /> : null}
+    {(isWide || showImage || !receipt.imagePath) ? (
     <View style={[styles.imageWrapper, !isWide && styles.mobileImageWrapper]}>
       {receipt.imagePath && imageSource ? (
         <ReceiptImageViewer source={imageSource} style={styles.receiptImage} />
       ) : (
         <View style={styles.noImagePlaceholder}>
-          <Text style={styles.emptyText}>画像なし</Text>
+          <Text style={styles.emptyText}>{loading ? '画像を読み込み中…' : receipt.imagePath ? '画像を取得できませんでした' : '画像なし'}</Text>
+          {receipt.imagePath && !loading ? <AppButton title="再読み込み" variant="outline" onPress={onRetry} /> : null}
         </View>
       )}
     </View>
+    ) : null}
   </View>
-);
+  );
+};

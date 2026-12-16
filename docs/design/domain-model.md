@@ -242,6 +242,10 @@ if (item.splits.length > 0) {
 実装: `backend/src/services/settlement/itemSplitAllocation.ts` — `allocateItemSplits()`  
 保存: `backend/src/services/settlement/itemSplitService.ts` — `updateItemSplitsById()`
 
+按分画面からの保存は `PUT /api/receipts/:id/splits` で明細をまとめて送信し、同一世帯・同一レシートの明細であることを検証して一つのトランザクションで更新する。途中で一件でも失敗した場合は全件を取り消す。従来の明細単位APIも引き続き利用できる。
+
+負額の値引き等は按分画面から更新せず、保存済みの負担を維持する。按分が未設定なら §4.2 のとおり支払者の負担となる。全品の均等割りは負額行を除外し、負額行がある場合は合計行からの一括入力を無効にする。合計表示には値引きを含める。
+
 #### 端数ルール（最後のメンバーに残額）
 
 端数（1 円単位の差）は **配列の最後のメンバー** に寄せる。

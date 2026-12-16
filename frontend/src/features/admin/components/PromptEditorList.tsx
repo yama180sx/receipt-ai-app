@@ -4,7 +4,7 @@ import type { PromptTemplate } from '../../../api';
 import { AppButton } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
 import { cardStyles } from '../../../theme/cardStyles';
-import { promptEditorStyles as styles } from '../styles/promptEditorStyles';
+import { usePromptEditorStyles } from '../styles/promptEditorStyles';
 
 type Props = {
   templates: PromptTemplate[];
@@ -20,7 +20,9 @@ export const PromptEditorList: React.FC<Props> = ({
   onEdit,
   onActivate,
   onDelete,
-}) => (
+}) => {
+  const styles = usePromptEditorStyles();
+  return (
   <View>
     <AppButton
       title={`＋ ${BUTTON_LABELS.create}`}
@@ -75,4 +77,5 @@ export const PromptEditorList: React.FC<Props> = ({
       </View>
     ))}
   </View>
-);
+  );
+};

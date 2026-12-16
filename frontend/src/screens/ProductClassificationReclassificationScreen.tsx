@@ -1,12 +1,15 @@
-import React from 'react';
+import { useMemo as useStyleMemo } from 'react';
+import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import React, { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppBackButton, AppButton, AppFormField, AppTextInput } from '../components/ui';
 import { useProductClassificationReclassification } from '../features/admin';
 import { showConfirmDialog } from '../utils/confirmDialog';
-import { colors } from '../theme/colors';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
 import { spacing } from '../theme/spacing';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 
 type Props = { onBack: () => void };
 
@@ -16,7 +19,12 @@ const statusLabels = {
 } as const;
 
 export function ProductClassificationReclassificationScreen({ onBack }: Props) {
+  const colors = useThemeColors();
+  const styles = useStyleMemo(() => createStyles(colors), [colors]);
+  const { screen } = useThemedLayout();
   const reclassification = useProductClassificationReclassification();
+  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  useEffect(() => onEditStateChange(reclassification.isDirty, reclassification.running), [onEditStateChange, reclassification.isDirty, reclassification.running]);
 
   const confirmRun = () => {
     showConfirmDialog(
@@ -30,10 +38,10 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
   };
 
   return (
-    <View style={[screenLayout.container, styles.container]}>
-      <View style={[screenLayout.header, styles.header]}>
-        <AppBackButton onPress={onBack} />
-        <Text style={screenLayout.headerTitle}>既存明細の再分類</Text>
+    <View style={[screen.container, styles.container]}>
+      <View style={[screen.header, styles.header]}>
+        <AppBackButton onPress={() => guard(onBack)} />
+        <Text style={screen.headerTitle}>既存明細の再分類</Text>
         <View style={styles.headerSpacer} />
       </View>
       <ScrollView contentContainerStyle={[screenLayout.scrollContent, styles.content]}>
@@ -74,6 +82,8 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
 }
 
 function ResultView({ result }: { result: ReturnType<typeof useProductClassificationReclassification>['result'] }) {
+  const colors = useThemeColors();
+  const styles = useStyleMemo(() => createStyles(colors), [colors]);
   if (!result) return null;
   return (
     <View style={cardStyles.section}>
@@ -100,7 +110,9 @@ function ResultView({ result }: { result: ReturnType<typeof useProductClassifica
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const adm = colors.semantic.admin;
+  return StyleSheet.create({
   container: { backgroundColor: colors.semantic.admin.background },
   header: { backgroundColor: colors.semantic.admin.surface, borderBottomColor: colors.semantic.admin.border },
   headerSpacer: { width: 40 },
@@ -120,3 +132,4 @@ const styles = StyleSheet.create({
   auditRow: { color: colors.text.muted },
   emptyAudit: { color: colors.text.muted, marginTop: spacing.md },
 });
+};

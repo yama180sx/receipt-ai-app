@@ -5,6 +5,7 @@ import { showApiErrorAlert } from '../../../utils/apiError';
 
 export function useProductClassificationLearningData() {
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [records, setRecords] = useState<ProductClassificationLearningData[]>([]);
   const [type, setType] = useState<ProductClassificationLearningDataType | 'all'>('all');
   const [deactivatingId, setDeactivatingId] = useState<number | null>(null);
@@ -16,7 +17,9 @@ export function useProductClassificationLearningData() {
     try {
       const response = await receiptApi.listProductClassificationLearningData();
       if (response.success) setRecords(response.data);
+      setLoadError(false);
     } catch (error: unknown) {
+      setLoadError(true);
       showApiErrorAlert('エラー', error, '分類学習データの取得に失敗しました。');
     } finally {
       setLoading(false);
@@ -55,5 +58,5 @@ export function useProductClassificationLearningData() {
     }
   }, [fetchRecords, pendingRecord, reason]);
 
-  return { loading, records: visibleRecords, type, setType, deactivatingId, deactivate, fetchRecords, pendingRecord, reason, setReason, closeDeactivateModal, confirmDeactivate };
+  return { loading, loadError, records: visibleRecords, type, setType, deactivatingId, deactivate, fetchRecords, pendingRecord, reason, setReason, isDirty: Boolean(pendingRecord && reason.trim()), isSaving: deactivatingId !== null, closeDeactivateModal, confirmDeactivate };
 }

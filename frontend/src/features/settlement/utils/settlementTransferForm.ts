@@ -26,11 +26,11 @@ export function validateSettlementTransferForm(
   }
   if (!transferTo) {
     errors.to = '送金先を選択してください';
+  } else if (transferFrom && transferFrom === transferTo) {
+    errors.to = '送金先は送金元と異なるメンバーを選んでください';
   }
   if (!transferAmount.trim()) {
     errors.amount = '金額を入力してください';
-  } else if (transferFrom && transferTo && transferFrom === transferTo) {
-    errors.to = '送金先は送金元と異なるメンバーを選んでください';
   } else if (hasNegativeAmountSign(transferAmount)) {
     errors.amount = '金額は0より大きい値を入力してください';
   } else if (parsePositiveYenAmount(transferAmount) === null) {

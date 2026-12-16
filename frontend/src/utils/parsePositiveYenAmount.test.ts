@@ -27,5 +27,9 @@ describe('parsePositiveYenAmount', () => {
 
   it('rejects non-numeric input', () => {
     expect(parsePositiveYenAmount('abc')).toBeNull();
+    expect(parsePositiveYenAmount('1.5')).toBeNull();
+    expect(parsePositiveYenAmount('1a5')).toBeNull();
+    expect(parsePositiveYenAmount('1,23')).toBeNull();
+    expect(parsePositiveYenAmount('9007199254740992')).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { useThemeColors } from '../hooks/useThemeColors';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppButton } from './ui';
@@ -37,6 +38,8 @@ export function ReceiptTrayPanel({
   canRetryItem,
   retryingJobId,
 }: Props) {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const sections = useMemo(() => groupReceiptTrayItems(items), [items]);
   const totalCount = items.length;
 
@@ -73,7 +76,7 @@ export function ReceiptTrayPanel({
           {showSectionHeaders ? (
             <Text style={styles.sectionTitle}>
               {section.title}
-              <Text style={styles.sectionCount}> ({section.items.length})</Text>
+              <Text style={styles.sectionCount}> ({sections.find((entry) => entry.kind === section.kind)?.items.length ?? section.items.length})</Text>
             </Text>
           ) : null}
           <View style={styles.sectionItems}>
@@ -85,6 +88,7 @@ export function ReceiptTrayPanel({
                 canDiscard={canDiscardItem?.(item) ?? false}
                 canRetry={canRetryItem?.(item) ?? false}
                 retrying={retryingJobId === item.id}
+                retryDisabled={retryingJobId != null && retryingJobId !== item.id}
                 onPress={onItemPress ? () => onItemPress(item) : undefined}
                 onDiscard={onItemDiscard ? () => onItemDiscard(item) : undefined}
                 onRetry={onItemRetry ? () => onItemRetry(item) : undefined}
@@ -107,12 +111,13 @@ export function ReceiptTrayPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  return StyleSheet.create({
   container: { gap: theme.spacing.md },
   section: { gap: theme.spacing.sm },
   sectionTitle: {
     ...theme.typography.caption,
-    color: theme.colors.text.muted,
+    color: colors.text.muted,
     fontWeight: '700',
     letterSpacing: 0.3,
     textTransform: 'uppercase',
@@ -125,21 +130,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.borderRadius.lg,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: colors.border,
     borderStyle: 'dashed',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: colors.surface,
   },
   emptyEmoji: { fontSize: 32, marginBottom: theme.spacing.sm },
   emptyTitle: {
     ...theme.typography.h2,
-    color: theme.colors.text.main,
+    color: colors.text.main,
     textAlign: 'center',
   },
   emptyDescription: {
     ...theme.typography.caption,
-    color: theme.colors.text.muted,
+    color: colors.text.muted,
     textAlign: 'center',
     marginTop: theme.spacing.xs,
   },
   openFullButton: { alignSelf: 'stretch' },
 });
+};

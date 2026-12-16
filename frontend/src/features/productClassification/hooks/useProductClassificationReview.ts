@@ -21,6 +21,8 @@ const statusOptions: Array<{ label: string; value: ProductTypeStatus }> = [
 export function useProductClassificationReview() {
   const isWide = useIsWideLayout();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [categoryError, setCategoryError] = useState(false);
   const [items, setItems] = useState<ProductClassificationReviewItem[]>([]);
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [statuses, setStatuses] = useState<ProductTypeStatus[]>(statusOptions.map((option) => option.value));
@@ -31,6 +33,9 @@ export function useProductClassificationReview() {
   const [correctionProductTypeId, setCorrectionProductTypeId] = useState<number | null>(null);
   const [correctionScope, setCorrectionScope] = useState<ProductClassificationCorrectionScope>('item_only');
   const [correctionLoading, setCorrectionLoading] = useState(false);
+  const isCorrectionDirty = Boolean(correctionItem && (
+    correctionProductTypeId !== correctionItem.productTypeId || correctionScope !== 'item_only'
+  ));
 
   const monthOptions = useMonthSelectOptions(useMemo(() => getRecentYearMonths(6), []), isWide);
   const categoryOptions = useMemo(
@@ -47,7 +52,9 @@ export function useProductClassificationReview() {
         ...(month ? { month } : {}),
       });
       if (res.success) setItems(res.data);
+      setLoadError(false);
     } catch (error: unknown) {
+      setLoadError(true);
       showApiErrorAlert('エラー', error, '分類確認一覧の取得に失敗しました。');
     } finally {
       setLoading(false);
@@ -58,17 +65,19 @@ export function useProductClassificationReview() {
     void fetchItems();
   }, [fetchItems]);
 
-  useEffect(() => {
-    const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
       try {
         const res = await categoryApi.listCategories();
         if (res.success) setCategories(res.data);
+        setCategoryError(false);
       } catch (error: unknown) {
+        setCategoryError(true);
         showApiErrorAlert('エラー', error, 'カテゴリーの取得に失敗しました。');
       }
-    };
-    void fetchCategories();
   }, []);
+  useEffect(() => {
+    void fetchCategories();
+  }, [fetchCategories]);
 
   const toggleStatus = useCallback((status: ProductTypeStatus) => {
     setStatuses((current) => {
@@ -113,9 +122,9 @@ export function useProductClassificationReview() {
   }, [correctionItem, correctionProductTypeId, correctionScope, fetchItems]);
 
   return {
-    loading, items, statuses, categoryId, month, statusOptions, categoryOptions, monthOptions,
+    loading, loadError, categoryError, fetchCategories, items, statuses, categoryId, month, statusOptions, categoryOptions, monthOptions,
     setCategoryId, setMonth, toggleStatus, fetchItems,
-    productTypes, correctionItem, correctionProductTypeId, correctionScope, correctionLoading,
+    productTypes, correctionItem, correctionProductTypeId, correctionScope, correctionLoading, isCorrectionDirty,
     setCorrectionProductTypeId, setCorrectionScope, openCorrection, closeCorrection, saveCorrection,
   };
 }

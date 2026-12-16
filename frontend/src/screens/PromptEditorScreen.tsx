@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 
 import { AppBackButton, AppButton } from '../components/ui';
@@ -9,7 +9,9 @@ import {
   PromptEditorForm,
   PromptEditorList,
 } from '../features/admin';
-import { promptEditorStyles as styles } from '../features/admin/styles/promptEditorStyles';
+import { usePromptEditorStyles } from '../features/admin/styles/promptEditorStyles';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 
 interface PromptEditorScreenProps {
   onBack: () => void;
@@ -17,10 +19,14 @@ interface PromptEditorScreenProps {
 
 export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }) => {
   const editor = usePromptEditor();
+  const styles = usePromptEditorStyles();
+  const { screen } = useThemedLayout();
+  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  useEffect(() => onEditStateChange(editor.isDirty, editor.isSaving), [editor.isDirty, editor.isSaving, onEditStateChange]);
 
   if (editor.isLoading && editor.templates.length === 0) {
     return (
-      <View style={[screenLayout.container, styles.center]}>
+      <View style={[screen.container, styles.center]}>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>プロンプトを読み込み中...</Text>
       </View>
@@ -28,10 +34,10 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
   }
 
   return (
-    <View style={[screenLayout.container, styles.containerAdmin]}>
-      <View style={[screenLayout.header, styles.headerAdmin]}>
-        <AppBackButton onPress={onBack} />
-        <Text style={screenLayout.headerTitle}>プロンプト管理</Text>
+    <View style={[screen.container, styles.containerAdmin]}>
+      <View style={[screen.header, styles.headerAdmin]}>
+        <AppBackButton onPress={() => guard(onBack)} />
+        <Text style={screen.headerTitle}>プロンプト管理</Text>
         <View style={{ width: 60 }} />
       </View>
 
@@ -52,7 +58,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
             form={editor.form}
             isSaving={editor.isSaving}
             onFieldChange={editor.updateFormField}
-            onCancel={editor.cancelForm}
+            onCancel={() => guard(editor.cancelForm)}
             onSave={(mode) => void editor.handleSave(mode)}
           />
         ) : (

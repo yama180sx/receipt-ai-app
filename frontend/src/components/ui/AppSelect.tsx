@@ -12,7 +12,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { modalStyles } from '../../theme/modalStyles';
-import { colors } from '../../theme/colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export interface AppSelectOption<T extends string | number | null = string | number | null> {
   label: string;
@@ -28,6 +28,7 @@ export interface AppSelectProps<T extends string | number | null = string | numb
   /** false のとき先頭の未選択肢を出さない（月選択など） */
   includePlaceholder?: boolean;
   error?: boolean;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -45,11 +46,16 @@ export function AppSelect<T extends string | number | null = string | number | n
   placeholderValue = null as T,
   includePlaceholder = true,
   error,
+  disabled = false,
   style,
 }: AppSelectProps<T>) {
+  const c = useThemeColors();
   const wrapperStyle = [
     modalStyles.selectWrapper,
+    { backgroundColor: c.surface, borderColor: c.border },
     error && modalStyles.selectWrapperError,
+    error && { backgroundColor: c.semantic.deficit.bg, borderColor: c.semantic.deficit.text },
+    disabled && { opacity: 0.5 },
     style,
   ];
 
@@ -83,6 +89,7 @@ export function AppSelect<T extends string | number | null = string | number | n
     return (
       <View style={wrapperStyle}>
         <select
+          disabled={disabled}
           value={webValue}
           onChange={(e) => {
             const raw = e.target.value;
@@ -93,7 +100,7 @@ export function AppSelect<T extends string | number | null = string | number | n
             const matched = options.find((o) => String(o.value) === raw);
             onValueChange((matched?.value ?? raw) as T);
           }}
-          style={StyleSheet.flatten(modalStyles.webSelect) as React.CSSProperties}
+          style={{ ...StyleSheet.flatten(modalStyles.webSelect), color: c.text.main, backgroundColor: error ? c.semantic.deficit.bg : c.surface } as React.CSSProperties}
         >
           {includePlaceholder ? (
             <option value={String(placeholderValue ?? '')}>{placeholder}</option>
@@ -117,23 +124,25 @@ export function AppSelect<T extends string | number | null = string | number | n
         onPress={() => setOpen(true)}
         activeOpacity={0.7}
         accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
       >
-        <Text style={modalStyles.selectTriggerText} numberOfLines={1}>
+        <Text style={[modalStyles.selectTriggerText, { color: c.text.main }]} numberOfLines={1}>
           {displayLabel}
         </Text>
-        <Text style={modalStyles.selectChevron}>▼</Text>
+        <Text style={[modalStyles.selectChevron, { color: c.text.muted }]}>▼</Text>
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={modalStyles.selectOverlay} onPress={() => setOpen(false)}>
-          <Pressable style={modalStyles.selectSheet} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[modalStyles.selectSheet, { backgroundColor: c.surface }]} onPress={(e) => e.stopPropagation()}>
             <ScrollView keyboardShouldPersistTaps="handled">
               {listOptions.map((opt, index) => {
                 const selected = valuesEqual(opt.value, selectedValue);
                 return (
                   <TouchableOpacity
                     key={`${index}-${String(opt.value)}`}
-                    style={[modalStyles.selectOptionRow, selected && modalStyles.selectOptionRowSelected]}
+                    style={[modalStyles.selectOptionRow, selected && modalStyles.selectOptionRowSelected, selected && { backgroundColor: c.semantic.active.bg }]}
                     onPress={() => {
                       onValueChange(opt.value);
                       setOpen(false);
@@ -142,7 +151,9 @@ export function AppSelect<T extends string | number | null = string | number | n
                     <Text
                       style={[
                         modalStyles.selectOptionText,
+                        { color: c.text.main },
                         selected && modalStyles.selectOptionTextSelected,
+                        selected && { color: c.link },
                       ]}
                       numberOfLines={2}
                     >

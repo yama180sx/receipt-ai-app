@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { categoryApi, receiptApi, statsApi } from '../../../api';
 import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
@@ -7,7 +7,7 @@ import {
   mapCategoryList,
   mapMonthlyStatsResponse,
 } from '../../../mappers/statsMapper';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 import type {
   AdvancedStatsViewModel,
   MonthlyStatsViewModel,
@@ -18,6 +18,7 @@ import { showAlert } from '../../../utils/alertMessage';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { getCurrentYearMonth, getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
 import { useReceiptImageSource } from '../../../utils/receiptImageSource';
+import { previousYearMonth } from '../utils/monthComparison';
 
 export type StatsChartSlice = {
   name: string;
@@ -28,12 +29,16 @@ export type StatsChartSlice = {
 };
 
 export function useStatistics(currentMemberId: number) {
+  const colors = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
   const isWide = useIsWideLayout();
 
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
   const [data, setData] = useState<MonthlyStatsViewModel | null>(null);
+  const [previousTotal, setPreviousTotal] = useState<number | null>(null);
+  const [errors, setErrors] = useState({ monthly: false, previous: false, advanced: false, classification: false, categories: false });
+  const requestId = useRef(0);
   const [advancedData, setAdvancedData] = useState<AdvancedStatsViewModel | null>(null);
   const [productClassificationData, setProductClassificationData] = useState<ProductClassificationStatsData | null>(null);
   const [allCategories, setAllCategories] = useState<StatsCategoryOption[]>([]);
@@ -48,31 +53,33 @@ export function useStatistics(currentMemberId: number) {
 
   const fetchData = useCallback(async () => {
     if (!currentMemberId) return;
-    try {
-      setLoading(true);
-      const [statsRes, advRes, classificationRes, catRes] = await Promise.all([
+    const id = ++requestId.current;
+    setLoading(true);
+    const [statsRes, previousRes, advRes, classificationRes, catRes] = await Promise.allSettled([
         statsApi.getMonthlyStats(selectedMonth),
+        statsApi.getMonthlyStats(previousYearMonth(selectedMonth)),
         statsApi.getAdvancedStats(),
         statsApi.getProductClassificationStats(selectedMonth),
         categoryApi.listCategories(),
-      ]);
-
-      if (statsRes.success) {
-        setData(mapMonthlyStatsResponse(statsRes.data, selectedMonth));
-      }
-      if (advRes.success) setAdvancedData(mapAdvancedStatsResponse(advRes.data));
-      if (classificationRes.success) setProductClassificationData(classificationRes.data);
-      if (catRes.success) setAllCategories(mapCategoryList(catRes.data));
-    } catch (error: unknown) {
-      console.error('[DEBUG-STATS] Fetch Error:', error);
-      showAlert('エラー', getApiErrorMessage(error, 'データの取得に失敗しました'));
-    } finally {
-      setLoading(false);
-    }
+    ]);
+    if (id !== requestId.current) return;
+    const monthly = statsRes.status === 'fulfilled' && statsRes.value.success ? mapMonthlyStatsResponse(statsRes.value.data, selectedMonth) : null;
+    const previous = previousRes.status === 'fulfilled' && previousRes.value.success ? mapMonthlyStatsResponse(previousRes.value.data, previousYearMonth(selectedMonth)) : null;
+    const advanced = advRes.status === 'fulfilled' && advRes.value.success ? mapAdvancedStatsResponse(advRes.value.data) : null;
+    const classification = classificationRes.status === 'fulfilled' && classificationRes.value.success ? classificationRes.value.data : null;
+    const categories = catRes.status === 'fulfilled' && catRes.value.success ? mapCategoryList(catRes.value.data) : null;
+    setData(monthly);
+    setPreviousTotal(previous?.totalAmount ?? null);
+    setAdvancedData(advanced);
+    setProductClassificationData(classification);
+    setAllCategories(categories ?? []);
+    setErrors({ monthly: monthly === null, previous: previous === null, advanced: advanced === null, classification: classification === null, categories: categories === null });
+    setLoading(false);
   }, [selectedMonth, currentMemberId]);
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
+    return () => { requestId.current++; };
   }, [fetchData]);
 
   const handleCategoryChange = async (itemId: number, categoryId: number | null) => {
@@ -99,13 +106,15 @@ export function useStatistics(currentMemberId: number) {
         };
       })
       .filter((s) => s.population > 0);
-  }, [data?.stats]);
+  }, [data?.stats, colors]);
 
   const chartWidth = isWide ? 400 : windowWidth - 60;
 
   return {
     loading,
     data,
+    previousTotal,
+    errors,
     advancedData,
     productClassificationData,
     allCategories,

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { receiptApi } from '../api/receiptApi';
-import { showApiErrorAlert } from '../utils/apiError';
 import { countActiveReceiptJobs } from '../utils/receiptJobDisplay';
 import type { ReceiptJobListItem } from '../types/receiptJob';
 
 type RefreshOptions = {
   userInitiated?: boolean;
+  afterCurrent?: boolean;
 };
 
 /**
@@ -15,29 +15,44 @@ type RefreshOptions = {
 export function useReceiptJobs(enabled: boolean) {
   const [jobs, setJobs] = useState<ReceiptJobListItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const inFlight = useRef(false);
+  const [initialLoading, setInitialLoading] = useState(enabled);
+  const [loadError, setLoadError] = useState(false);
+  const inFlight = useRef<Promise<void> | null>(null);
+  const generation = useRef(0);
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
 
   const refresh = useCallback(
     async (options?: RefreshOptions) => {
-      if (!enabled || inFlight.current) return;
-      inFlight.current = true;
-      const userInitiated = options?.userInitiated ?? false;
-      if (userInitiated) setRefreshing(true);
-      try {
-        const res = await receiptApi.listJobs();
-        if (res.success && Array.isArray(res.data)) {
-          setJobs(res.data as ReceiptJobListItem[]);
-        }
-      } catch (error) {
-        if (userInitiated) {
-          showApiErrorAlert('エラー', error, '解析ジョブ一覧の取得に失敗しました。');
-        } else {
-          console.error('[ReceiptJobs] refresh failed:', error);
-        }
-      } finally {
-        inFlight.current = false;
-        if (userInitiated) setRefreshing(false);
+      if (!enabledRef.current) return;
+      if (inFlight.current) {
+        if (!options?.afterCurrent) return;
+        await inFlight.current;
+        if (!enabledRef.current) return;
+        return refresh(options);
       }
+      const userInitiated = options?.userInitiated ?? false;
+      const currentGeneration = generation.current;
+      if (userInitiated) setRefreshing(true);
+      const request = (async () => {
+        try {
+          const res = await receiptApi.listJobs();
+          if (currentGeneration !== generation.current || !enabledRef.current) return;
+          if (!res.success || !Array.isArray(res.data)) throw new Error('Invalid receipt job response');
+          setJobs(res.data as ReceiptJobListItem[]);
+          setLoadError(false);
+        } catch {
+          if (currentGeneration === generation.current && enabledRef.current) setLoadError(true);
+        } finally {
+          if (currentGeneration === generation.current && enabledRef.current) {
+            setInitialLoading(false);
+            if (userInitiated) setRefreshing(false);
+          }
+        }
+      })();
+      inFlight.current = request;
+      await request;
+      if (inFlight.current === request) inFlight.current = null;
     },
     [enabled]
   );
@@ -46,10 +61,14 @@ export function useReceiptJobs(enabled: boolean) {
   useEffect(() => {
     if (!enabled) {
       setJobs([]);
+      setInitialLoading(false);
+      setRefreshing(false);
+      setLoadError(false);
       return;
     }
-
-    void refresh();
+    setInitialLoading(true);
+    void refresh({ afterCurrent: true });
+    return () => { generation.current++; };
   }, [enabled, refresh]);
 
   const activeCount = countActiveReceiptJobs(jobs);
@@ -58,6 +77,8 @@ export function useReceiptJobs(enabled: boolean) {
     jobs,
     activeCount,
     refreshing,
+    initialLoading,
+    loadError,
     refresh,
   };
 }

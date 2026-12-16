@@ -958,6 +958,27 @@ export interface paths {
                         };
                     };
                 };
+                /** @description 入力不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description レシート・明細・カテゴリが存在しない */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description 金額変更に対する按分の確認が必要 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         trace?: never;
@@ -1449,6 +1470,76 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receipts/{id}/splits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * レシートの明細按分を一括保存
+         * @description 同一レシートに属する正額またはゼロの明細の按分を一つのトランザクションで更新し、失敗時は全件を取り消す。負額の明細を含む要求は拒否する。
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveReceiptSplitsRequest"];
+                };
+            };
+            responses: {
+                /** @description 全件保存済み */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: {
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description 入力不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description 世帯外のメンバー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description レシートまたは明細が存在しない */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -2762,10 +2853,25 @@ export interface components {
             imagePath?: string;
             items: components["schemas"]["ReceiptItemInput"][];
         };
+        /** @description 明細はIDを指定して更新し、追加・削除はそれぞれnewItems・deletedItemIdsで明示する。省略した明細は保持する。 */
         UpdateReceiptRequest: {
             date?: string;
             storeName?: string;
-            items?: components["schemas"]["ReceiptItemInput"][];
+            /** @description 店舗電話番号。空欄はnullとして保存する。 */
+            storePhoneNumber?: string | null;
+            /** @description 外税・加算額。明細や外税の変更時に合計を再計算する。 */
+            taxAmount?: number;
+            items?: components["schemas"]["ReceiptUpdateItem"][];
+            newItems?: components["schemas"]["ReceiptItemInput"][];
+            deletedItemIds?: number[];
+        };
+        ReceiptUpdateItem: components["schemas"]["ReceiptItemInput"] & {
+            id: number;
+            /** @description 按分済み明細の単価または数量を変更する場合に利用者が確認した負担額。省略時は既存按分を維持する。 */
+            splits?: {
+                familyMemberId: number;
+                amount: number;
+            }[];
         };
         ReceiptItemInput: {
             name: string;
@@ -2870,6 +2976,12 @@ export interface components {
         UpdateItemProductClassificationRequest: {
             productTypeId: number;
             scope: components["schemas"]["ClassificationCorrectionScope"];
+        };
+        SaveReceiptSplitsRequest: {
+            items: {
+                itemId: number;
+                splits: components["schemas"]["ItemSplitInput"][];
+            }[];
         };
         SaveItemSplitsRequest: {
             splits: components["schemas"]["ItemSplitInput"][];

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DisplayModeSettings } from '../../../components/DisplayModeSettings';
 import { theme } from '../../../theme';
 import { devUiColors, isDevAppEnv } from '../../../config/appEnv';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 
 export interface MainToolbarProps {
   memberName: string | null;
@@ -18,27 +19,28 @@ export function MainToolbar({
   onDisableBiometric,
   onLogout,
 }: MainToolbarProps) {
+  const colors = useThemeColors();
   const devToolbarStyle = isDevAppEnv()
     ? { backgroundColor: devUiColors.toolbarBg, borderBottomColor: devUiColors.toolbarBorder }
     : null;
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.mainToolbar, devToolbarStyle]}>
+    <SafeAreaView edges={['top']} style={[styles.mainToolbar, { backgroundColor: colors.background, borderBottomColor: colors.border }, devToolbarStyle]}>
       <View style={styles.topActions}>
         <DisplayModeSettings />
         <View style={styles.topActionButtons}>
           {memberName ? (
-            <Text style={styles.memberNameText} numberOfLines={1}>
+            <Text style={[styles.memberNameText, { color: colors.text.main }]} numberOfLines={1}>
               {memberName}
             </Text>
           ) : null}
           {biometricEnabled && Platform.OS !== 'web' ? (
-            <TouchableOpacity style={styles.topActionButton} onPress={onDisableBiometric}>
-              <Text style={styles.topActionText}>生体認証オフ</Text>
+            <TouchableOpacity style={[styles.topActionButton, { backgroundColor: colors.semantic.neutral.bg }]} onPress={onDisableBiometric} accessibilityRole="button">
+              <Text style={[styles.topActionText, { color: colors.text.muted }]}>生体認証オフ</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={styles.topActionButton} onPress={onLogout}>
-            <Text style={styles.topActionText}>ログアウト</Text>
+          <TouchableOpacity style={[styles.topActionButton, { backgroundColor: colors.semantic.neutral.bg }]} onPress={onLogout} accessibilityRole="button">
+            <Text style={[styles.topActionText, { color: colors.text.muted }]}>ログアウト</Text>
           </TouchableOpacity>
         </View>
       </View>

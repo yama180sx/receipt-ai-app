@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '../../../components/ui';
@@ -20,9 +22,12 @@ export const SettlementTransferHistory: React.FC<SettlementTransferHistoryProps>
   memberNameById,
   cancellingTransferId,
   onCancelTransfer,
-}) => (
+}) => {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  return (
   <View style={styles.transferHistoryContainer}>
-    <Text style={styles.tableTitle}>💸 送金履歴（{selectedMonth}）</Text>
+    <Text style={styles.tableTitle}>送金履歴（{selectedMonth}）</Text>
     {transfers.length === 0 ? (
       <Text style={styles.transferHistoryEmpty}>
         この月に登録された送金はありません。
@@ -58,21 +63,23 @@ export const SettlementTransferHistory: React.FC<SettlementTransferHistoryProps>
       })
     )}
   </View>
-);
+  );
+};
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  return StyleSheet.create({
   transferHistoryContainer: {
     marginTop: 24,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: colors.surface,
     padding: 20,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: colors.border,
   },
-  tableTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 15, color: theme.colors.text.main },
+  tableTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 15, color: colors.text.main },
   transferHistoryEmpty: {
     fontSize: 14,
-    color: theme.colors.text.muted,
+    color: colors.text.muted,
   },
   transferHistoryRow: {
     flexDirection: 'row',
@@ -81,17 +88,18 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: colors.border,
   },
   transferHistoryMain: { flex: 1, minWidth: 0 },
   transferHistoryLine: {
     fontSize: 15,
     fontWeight: '600',
-    color: theme.colors.text.main,
+    color: colors.text.main,
   },
   transferHistoryMeta: {
     fontSize: 13,
-    color: theme.colors.text.muted,
+    color: colors.text.muted,
     marginTop: 4,
   },
 });
+};

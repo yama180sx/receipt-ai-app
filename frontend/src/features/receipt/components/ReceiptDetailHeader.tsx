@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { AppTextInput } from '../../../components/ui';
 import type { ReceiptDetail } from '../../../types/receipt';
-import { receiptDetailStyles as styles } from '../styles/receiptDetailStyles';
+import { useReceiptDetailStyles } from '../styles/receiptDetailStyles';
 import { formatReceiptDateInput, formatReceiptDateTimeDisplay } from '../utils/receiptDateInput';
 
 type Props = {
@@ -19,7 +19,9 @@ export const ReceiptDetailHeader: React.FC<Props> = ({
   editData,
   displayTotal,
   onUpdateField,
-}) => (
+}) => {
+  const styles = useReceiptDetailStyles();
+  return (
   <>
     <View style={styles.detailHeaderInner}>
       {isEditing ? (
@@ -36,7 +38,14 @@ export const ReceiptDetailHeader: React.FC<Props> = ({
         </Text>
       )}
 
-      {receipt.storePhoneNumber ? (
+      {isEditing ? (
+        <AppTextInput
+          value={editData.storePhoneNumber ?? ''}
+          onChangeText={(val) => onUpdateField('storePhoneNumber', val)}
+          placeholder="店舗電話番号（任意）"
+          keyboardType="phone-pad"
+        />
+      ) : receipt.storePhoneNumber ? (
         <Text style={styles.detailDate} selectable>
           電話番号: {receipt.storePhoneNumber}
         </Text>
@@ -61,4 +70,5 @@ export const ReceiptDetailHeader: React.FC<Props> = ({
       <Text style={styles.detailTotalValue}>¥{displayTotal.toLocaleString()}</Text>
     </View>
   </>
-);
+  );
+};

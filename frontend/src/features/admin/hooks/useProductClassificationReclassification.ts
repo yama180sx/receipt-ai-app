@@ -18,6 +18,7 @@ export function useProductClassificationReclassification() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<ProductClassificationReclassificationRun | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const isDirty = statuses.length !== DEFAULT_STATUSES.length || DEFAULT_STATUSES.some((status) => !statuses.includes(status)) || startDate !== '' || endDate !== '' || limit !== '100';
 
   const toggleStatus = useCallback((status: ReclassificationStatus) => {
     setStatuses((current) =>
@@ -70,6 +71,7 @@ export function useProductClassificationReclassification() {
     limit,
     setLimit,
     running,
+    isDirty,
     result,
     validationError,
     run,

@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 
 type Props = { source: ImageSourcePropType; style: object };
 
 export function ReceiptImageViewer({ source, style }: Props) {
+  const colors = useThemeColors();
   const [open, setOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => setFailed(false), [source]);
   const close = () => { setOpen(false); setZoom(1); };
-  if (failed) return <View style={style}><Text>画像を表示できません</Text></View>;
+  if (failed) return <View style={style}><Text style={{ color: colors.text.main }}>画像を表示できません</Text><Pressable accessibilityRole="button" onPress={() => { setAttempt((value) => value + 1); setFailed(false); }}><Text style={{ color: colors.link }}>再読み込み</Text></Pressable></View>;
   return (
     <>
       <Pressable style={style} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="レシート画像を拡大">
-        <Image source={source} style={styles.preview} resizeMode="contain" onError={() => setFailed(true)} />
+        <Image key={attempt} source={source} style={styles.preview} resizeMode="contain" onError={() => setFailed(true)} />
       </Pressable>
       <Modal visible={open} onRequestClose={close} animationType="slide">
         <View style={styles.container}>

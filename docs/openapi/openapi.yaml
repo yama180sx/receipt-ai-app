@@ -614,6 +614,9 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/ReceiptDetail'
+        '400': { description: 入力不正 }
+        '404': { description: レシート・明細・カテゴリが存在しない }
+        '409': { description: 金額変更に対する按分の確認が必要 }
     delete:
       tags: [receipt]
       summary: レシート削除
@@ -931,6 +934,43 @@ paths:
                           $ref: '#/components/schemas/ProductClassificationCandidateSummary'
         '404':
           description: Not Found
+
+  /receipts/{id}/splits:
+    put:
+      tags: [receipt]
+      summary: レシートの明細按分を一括保存
+      description: 同一レシートに属する正額またはゼロの明細の按分を一つのトランザクションで更新し、失敗時は全件を取り消す。負額の明細を含む要求は拒否する。
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveReceiptSplitsRequest'
+      responses:
+        '200':
+          description: 全件保存済み
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [message]
+                        properties:
+                          message: { type: string }
+        '400': { description: 入力不正 }
+        '403': { description: 世帯外のメンバー }
+        '404': { description: レシートまたは明細が存在しない }
 
   /receipts/items/{itemId}/splits:
     post:
@@ -2045,15 +2085,48 @@ components:
 
     UpdateReceiptRequest:
       type: object
+      description: 明細はIDを指定して更新し、追加・削除はそれぞれnewItems・deletedItemIdsで明示する。省略した明細は保持する。
       properties:
         date:
           type: string
         storeName:
           type: string
+        storePhoneNumber:
+          type: string
+          nullable: true
+          description: 店舗電話番号。空欄はnullとして保存する。
+        taxAmount:
+          type: number
+          minimum: 0
+          description: 外税・加算額。明細や外税の変更時に合計を再計算する。
         items:
           type: array
           items:
+            $ref: '#/components/schemas/ReceiptUpdateItem'
+        newItems:
+          type: array
+          items:
             $ref: '#/components/schemas/ReceiptItemInput'
+        deletedItemIds:
+          type: array
+          items: { type: integer, minimum: 1 }
+
+    ReceiptUpdateItem:
+      allOf:
+        - $ref: '#/components/schemas/ReceiptItemInput'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: integer, minimum: 1 }
+            splits:
+              type: array
+              description: 按分済み明細の単価または数量を変更する場合に利用者が確認した負担額。省略時は既存按分を維持する。
+              items:
+                type: object
+                required: [familyMemberId, amount]
+                properties:
+                  familyMemberId: { type: integer, minimum: 1 }
+                  amount: { type: integer, minimum: 0 }
 
     ReceiptItemInput:
       type: object
@@ -2264,6 +2337,22 @@ components:
           type: integer
         scope:
           $ref: '#/components/schemas/ClassificationCorrectionScope'
+
+    SaveReceiptSplitsRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [itemId, splits]
+            properties:
+              itemId: { type: integer, minimum: 1 }
+              splits:
+                type: array
+                items: { $ref: '#/components/schemas/ItemSplitInput' }
 
     SaveItemSplitsRequest:
       type: object

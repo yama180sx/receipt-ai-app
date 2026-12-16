@@ -3,9 +3,10 @@ import { Text, View } from 'react-native';
 import { AppBackButton, AppModal } from '../components/ui';
 import { ReceiptDetailComponent } from '../components/ReceiptDetailComponent';
 import { ReceiptHistoryFilters, ReceiptHistoryList, useReceiptHistory } from '../features/history';
-import { receiptHistoryStyles as styles } from '../features/history/styles/receiptHistoryStyles';
-import { screenLayout } from '../theme/screenLayout';
+import { useReceiptHistoryStyles } from '../features/history/styles/receiptHistoryStyles';
 import type { ReceiptForSplitEditor } from '../types/settlement';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { useThemedLayout } from '../hooks/useThemedLayout';
 
 interface HistoryScreenProps {
   onBack: () => void;
@@ -18,13 +19,16 @@ interface HistoryScreenProps {
  */
 export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEditor }: HistoryScreenProps) {
   const history = useReceiptHistory({ currentMemberId });
+  const styles = useReceiptHistoryStyles();
+  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { screen } = useThemedLayout();
 
   return (
-    <View style={screenLayout.container}>
+    <View style={screen.container}>
       <View style={styles.mainWrapper}>
-        <View style={screenLayout.header}>
-          <AppBackButton onPress={onBack} />
-          <Text style={screenLayout.headerTitle}>レシート履歴</Text>
+        <View style={screen.header}>
+          <AppBackButton onPress={() => guard(onBack)} />
+          <Text style={screen.headerTitle}>レシート履歴</Text>
           <View style={{ width: 40 }} />
         </View>
 
@@ -35,9 +39,9 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
           selectedMember={history.selectedMember}
           monthSelectOptions={history.monthSelectOptions}
           memberSelectOptions={history.memberSelectOptions}
-          onSearchQueryChange={history.setSearchQuery}
-          onMonthChange={history.setSelectedMonth}
-          onMemberChange={history.setSelectedMember}
+          onSearchQueryChange={(value) => guard(() => { history.setSelectedReceipt(null); history.setSearchQuery(value); })}
+          onMonthChange={(value) => { if (value !== history.selectedMonth) guard(() => { history.setSelectedReceipt(null); history.setSelectedMonth(value); }); }}
+          onMemberChange={(value) => { if (value !== history.selectedMember) guard(() => { history.setSelectedReceipt(null); history.setSelectedMember(value); }); }}
         />
 
         <View style={history.isWide ? styles.mainContentWide : styles.mainContentMobile}>
@@ -49,8 +53,13 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
               loading={history.loading}
               loadingMore={history.loadingMore}
               hasNext={history.hasNext}
-              onSelectReceipt={history.setSelectedReceipt}
+              listError={history.listError}
+              loadMoreError={history.loadMoreError}
+              onSelectReceipt={(receipt) => {
+                if (receipt.id !== history.selectedReceipt?.id) guard(() => history.setSelectedReceipt(receipt));
+              }}
               onLoadMore={() => void history.loadMore()}
+              onRetry={() => void history.fetchReceipts()}
             />
           </View>
 
@@ -65,6 +74,7 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
                   fullWidth={false}
                   onSaveSuccess={history.fetchReceipts}
                   onGoToSplitEditor={onGoToSplitEditor}
+                  onEditStateChange={onEditStateChange}
                 />
               ) : (
                 <View style={styles.emptyDetailWrapper}>
@@ -79,7 +89,7 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
       {!history.isWide && (
         <AppModal
           visible={!!history.selectedReceipt}
-          onRequestClose={() => history.setSelectedReceipt(null)}
+          onRequestClose={() => guard(() => history.setSelectedReceipt(null))}
           variant="sheet"
           title={history.selectedReceipt?.storeName || '店名不明'}
         >
@@ -91,7 +101,11 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
               baseUrl={history.baseUrl}
               fullWidth={true}
               onSaveSuccess={history.fetchReceipts}
-              onGoToSplitEditor={onGoToSplitEditor}
+              onGoToSplitEditor={onGoToSplitEditor ? (receipt) => {
+                history.setSelectedReceipt(null);
+                onGoToSplitEditor(receipt);
+              } : undefined}
+              onEditStateChange={onEditStateChange}
             />
           ) : null}
         </AppModal>

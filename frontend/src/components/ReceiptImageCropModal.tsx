@@ -10,6 +10,7 @@ import {
 import { AppButton } from './ui';
 import { theme } from '../theme';
 import { useImageCropSelection } from '../hooks/useImageCropSelection';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 type Props = {
   visible: boolean;
@@ -28,13 +29,14 @@ export function ReceiptImageCropModal({
   onCancel,
 }: Props) {
   const crop = useImageCropSelection({ visible, imageUri, onConfirm, onCancel });
+  const colors = useThemeColors();
 
   if (!visible) return null;
 
   const content = (
-    <View style={[styles.container, Platform.OS === 'web' && styles.webContainer]}>
-      <Text style={styles.title}>レシートの範囲を選択</Text>
-      <Text style={styles.hint}>ドラッグして切り取る範囲を指定してください</Text>
+    <View style={[styles.container, Platform.OS === 'web' && styles.webContainer, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.text.main }]}>レシートの範囲を選択</Text>
+      <Text style={[styles.hint, { color: colors.text.muted }]}>ドラッグして切り取る範囲を指定してください</Text>
 
       <View style={styles.imageArea} onLayout={crop.handleLayout} {...crop.panHandlers}>
         <Image

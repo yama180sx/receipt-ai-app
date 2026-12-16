@@ -217,9 +217,40 @@ export async function findReceiptByIdForTenantInTx(
   return existing;
 }
 
+/** 編集対象のレシートと明細・按分を世帯で限定して取得する。 */
+export async function findReceiptForEditInTx(tx: PrismaTx, receiptId: number, familyGroupId: number) {
+  const receipt = await tx.receipt.findFirst({
+    where: { id: receiptId, familyGroupId },
+    include: { items: { include: { splits: true } } },
+  });
+  if (!receipt) throw new AppError('ReceiptNotFound', 404);
+  return receipt;
+}
+
+/** 同じレシートの編集と按分保存を直列化する。 */
+export async function lockReceiptForTenantInTx(tx: PrismaTx, receiptId: number, familyGroupId: number) {
+  const rows = await tx.$queryRaw<Array<{ id: number }>>`
+    SELECT id FROM "Receipt" WHERE id = ${receiptId} AND "familyGroupId" = ${familyGroupId} FOR UPDATE
+  `;
+  if (rows.length !== 1) throw new AppError('ReceiptNotFound', 404);
+}
+
 export async function findItemWithReceiptInTx(tx: PrismaTx, itemId: number) {
   return tx.item.findUnique({
     where: { id: itemId },
+    include: { receipt: true },
+  });
+}
+
+/** 一括按分では明細をレシートと世帯の両方に限定して取得する。 */
+export async function findItemForReceiptInTenantInTx(
+  tx: PrismaTx,
+  itemId: number,
+  receiptId: number,
+  familyGroupId: number
+) {
+  return tx.item.findFirst({
+    where: { id: itemId, receiptId, receipt: { familyGroupId } },
     include: { receipt: true },
   });
 }

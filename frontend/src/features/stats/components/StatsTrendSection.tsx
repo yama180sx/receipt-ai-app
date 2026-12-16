@@ -1,18 +1,22 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 import { cardStyles } from '../../../theme/cardStyles';
 import type { ParetoStatItem, TrendStatItem } from '../../../types/stats';
-import { statsScreenStyles } from '../styles/statsScreenStyles';
+import { useStatsScreenStyles } from '../styles/statsScreenStyles';
 
 type TrendProps = {
   trend: TrendStatItem[] | undefined;
 };
 
-export const StatsTrendSection: React.FC<TrendProps> = ({ trend }) => (
+export const StatsTrendSection: React.FC<TrendProps> = ({ trend }) => {
+  const statsScreenStyles = useStatsScreenStyles();
+  const colors = useThemeColors();
+  return (
   <View style={cardStyles.section}>
-    <Text style={statsScreenStyles.sectionTitle}>月次推移 (MoM Trend)</Text>
+    <Text style={statsScreenStyles.sectionTitle}>月次推移（登録のある直近6か月）</Text>
     <View style={statsScreenStyles.statsCard}>
+      {!trend?.length ? <Text style={statsScreenStyles.noDataText}>月次推移のデータがありません</Text> : null}
       {trend?.map((t, i) => {
         const diff = t.prevTotal != null ? t.total - t.prevTotal : 0;
         return (
@@ -24,7 +28,7 @@ export const StatsTrendSection: React.FC<TrendProps> = ({ trend }) => (
             <Text
               style={[
                 statsScreenStyles.trendDiff,
-                { color: diff > 0 ? colors.error : colors.success },
+                { color: diff > 0 ? colors.semantic.deficit.text : colors.semantic.surplus.text },
               ]}
             >
               {t.prevTotal !== null ? `${diff > 0 ? '+' : ''}${Math.round(diff).toLocaleString()}` : '-'}
@@ -34,16 +38,21 @@ export const StatsTrendSection: React.FC<TrendProps> = ({ trend }) => (
       })}
     </View>
   </View>
-);
+  );
+};
 
 type ParetoProps = {
   pareto: ParetoStatItem[] | undefined;
 };
 
-export const StatsParetoSection: React.FC<ParetoProps> = ({ pareto }) => (
+export const StatsParetoSection: React.FC<ParetoProps> = ({ pareto }) => {
+  const statsScreenStyles = useStatsScreenStyles();
+  const colors = useThemeColors();
+  return (
   <View style={cardStyles.section}>
-    <Text style={statsScreenStyles.sectionTitle}>費目別分析 (Pareto 80/20)</Text>
+    <Text style={statsScreenStyles.sectionTitle}>費目別分析（今月・UTC基準）</Text>
     <View style={statsScreenStyles.statsCard}>
+      {!pareto?.length ? <Text style={statsScreenStyles.noDataText}>費目別分析のデータがありません</Text> : null}
       {pareto?.map((p, i) => (
         <View key={i} style={statsScreenStyles.paretoWrapper}>
           <View style={statsScreenStyles.paretoTextRow}>
@@ -71,4 +80,5 @@ export const StatsParetoSection: React.FC<ParetoProps> = ({ pareto }) => (
       ))}
     </View>
   </View>
-);
+  );
+};

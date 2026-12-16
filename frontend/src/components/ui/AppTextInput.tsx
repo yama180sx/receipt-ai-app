@@ -7,7 +7,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { formStyles } from '../../theme/formStyles';
-import { colors } from '../../theme/colors';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export type AppTextInputVariant = 'default' | 'textarea' | 'textareaFill' | 'inline';
 
@@ -42,7 +42,7 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
   variant = 'default',
   style,
   inputStyle,
-  placeholderTextColor = colors.text.muted,
+  placeholderTextColor,
   multiline,
   numberOfLines,
   textAlignVertical,
@@ -51,6 +51,7 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
   ...rest
 }) => {
   const [focused, setFocused] = useState(false);
+  const c = useThemeColors();
   const hasError = Boolean(error);
 
   const isInline = variant === 'inline';
@@ -66,7 +67,7 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
       multiline={resolvedMultiline}
       numberOfLines={resolvedNumberOfLines}
       textAlignVertical={resolvedTextAlignVertical}
-      placeholderTextColor={placeholderTextColor}
+      placeholderTextColor={placeholderTextColor ?? c.text.muted}
       onFocus={(e) => {
         setFocused(true);
         onFocus?.(e);
@@ -79,8 +80,10 @@ export const AppTextInput: React.FC<AppTextInputProps> = ({
         isInline ? formStyles.inputInline : formStyles.input,
         variant === 'textarea' && formStyles.textArea,
         variant === 'textareaFill' && formStyles.textAreaFill,
+        { color: c.text.main, backgroundColor: isInline ? 'transparent' : c.surface, borderColor: c.border },
         !isInline && focused && !hasError && formStyles.inputFocused,
         !isInline && hasError && formStyles.inputError,
+        !isInline && hasError && { backgroundColor: c.semantic.deficit.bg, borderColor: c.semantic.deficit.text },
         style,
         inputStyle,
       ]}

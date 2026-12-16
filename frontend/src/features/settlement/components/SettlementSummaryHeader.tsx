@@ -4,6 +4,7 @@ import { AppBackButton, AppButton, AppSelect } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
 import { theme } from '../../../theme';
 import { useMonthSelectOptions } from '../../../utils/monthSelectOptions';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 
 interface SettlementSummaryHeaderProps {
   isWide: boolean;
@@ -12,6 +13,8 @@ interface SettlementSummaryHeaderProps {
   onBack: () => void;
   onMonthChange: (month: string) => void;
   onOpenTransferModal: () => void;
+  transferDisabled: boolean;
+  monthDisabled: boolean;
 }
 
 export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = ({
@@ -21,14 +24,17 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
   onBack,
   onMonthChange,
   onOpenTransferModal,
+  transferDisabled,
+  monthDisabled,
 }) => {
   const monthSelectOptions = useMonthSelectOptions(months, isWide);
+  const c = useThemeColors();
 
   if (isWide) {
     return (
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: c.surface, borderBottomColor: c.border }]}>
         <AppBackButton onPress={onBack} />
-        <Text style={styles.headerTitle}>家族間精算サマリー</Text>
+        <Text style={[styles.headerTitle, { color: c.text.main }]}>精算</Text>
         <View style={styles.headerRight}>
           <View style={styles.monthPickerContainerWide}>
             <AppSelect<string>
@@ -36,11 +42,13 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
               onValueChange={onMonthChange}
               options={monthSelectOptions}
               includePlaceholder={false}
+              disabled={monthDisabled}
             />
           </View>
           <AppButton
             title={`＋ ${BUTTON_LABELS.recordTransfer}`}
             onPress={onOpenTransferModal}
+            disabled={transferDisabled}
             size="sm"
             style={styles.addTransferButton}
           />
@@ -50,10 +58,10 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
   }
 
   return (
-    <View style={[styles.header, styles.headerMobile]}>
+    <View style={[styles.header, styles.headerMobile, { backgroundColor: c.surface, borderBottomColor: c.border }]}>
       <View style={styles.headerTopRow}>
         <AppBackButton onPress={onBack} />
-        <Text style={styles.headerTitleMobile}>家族間精算サマリー</Text>
+        <Text style={[styles.headerTitleMobile, { color: c.text.main }]}>精算</Text>
       </View>
       <View style={styles.monthPickerContainerMobile}>
         <AppSelect<string>
@@ -61,11 +69,13 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
           onValueChange={onMonthChange}
           options={monthSelectOptions}
           includePlaceholder={false}
+          disabled={monthDisabled}
         />
       </View>
       <AppButton
         title={`＋ ${BUTTON_LABELS.recordTransfer}`}
         onPress={onOpenTransferModal}
+        disabled={transferDisabled}
         size="sm"
         style={styles.addTransferButton}
       />
@@ -89,7 +99,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 20, fontWeight: 'bold', color: theme.colors.text.main, flex: 1 },
   headerTitleMobile: { fontSize: 18, fontWeight: 'bold', color: theme.colors.text.main, flex: 1 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 0 },
-  addTransferButton: { paddingHorizontal: 4 },
+  addTransferButton: { paddingHorizontal: 16 },
   monthPickerContainerMobile: { width: '100%' },
   monthPickerContainerWide: { width: 140, justifyContent: 'center' },
 });

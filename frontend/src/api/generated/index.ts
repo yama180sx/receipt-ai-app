@@ -45,6 +45,8 @@ export type CommitReceiptRequest = Schemas['CommitReceiptRequest'];
 export type DuplicateCandidate = Schemas['DuplicateReceiptCandidate'];
 export type ManualReceiptRequest = Schemas['ManualReceiptRequest'];
 export type ItemSplitInput = Schemas['ItemSplitInput'];
+export type SaveReceiptSplitsRequest = Schemas['SaveReceiptSplitsRequest'];
+export type UpdateReceiptRequest = Schemas['UpdateReceiptRequest'];
 
 // --- stats ---
 export type MonthlyStatsData = Schemas['MonthlyStatsData'];

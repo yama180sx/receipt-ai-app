@@ -135,7 +135,7 @@ flowchart LR
 | `frontend/src/features/settlement/hooks/useSettlementSummary.ts` | 精算サマリー hook |
 | `frontend/src/features/settlement/utils/splitEditorMutations.ts` | 編集中の amount / percent 更新 |
 | `frontend/src/features/settlement/components/*` | 精算・按分 UI |
-| `frontend/src/api/receiptApi.ts` | `saveItemSplits` 等 |
+| `frontend/src/api/receiptApi.ts` | `saveReceiptSplits`、従来の `saveItemSplits` 等 |
 | `frontend/src/api/statsApi.ts` | 精算サマリー・送金 API |
 
 ### Backend

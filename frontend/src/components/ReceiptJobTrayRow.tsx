@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { useThemeColors } from '../hooks/useThemeColors';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -27,9 +29,10 @@ type Props = {
   canDiscard?: boolean;
   canRetry?: boolean;
   retrying?: boolean;
+  retryDisabled?: boolean;
 };
 
-function badgeStyle(kind: ReceiptJobDisplayKind) {
+function badgeStyle(kind: ReceiptJobDisplayKind, styles: ReturnType<typeof createStyles>) {
   switch (kind) {
     case 'failed':
       return styles.badgeFailed;
@@ -53,7 +56,10 @@ export function ReceiptJobTrayRow({
   canDiscard = false,
   canRetry = false,
   retrying = false,
+  retryDisabled = false,
 }: Props) {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const display = resolveReceiptTrayItemDisplay(item);
   const isDuplicate = display.kind === 'duplicate_suspected';
   const imagePath = 'imagePath' in item ? item.imagePath : null;
@@ -69,12 +75,9 @@ export function ReceiptJobTrayRow({
         <Text style={styles.subtitle} numberOfLines={2}>
           {getReceiptTrayItemSubtitle(item)}
         </Text>
-        <View style={[styles.badge, badgeStyle(display.kind)]}>
-          {display.isActive ? (
-            <ActivityIndicator size="small" color={theme.colors.text.inverse} />
-          ) : (
-            <Text style={styles.badgeText}>{display.label}</Text>
-          )}
+        <View style={[styles.badge, badgeStyle(display.kind, styles)]}>
+          {display.isActive ? <ActivityIndicator size="small" color={colors.text.inverse} /> : null}
+          <Text style={styles.badgeText}>{display.label}</Text>
         </View>
         {isDuplicate ? (
           <Text style={styles.duplicateHint}>
@@ -103,6 +106,8 @@ export function ReceiptJobTrayRow({
         <Pressable
           style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
           onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${getReceiptTrayItemTitle(item)}、${display.label}。内容を確認`}
         >
           {content}
         </Pressable>
@@ -110,31 +115,32 @@ export function ReceiptJobTrayRow({
         <View style={styles.row}>{content}</View>
       )}
 
-      {canDiscard && onDiscard ? (
+      {(canDiscard && onDiscard) || (canRetry && onRetry) ? (
         <View style={styles.actions}>
-          {canRetry && onRetry ? <AppButton title="再実行" size="sm" onPress={onRetry} loading={retrying} disabled={retrying} /> : null}
-          <AppButton title="破棄" variant="outline" size="sm" onPress={onDiscard} />
+          {canRetry && onRetry ? <AppButton title="再実行" size="sm" onPress={onRetry} loading={retrying} disabled={retrying || retryDisabled} /> : null}
+          {canDiscard && onDiscard ? <AppButton title="破棄" variant="outline" size="sm" onPress={onDiscard} disabled={retrying} /> : null}
         </View>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  return StyleSheet.create({
   wrapper: {
     borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: colors.border,
     overflow: 'hidden',
   },
   wrapperDuplicate: {
-    backgroundColor: theme.colors.semantic.warning.bg,
-    borderColor: theme.colors.semantic.warning.border,
+    backgroundColor: colors.semantic.warning.bg,
+    borderColor: colors.semantic.warning.border,
   },
   wrapperFailed: {
-    backgroundColor: theme.colors.semantic.deficit.bg,
-    borderColor: theme.colors.semantic.deficit.border,
+    backgroundColor: colors.semantic.deficit.bg,
+    borderColor: colors.semantic.deficit.border,
   },
   row: {
     flexDirection: 'row',
@@ -145,29 +151,31 @@ const styles = StyleSheet.create({
   },
   rowPressed: { opacity: 0.85 },
   main: { flex: 1, minWidth: 0 },
-  retryHint: { ...theme.typography.caption, color: theme.colors.text.muted, marginTop: theme.spacing.xs },
+  retryHint: { ...theme.typography.caption, color: colors.text.muted, marginTop: theme.spacing.xs },
   title: {
     ...theme.typography.body,
-    color: theme.colors.text.main,
+    color: colors.text.main,
     fontWeight: '700',
   },
   subtitle: {
     ...theme.typography.caption,
-    color: theme.colors.text.muted,
+    color: colors.text.muted,
     marginTop: 2,
   },
   duplicateHint: {
     fontSize: 11,
-    color: theme.colors.semantic.warning.text,
+    color: colors.semantic.warning.text,
     marginTop: 4,
   },
   openHint: {
     fontSize: 11,
-    color: theme.colors.primary,
+    color: colors.link,
     marginTop: 4,
     fontWeight: '600',
   },
   badge: {
+    flexDirection: 'row',
+    gap: 4,
     minWidth: 72,
     maxWidth: '100%',
     alignSelf: 'flex-start',
@@ -178,15 +186,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: theme.colors.text.inverse, fontSize: 11, fontWeight: '700' },
-  badgeQueued: { backgroundColor: theme.colors.text.muted },
-  badgeProcessing: { backgroundColor: theme.colors.primary },
-  badgeReady: { backgroundColor: '#059669' },
-  badgeDuplicate: { backgroundColor: '#d97706' },
-  badgeFailed: { backgroundColor: theme.colors.semantic.deficit.text },
+  badgeText: { color: colors.text.inverse, fontSize: 11, fontWeight: '700' },
+  badgeQueued: { backgroundColor: colors.queuedBadge },
+  badgeProcessing: { backgroundColor: colors.primary },
+  badgeReady: { backgroundColor: colors.readyBadge },
+  badgeDuplicate: { backgroundColor: colors.duplicateBadge },
+  badgeFailed: { backgroundColor: colors.failureBadge },
   actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.sm,
     alignItems: 'flex-end',
   },
 });
+};

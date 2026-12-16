@@ -7,6 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { theme } from '../src/theme';
 import { ResponsiveContainer } from '../src/components/ResponsiveContainer';
 import { DisplayModeProvider } from '../src/contexts/DisplayModeContext';
+import { ColorSchemeProvider } from '../src/contexts/ColorSchemeContext';
 import { AppSessionProvider, useAppSessionContext } from '../src/features/app/contexts/AppSessionContext';
 import { BiometricLockScreen } from '../src/screens/BiometricLockScreen';
 
@@ -47,13 +48,13 @@ function RootGate({ children }: { children: React.ReactNode }) {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <DisplayModeProvider>
+      <ColorSchemeProvider><DisplayModeProvider>
         <AppSessionProvider>
           <RootGate>
             <Slot />
           </RootGate>
         </AppSessionProvider>
-      </DisplayModeProvider>
+      </DisplayModeProvider></ColorSchemeProvider>
     </SafeAreaProvider>
   );
 }

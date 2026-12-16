@@ -2,7 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { AppListItem } from '../../../components/ui';
 import { theme } from '../../../theme';
-import { homeScreenStyles } from '../styles/homeScreenStyles';
+import { useHomeScreenStyles } from '../styles/homeScreenStyles';
 import { formatReceiptDateDisplay } from '../../receipt/utils/receiptDateInput';
 
 type LatestReceipt = {
@@ -12,10 +12,11 @@ type LatestReceipt = {
 };
 
 type Props = {
-  isWide: boolean;
   isAdmin: boolean;
   trayItemCount: number;
   loading: boolean;
+  latestError: boolean;
+  onRetry: () => void;
   latestReceipt: LatestReceipt | null;
   onGoToReceiptTray: () => void;
   onGoToHistory: () => void;
@@ -27,10 +28,11 @@ type Props = {
 };
 
 export const HomeMenuGrid: React.FC<Props> = ({
-  isWide,
   isAdmin,
   trayItemCount,
   loading,
+  latestError,
+  onRetry,
   latestReceipt,
   onGoToReceiptTray,
   onGoToHistory,
@@ -39,8 +41,44 @@ export const HomeMenuGrid: React.FC<Props> = ({
   onGoToAdminMenu,
   onGoToProductClassificationReview,
   onGoToProductClassificationLearningData,
-}) => (
+}) => {
+  const homeScreenStyles = useHomeScreenStyles();
+  return (
   <>
+    <View style={homeScreenStyles.section}>
+      <Text style={homeScreenStyles.sectionTitle}>最近の買い物</Text>
+      {loading ? (
+        <ActivityIndicator color={theme.colors.primary} style={homeScreenStyles.loadingIndicator} />
+      ) : latestError ? (
+        <View style={homeScreenStyles.latestCardEmpty}>
+          <Text style={homeScreenStyles.dateText}>最近の買い物を取得できませんでした。</Text>
+          <AppListItem variant="nav" title="再読み込み" onPress={onRetry} style={homeScreenStyles.retryButton} />
+        </View>
+      ) : latestReceipt ? (
+        <AppListItem
+          variant="nav"
+          onPress={onGoToHistory}
+          title={latestReceipt.storeName || '店名不明'}
+          subtitle={
+            latestReceipt.date
+              ? formatReceiptDateDisplay(latestReceipt.date)
+              : '日付不明'
+          }
+          right={
+            <Text style={homeScreenStyles.amountText}>
+              ¥{Math.round(latestReceipt.totalAmount || 0).toLocaleString()}
+            </Text>
+          }
+          style={homeScreenStyles.latestCard}
+        />
+      ) : (
+        <View style={homeScreenStyles.latestCardEmpty}>
+          <Text style={homeScreenStyles.dateText}>表示できるデータがありません</Text>
+        </View>
+      )}
+    </View>
+
+    <Text style={homeScreenStyles.sectionTitle}>便利な機能</Text>
     <View style={homeScreenStyles.gridContainer}>
       <AppListItem
         variant="nav"
@@ -93,7 +131,7 @@ export const HomeMenuGrid: React.FC<Props> = ({
         right={<View />}
         style={homeScreenStyles.gridCard}
       />
-      {onGoToSettlement && isWide ? (
+      {onGoToSettlement ? (
         <AppListItem
           variant="nav"
           onPress={onGoToSettlement}
@@ -127,32 +165,7 @@ export const HomeMenuGrid: React.FC<Props> = ({
       </View>
     ) : null}
 
-    <View style={homeScreenStyles.section}>
-      <Text style={homeScreenStyles.sectionTitle}>最近の登録</Text>
-      {loading ? (
-        <ActivityIndicator color={theme.colors.primary} style={homeScreenStyles.loadingIndicator} />
-      ) : latestReceipt ? (
-        <AppListItem
-          variant="nav"
-          onPress={onGoToHistory}
-          title={latestReceipt.storeName || '店名不明'}
-          subtitle={
-            latestReceipt.date
-              ? formatReceiptDateDisplay(latestReceipt.date)
-              : '日付不明'
-          }
-          right={
-            <Text style={homeScreenStyles.amountText}>
-              ¥{Math.round(latestReceipt.totalAmount || 0).toLocaleString()}
-            </Text>
-          }
-          style={homeScreenStyles.latestCard}
-        />
-      ) : (
-        <View style={homeScreenStyles.latestCardEmpty}>
-          <Text style={homeScreenStyles.dateText}>表示できるデータがありません</Text>
-        </View>
-      )}
-    </View>
+
   </>
-);
+  );
+};

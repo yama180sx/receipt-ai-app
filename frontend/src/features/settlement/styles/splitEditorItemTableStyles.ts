@@ -1,9 +1,13 @@
 import { StyleSheet } from 'react-native';
-import { theme } from '../../../theme';
+import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useMemo } from 'react';
 
-const sem = theme.colors.semantic;
 
-export const splitEditorItemTableStyles = StyleSheet.create({
+
+const createSplitEditorItemTableStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const sem = colors.semantic;
+  return StyleSheet.create({
   tableScroll: { flex: 1 },
   tableRowWide: { minWidth: 800 },
   totalRow: {
@@ -27,9 +31,9 @@ export const splitEditorItemTableStyles = StyleSheet.create({
   inputGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: colors.border,
     borderRadius: 6,
     height: 36,
     paddingRight: 4,
@@ -38,12 +42,19 @@ export const splitEditorItemTableStyles = StyleSheet.create({
     height: '100%',
     textAlign: 'right',
     fontSize: 14,
-    color: theme.colors.text.main,
+    color: colors.text.main,
     paddingRight: 4,
   },
   percentBox: { width: 35 },
   amountBox: { width: 60 },
-  disabledInputBox: { backgroundColor: sem.neutral.bg, color: theme.colors.text.muted },
-  unitText: { fontSize: 11, color: theme.colors.text.muted },
+  disabledInputBox: { backgroundColor: sem.neutral.bg, color: colors.text.muted },
+  unitText: { fontSize: 11, color: colors.text.muted },
   cellAction: { width: 70, alignItems: 'center' },
 });
+};
+
+export const splitEditorItemTableStyles = createSplitEditorItemTableStyles(colors);
+export function useSplitEditorItemTableStyles() {
+  const colors = useThemeColors();
+  return useMemo(() => createSplitEditorItemTableStyles(colors), [colors]);
+}

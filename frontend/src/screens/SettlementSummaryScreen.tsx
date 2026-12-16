@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   StyleSheet,
   View,
   ScrollView,
   ActivityIndicator,
+  Text,
 } from 'react-native';
+import { AppButton } from '../components/ui';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { screenLayout } from '../theme/screenLayout';
@@ -17,7 +19,9 @@ import {
   SettlementTransferHistory,
   SettlementTransferModal,
 } from '../features/settlement';
-import { hasNegativeAmountSign } from '../utils/parsePositiveYenAmount';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 interface SettlementSummaryScreenProps {
   onBack: () => void;
@@ -28,35 +32,42 @@ export const SettlementSummaryScreen: React.FC<SettlementSummaryScreenProps> = (
 }) => {
   const isWide = useIsWideLayout();
   const settlement = useSettlementSummary();
+  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { screen } = useThemedLayout();
+  const c = useThemeColors();
+
+  useEffect(() => {
+    onEditStateChange(settlement.hasTransferChanges, settlement.isSubmitting);
+  }, [settlement.hasTransferChanges, settlement.isSubmitting, onEditStateChange]);
 
   const handleTransferAmountChange = (value: string) => {
-    if (hasNegativeAmountSign(value)) {
-      settlement.setTransferFieldErrors((prev) => ({
-        ...prev,
-        amount: '金額は0より大きい値を入力してください',
-      }));
-      return;
-    }
-    settlement.setTransferAmount(value.replace(/[^0-9]/g, ''));
+    settlement.setTransferAmount(value);
     if (settlement.transferFieldErrors.amount) {
       settlement.setTransferFieldErrors((prev) => ({ ...prev, amount: undefined }));
     }
   };
 
   return (
-    <View style={screenLayout.container}>
+    <View style={screen.container}>
       <SettlementSummaryHeader
         isWide={isWide}
         selectedMonth={settlement.selectedMonth}
         months={settlement.months}
-        onBack={onBack}
+        onBack={() => guard(onBack)}
         onMonthChange={settlement.setSelectedMonth}
         onOpenTransferModal={settlement.openTransferModal}
+        transferDisabled={settlement.loading || settlement.loadError || settlement.cancellingTransferId !== null}
+        monthDisabled={settlement.isSubmitting || settlement.cancellingTransferId !== null}
       />
 
       {settlement.loading ? (
         <View style={styles.centerLoading}>
           <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : settlement.loadError ? (
+        <View style={styles.centerLoading}>
+          <Text style={[styles.loadErrorText, { color: c.text.main }]}>精算情報を取得できませんでした。</Text>
+          <AppButton title="再読み込み" variant="outline" onPress={() => void settlement.retryLoad()} />
         </View>
       ) : (
         <ScrollView
@@ -86,7 +97,8 @@ export const SettlementSummaryScreen: React.FC<SettlementSummaryScreenProps> = (
         transferAmount={settlement.transferAmount}
         transferFieldErrors={settlement.transferFieldErrors}
         isSubmitting={settlement.isSubmitting}
-        onClose={settlement.closeTransferModal}
+        transferResultUnknown={settlement.transferResultUnknown}
+        onClose={() => guard(settlement.closeTransferModal)}
         onSubmit={() => void settlement.handleTransferSubmit()}
         onTransferFromChange={settlement.setTransferFrom}
         onTransferToChange={settlement.setTransferTo}
@@ -103,4 +115,5 @@ const styles = StyleSheet.create({
   centerLoading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scrollContainer: { flex: 1 },
   scrollContentSettlement: { paddingBottom: 40 },
+  loadErrorText: { color: colors.text.main, marginBottom: spacing.md },
 });

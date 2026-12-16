@@ -1,11 +1,15 @@
 import { StyleSheet } from 'react-native';
 import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useMemo } from 'react';
 import { spacing } from '../../../theme/spacing';
 import { borderRadius } from '../../../theme/radii';
 
-const adm = colors.semantic.admin;
 
-export const promptEditorStyles = StyleSheet.create({
+
+const createPromptEditorStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const adm = colors.semantic.admin;
+  return StyleSheet.create({
   containerAdmin: { backgroundColor: adm.background },
   headerAdmin: { backgroundColor: adm.surface, borderBottomColor: adm.border },
   contentContainer: { paddingBottom: 40 },
@@ -54,8 +58,15 @@ export const promptEditorStyles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
   },
-  formTitle: { fontSize: 18, fontWeight: 'bold', flex: 1 },
+  formTitle: { fontSize: 18, fontWeight: 'bold', flex: 1, color: adm.textDark },
   promptTextArea: { minHeight: 200 },
   jsonTextArea: { minHeight: 150 },
   jsonInputFont: { fontFamily: 'Courier' },
 });
+};
+
+export const promptEditorStyles = createPromptEditorStyles(colors);
+export function usePromptEditorStyles() {
+  const colors = useThemeColors();
+  return useMemo(() => createPromptEditorStyles(colors), [colors]);
+}

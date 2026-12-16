@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { adminApi, type PromptTemplate } from '../../../api';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
@@ -30,11 +30,13 @@ export function usePromptEditor() {
   const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [form, setForm] = useState<PromptEditorFormState>(emptyForm);
+  const [savedForm, setSavedForm] = useState<PromptEditorFormState>(emptyForm());
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isFormVisible = editingTemplate !== null || isCreatingNew;
+  const isDirty = useMemo(() => isFormVisible && JSON.stringify(form) !== JSON.stringify(savedForm), [form, isFormVisible, savedForm]);
 
   const fetchPrompts = useCallback(async () => {
     setIsLoading(true);
@@ -87,23 +89,27 @@ export function usePromptEditor() {
   const openEditForm = useCallback((template: PromptTemplate) => {
     setEditingTemplate(template);
     setIsCreatingNew(false);
-    setForm({
+    const nextForm = {
       name: template.name || '',
       description: template.description || '',
       systemPrompt: template.systemPrompt,
       domainHints: template.domainHints
         ? JSON.stringify(template.domainHints, null, 2)
         : '',
-    });
+    };
+    setForm(nextForm);
+    setSavedForm(nextForm);
   }, []);
 
   const openCreateForm = useCallback(() => {
     setEditingTemplate(null);
     setIsCreatingNew(true);
-    setForm({
+    const nextForm = {
       ...emptyForm(),
       name: '新規プロンプト',
-    });
+    };
+    setForm(nextForm);
+    setSavedForm(nextForm);
   }, []);
 
   const cancelForm = useCallback(() => {
@@ -168,6 +174,7 @@ export function usePromptEditor() {
 
       setEditingTemplate(null);
       setIsCreatingNew(false);
+      setSavedForm(form);
       await fetchPrompts();
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, '保存に失敗しました。'));
@@ -185,6 +192,7 @@ export function usePromptEditor() {
     isSaving,
     error,
     isFormVisible,
+    isDirty,
     isCreatingNew,
     updateFormField,
     openEditForm,
