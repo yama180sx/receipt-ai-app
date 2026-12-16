@@ -1,0 +1,141 @@
+<div id="ui171Settlement" class="viz-dotted-background" aria-label="家族間の立替精算画面コンセプト">
+  <style>
+    #ui171Settlement {
+      --s-bg: light-dark(#f6f7f8, #16181b);
+      --s-panel: light-dark(#ffffff, #22252a);
+      --s-soft: light-dark(#edf3fa, #2b3038);
+      --s-text: light-dark(#17202d, #f1f4f8);
+      --s-muted: light-dark(#687487, #aab3c0);
+      --s-line: light-dark(#dce2e8, #3b424c);
+      --s-blue: light-dark(#2563eb, #82aaff);
+      --s-blue-soft: light-dark(#e8f0ff, #263755);
+      --s-green: light-dark(#17845b, #70d3aa);
+      --s-green-soft: light-dark(#e7f6ef, #233c32);
+      --s-orange: light-dark(#b9652b, #ffc18b);
+      --s-orange-soft: light-dark(#fff1e5, #433327);
+      color: var(--s-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171Settlement * { box-sizing: border-box; }
+    #ui171Settlement .intro { margin: 5px 0 16px 4px; }
+    #ui171Settlement h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; font-weight: 650; }
+    #ui171Settlement .intro p { margin: 0; color: var(--s-muted); font-size: 13px; }
+    #ui171Settlement .screens { display: grid; grid-template-columns: minmax(240px,310px) minmax(520px,1fr); gap: 20px; align-items: start; }
+    #ui171Settlement .label { margin: 0 0 7px 4px; color: var(--s-muted); font-size: 12px; }
+    #ui171Settlement .phone { max-width: 310px; margin: auto; overflow: hidden; border: 1px solid var(--s-line); border-radius: 30px; background: var(--s-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171Settlement .notch { height: 26px; display: grid; place-items: center; }
+    #ui171Settlement .notch i { width: 68px; height: 14px; display: block; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171Settlement .phone-top { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid var(--s-line); background: var(--s-panel); }
+    #ui171Settlement .back { color: var(--s-blue); font-size: 9px; }
+    #ui171Settlement .phone-title { font-size: 10px; font-weight: 650; }
+    #ui171Settlement .phone-main { padding: 12px 12px 14px; }
+    #ui171Settlement .heading { display: flex; align-items: center; justify-content: space-between; margin: 1px 1px 8px; }
+    #ui171Settlement .heading h3 { margin: 0; font-size: 14px; }
+    #ui171Settlement .month { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-panel); font-size: 8px; }
+    #ui171Settlement .month span { color: var(--s-blue); font-size: 10px; }
+    #ui171Settlement .explainer { margin: 0 1px 9px; color: var(--s-muted); font-size: 7px; line-height: 1.5; }
+    #ui171Settlement .balance-card { padding: 10px; border-radius: 12px; background: var(--s-panel); }
+    #ui171Settlement .balance-card + .balance-card { margin-top: 7px; }
+    #ui171Settlement .person-head { display: flex; align-items: center; gap: 7px; }
+    #ui171Settlement .avatar { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--s-blue-soft); color: var(--s-blue); font-size: 9px; font-weight: 650; }
+    #ui171Settlement .person-name { flex: 1; font-size: 9px; font-weight: 650; }
+    #ui171Settlement .balance-label { padding: 4px 6px; border-radius: 12px; font-size: 7px; }
+    #ui171Settlement .receive .balance-label { background: var(--s-green-soft); color: var(--s-green); }
+    #ui171Settlement .pay .balance-label { background: var(--s-orange-soft); color: var(--s-orange); }
+    #ui171Settlement .person-amount { margin: 7px 0 8px 35px; font-size: 18px; font-weight: 720; font-variant-numeric: tabular-nums; }
+    #ui171Settlement .receive .person-amount { color: var(--s-green); }
+    #ui171Settlement .pay .person-amount { color: var(--s-orange); }
+    #ui171Settlement .numbers { display: flex; justify-content: space-between; gap: 8px; margin-left: 35px; padding-top: 7px; border-top: 1px solid var(--s-line); color: var(--s-muted); font-size: 7px; }
+    #ui171Settlement .numbers b { display: block; margin-top: 2px; color: var(--s-text); font-size: 8px; font-weight: 600; }
+    #ui171Settlement .action { width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 9px; background: var(--s-blue); color: #fff; font: inherit; font-size: 9px; font-weight: 650; }
+    #ui171Settlement .note { margin: 6px 2px 0; color: var(--s-muted); text-align: center; font-size: 7px; }
+    #ui171Settlement .history { margin-top: 11px; padding: 10px; border-radius: 11px; background: var(--s-panel); }
+    #ui171Settlement .history-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 5px; }
+    #ui171Settlement .history-head strong { font-size: 8px; }
+    #ui171Settlement .history-head span { color: var(--s-muted); font-size: 7px; }
+    #ui171Settlement .empty { padding: 8px 2px 4px; color: var(--s-muted); text-align: center; font-size: 7px; }
+    #ui171Settlement .bottom-nav { display: flex; justify-content: space-around; align-items: end; min-height: 57px; padding: 7px 3px 8px; border-top: 1px solid var(--s-line); background: var(--s-panel); }
+    #ui171Settlement .navitem { min-width: 37px; color: var(--s-muted); text-align: center; font-size: 8px; line-height: 1.3; }
+    #ui171Settlement .navitem i { display: block; margin-bottom: 2px; font-size: 15px; font-style: normal; line-height: 1.2; }
+    #ui171Settlement .navitem.active { color: var(--s-blue); font-weight: 650; }
+    #ui171Settlement .navitem.capture { color: var(--s-blue); font-weight: 650; }
+    #ui171Settlement .navitem.capture i { width: 40px; height: 40px; display: grid; place-items: center; margin: -19px auto 3px; border-radius: 50%; background: var(--s-blue); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.25); }
+    #ui171Settlement .browser { overflow: hidden; border: 1px solid var(--s-line); border-radius: 14px; background: var(--s-bg); box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171Settlement .browserbar { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid var(--s-line); }
+    #ui171Settlement .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--s-line); }
+    #ui171Settlement .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 520px; }
+    #ui171Settlement .sidebar { padding: 15px 9px; border-right: 1px solid var(--s-line); background: var(--s-panel); }
+    #ui171Settlement .side-brand { margin: 0 0 16px 5px; font-size: 12px; font-weight: 650; }
+    #ui171Settlement .side-link { display: flex; align-items: center; gap: 7px; min-height: 34px; margin: 3px 0; padding: 6px 7px; border-radius: 8px; color: var(--s-muted); font-size: 9px; }
+    #ui171Settlement .side-link.active { background: var(--s-blue-soft); color: var(--s-blue); font-weight: 650; }
+    #ui171Settlement .web-main { min-width: 0; padding: 16px; }
+    #ui171Settlement .web-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+    #ui171Settlement .web-head h3 { margin: 0; font-size: 17px; }
+    #ui171Settlement .web-head p { margin: 3px 0 0; color: var(--s-muted); font-size: 9px; }
+    #ui171Settlement .web .month { padding: 8px 10px; font-size: 9px; }
+    #ui171Settlement .web-intro { margin: 0 0 10px; padding: 9px 11px; border-radius: 9px; background: var(--s-blue-soft); color: var(--s-muted); font-size: 8px; line-height: 1.5; }
+    #ui171Settlement .member-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    #ui171Settlement .web .balance-card { padding: 12px; border: 1px solid var(--s-line); }
+    #ui171Settlement .web .avatar { width: 34px; height: 34px; font-size: 11px; }
+    #ui171Settlement .web .person-name { font-size: 11px; }
+    #ui171Settlement .web .balance-label { font-size: 8px; }
+    #ui171Settlement .web .person-amount { margin: 8px 0 9px 41px; font-size: 21px; }
+    #ui171Settlement .web .numbers { margin-left: 41px; font-size: 8px; }
+    #ui171Settlement .web .numbers b { font-size: 9px; }
+    #ui171Settlement .web .action { width: auto; min-width: 160px; margin-top: 10px; padding: 9px 14px; font-size: 9px; }
+    #ui171Settlement .web .transfer-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+    #ui171Settlement .web .transfer-actions .action { min-width: 0; margin: 0; padding: 8px 12px; white-space: nowrap; }
+    #ui171Settlement .web .transfer-actions .help { flex: 1; margin: 0; }
+    #ui171Settlement .web .history { margin-top: 12px; padding: 12px; border: 1px solid var(--s-line); }
+    #ui171Settlement .web .history-head strong { font-size: 10px; }
+    #ui171Settlement .web .history-head span { font-size: 8px; }
+    #ui171Settlement .web .empty { padding: 13px 2px 8px; font-size: 8px; }
+    #ui171Settlement .help { margin-top: 10px; color: var(--s-muted); font-size: 8px; }
+    @media (max-width: 780px) {
+      #ui171Settlement .screens { grid-template-columns: 1fr; }
+      #ui171Settlement .phone { max-width: 340px; }
+      #ui171Settlement .web-layout { grid-template-columns: 82px 1fr; min-height: 430px; }
+      #ui171Settlement .sidebar { padding: 12px 5px; }
+      #ui171Settlement .side-link { gap: 3px; padding: 5px; font-size: 8px; }
+      #ui171Settlement .web-main { padding: 11px 9px; }
+      #ui171Settlement .member-grid { grid-template-columns: 1fr; }
+      #ui171Settlement .web-head { align-items: start; flex-wrap: wrap; }
+      #ui171Settlement .web .transfer-actions { flex-wrap: wrap; }
+    }
+  </style>
+  <div class="intro"><h2>家族で立て替えを精算する</h2><p>「誰がいくら受け取る／支払うか」を先に示し、実際に精算した記録を残す画面です。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの精算画面">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div>
+        <div class="phone-top"><span class="back">‹ 家計</span><span class="phone-title">立て替えの精算</span><span class="back">　</span></div>
+        <main class="phone-main">
+          <div class="heading"><h3>今月の精算</h3><div class="month"><span>‹</span> 2026年12月 <span>›</span></div></div>
+          <p class="explainer">買い物の支払者と、品目ごとの負担分から計算しています。</p>
+          <section class="balance-card receive"><div class="person-head"><span class="avatar">あ</span><span class="person-name">あきさん</span><span class="balance-label">受け取る</span></div><div class="person-amount">¥11,000</div><div class="numbers"><span>立て替えた<b>¥38,000</b></span><span>負担する分<b>¥27,000</b></span></div></section>
+          <section class="balance-card pay"><div class="person-head"><span class="avatar">ゆ</span><span class="person-name">ゆいさん</span><span class="balance-label">支払う</span></div><div class="person-amount">¥11,000</div><div class="numbers"><span>立て替えた<b>¥16,000</b></span><span>負担する分<b>¥27,000</b></span></div></section>
+          <button class="action" type="button">＋ 精算した送金を記録</button>
+          <p class="note">実際の送金は行わず、精算記録を残します</p>
+          <section class="history"><div class="history-head"><strong>今月の精算記録</strong><span>2026年12月</span></div><div class="empty">まだ精算記録はありません</div></section>
+        </main>
+        <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem"><i>⌂</i>ホーム</div><div class="navitem"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem active"><i>◉</i>家計</div><div class="navitem"><i>•••</i>その他</div></nav>
+      </div>
+    </section>
+    <section class="web" aria-label="Webの精算画面">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link">▤　買い物履歴</div><div class="side-link active">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link">⚙　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><h3>立て替えの精算</h3><p>山本家 · メンバー間の支払額を確認できます</p></div><div class="month"><span>‹</span> 2026年12月 <span>›</span></div></div>
+          <p class="web-intro">レシートで実際に支払った額と、品目ごとの負担分の差を表示しています。送金記録を追加すると、残額に反映されます。</p>
+          <div class="member-grid">
+            <section class="balance-card receive"><div class="person-head"><span class="avatar">あ</span><span class="person-name">あきさん</span><span class="balance-label">受け取る</span></div><div class="person-amount">¥11,000</div><div class="numbers"><span>立て替えた<b>¥38,000</b></span><span>負担する分<b>¥27,000</b></span></div></section>
+            <section class="balance-card pay"><div class="person-head"><span class="avatar">ゆ</span><span class="person-name">ゆいさん</span><span class="balance-label">支払う</span></div><div class="person-amount">¥11,000</div><div class="numbers"><span>立て替えた<b>¥16,000</b></span><span>負担する分<b>¥27,000</b></span></div></section>
+          </div>
+          <div class="transfer-actions"><p class="help">実際に精算した送金を記録できます</p><button class="action" type="button">＋ 精算した送金を記録</button></div>
+          <section class="history"><div class="history-head"><strong>今月の精算記録</strong><span>2026年12月</span></div><div class="empty">まだ精算記録はありません</div></section>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>

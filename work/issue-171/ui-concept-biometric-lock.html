@@ -1,0 +1,44 @@
+<div id="ui171BiometricLock" class="viz-dotted-background" aria-label="生体認証ロック画面コンセプト">
+  <style>
+    #ui171BiometricLock { --l-bg: light-dark(#f5f7f8,#171a1e); --l-panel: light-dark(#fff,#22262b); --l-soft: light-dark(#eef3f8,#2b3037); --l-text: light-dark(#17202d,#f1f4f8); --l-muted: light-dark(#687487,#aab3c0); --l-line: light-dark(#dce3ea,#3b424b); --l-blue: light-dark(#2563eb,#82aaff); --l-blue-soft: light-dark(#e8f0ff,#263755); --l-green: light-dark(#17845b,#70d3aa); --l-green-soft: light-dark(#e7f6ef,#233c32); --l-red: light-dark(#c24141,#ff9292); --l-red-soft: light-dark(#ffeded,#472b2b); color: var(--l-text); font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    #ui171BiometricLock * { box-sizing: border-box; }
+    #ui171BiometricLock .intro { margin: 5px 0 16px 4px; } #ui171BiometricLock .intro h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; } #ui171BiometricLock .intro p { margin: 0; color: var(--l-muted); font-size: 13px; }
+    #ui171BiometricLock .screens { display: grid; grid-template-columns: minmax(250px,310px) minmax(600px,1fr); gap: 20px; align-items: start; } #ui171BiometricLock .label { margin: 0 0 7px 4px; color: var(--l-muted); font-size: 12px; }
+    #ui171BiometricLock .phone { max-width: 310px; margin: auto; overflow: hidden; border: 1px solid var(--l-line); border-radius: 30px; background: linear-gradient(155deg,#2255c2,#4777e9 62%,#4a63bd); box-shadow: 0 10px 28px rgba(20,30,45,.16); color: #fff; }
+    #ui171BiometricLock .notch { height: 26px; display: grid; place-items: center; } #ui171BiometricLock .notch i { width: 68px; height: 14px; border-radius: 10px; background: #1c2c55; }
+    #ui171BiometricLock .phone-main { min-height: 535px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 26px 25px 32px; text-align: center; }
+    #ui171BiometricLock .brand { align-self: flex-start; position: absolute; margin-top: -470px; font-size: 9px; font-weight: 700; letter-spacing: .2px; } #ui171BiometricLock .app-sub { align-self: flex-start; position: absolute; margin-top: -451px; color: rgba(255,255,255,.7); font-size: 7px; }
+    #ui171BiometricLock .lock-icon { width: 104px; height: 104px; display: grid; place-items: center; margin-bottom: 19px; border: 1px solid rgba(255,255,255,.24); border-radius: 32px; background: rgba(255,255,255,.13); box-shadow: 0 10px 24px rgba(18,43,105,.20); font-size: 48px; }
+    #ui171BiometricLock h3 { margin: 0; font-size: 21px; letter-spacing: .1px; } #ui171BiometricLock .subtitle { margin: 7px 0 23px; color: rgba(255,255,255,.78); font-size: 9px; }
+    #ui171BiometricLock .member { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 21px; padding: 7px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 22px; background: rgba(255,255,255,.1); }
+    #ui171BiometricLock .avatar { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: var(--l-blue); background: #fff; font-size: 10px; font-weight: 750; }
+    #ui171BiometricLock .member span:last-child { font-size: 8px; font-weight: 650; }
+    #ui171BiometricLock .bio-button { width: 100%; padding: 12px 10px; border-radius: 11px; color: #244da9; background: #fff; box-shadow: 0 4px 12px rgba(20,43,93,.14); font-size: 9px; font-weight: 750; }
+    #ui171BiometricLock .retry { margin-top: 8px; color: #ffe2df; font-size: 7px; }
+    #ui171BiometricLock .password { margin-top: 16px; padding: 7px 10px; color: #fff; font-size: 8px; text-decoration: underline; text-underline-offset: 3px; }
+    #ui171BiometricLock .privacy { margin-top: 23px; color: rgba(255,255,255,.65); font-size: 6px; }
+    #ui171BiometricLock .browser { overflow: hidden; border: 1px solid var(--l-line); border-radius: 14px; background: var(--l-bg); box-shadow: 0 10px 28px rgba(20,30,45,.10); } #ui171BiometricLock .browserbar { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid var(--l-line); } #ui171BiometricLock .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--l-line); }
+    #ui171BiometricLock .web-panel { min-height: 535px; display: grid; place-items: center; padding: 28px; } #ui171BiometricLock .web-card { width: min(470px,100%); padding: 22px; border: 1px solid var(--l-line); border-radius: 16px; background: var(--l-panel); }
+    #ui171BiometricLock .web-label { display: inline-flex; padding: 5px 8px; border-radius: 11px; color: var(--l-muted); background: var(--l-soft); font-size: 7px; font-weight: 650; }
+    #ui171BiometricLock .web-card h3 { margin: 15px 0 6px; font-size: 17px; } #ui171BiometricLock .web-card > p { margin: 0; color: var(--l-muted); font-size: 9px; line-height: 1.6; }
+    #ui171BiometricLock .web-info { display: flex; gap: 10px; margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--l-blue-soft); color: var(--l-blue); font-size: 8px; line-height: 1.5; }
+    #ui171BiometricLock .web-info strong { display: block; margin-bottom: 3px; font-size: 9px; } #ui171BiometricLock .web-info span:last-child { color: var(--l-muted); }
+    #ui171BiometricLock .web-current { margin-top: 16px; padding: 12px; border: 1px solid var(--l-line); border-radius: 10px; } #ui171BiometricLock .web-current small { color: var(--l-muted); font-size: 7px; } #ui171BiometricLock .web-current strong { display: block; margin-top: 3px; font-size: 9px; }
+    #ui171BiometricLock .web-note { margin-top: 13px; color: var(--l-muted); font-size: 7px; line-height: 1.5; }
+    @media (max-width: 820px) { #ui171BiometricLock .screens { grid-template-columns: 1fr; } #ui171BiometricLock .phone { max-width: 340px; } #ui171BiometricLock .web-panel { min-height: 380px; padding: 15px; } }
+  </style>
+  <div class="intro"><h2>いつもの端末なら、すぐにロック解除</h2><p>ログイン状態を保ちながら、端末の生体認証でアプリを素早く再開します。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの生体認証ロック"><p class="label">スマートフォン</p><div class="phone"><div class="notch"><i></i></div><main class="phone-main"><div class="brand">RecAIpt</div><div class="app-sub">山本家の家計</div>
+      <div class="lock-icon">⌑</div><h3>おかえりなさい</h3><p class="subtitle">生体認証でロックを解除できます</p>
+      <div class="member"><span class="avatar">山</span><span>山本さん としてログイン中</span></div>
+      <div class="bio-button">顔・指紋でロック解除</div><div class="retry">認証できない場合は、もう一度お試しください</div>
+      <div class="password">パスワードでログイン</div><div class="privacy">認証情報は端末のOSで確認されます</div>
+    </main></div></section>
+    <section class="web" aria-label="Webでは生体認証ロックを使用しない"><p class="label">Web</p><div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-panel"><article class="web-card"><span class="web-label">Web版には生体ロック画面はありません</span><h3>ブラウザーでは通常のログインを使用</h3><p>生体認証ロックは、端末の顔・指紋認証を使うアプリ用の画面です。Web版ではブラウザーのログイン状態に従い、認証が必要な場合はログイン画面を表示します。</p>
+        <div class="web-info"><span>ⓘ</span><span><strong>スマートフォンアプリの画面です</strong>Web版と同じUIに無理に合わせず、端末に合った解除方法を使います。</span></div>
+        <div class="web-current"><small>アプリで生体認証に失敗したとき</small><strong>パスワードでログインへ進めます</strong></div>
+        <p class="web-note">この案では、生体認証を使わないWebの動作も明示しています。パスワードによるログインの見た目は、承認済みのログイン画面案を共通で使います。</p>
+      </article></div></div></section>
+  </div>
+</div>

@@ -1,0 +1,132 @@
+<div id="ui171ImageCompare" class="viz-dotted-background" aria-label="レシート画像と買い物明細を見比べる画面コンセプト">
+  <style>
+    #ui171ImageCompare {
+      --c-bg: light-dark(#f6f7f8, #16181b);
+      --c-panel: light-dark(#ffffff, #22252a);
+      --c-soft: light-dark(#edf3fa, #2b3038);
+      --c-text: light-dark(#17202d, #f1f4f8);
+      --c-muted: light-dark(#687487, #aab3c0);
+      --c-line: light-dark(#dce2e8, #3b424c);
+      --c-blue: light-dark(#2563eb, #82aaff);
+      --c-blue-soft: light-dark(#e8f0ff, #263755);
+      --c-warm: light-dark(#fff3df, #423326);
+      color: var(--c-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171ImageCompare * { box-sizing: border-box; }
+    #ui171ImageCompare .intro { margin: 5px 0 16px 4px; }
+    #ui171ImageCompare h2 { font-size: 20px; line-height: 1.3; margin: 0 0 4px; font-weight: 650; }
+    #ui171ImageCompare .intro p { color: var(--c-muted); font-size: 13px; margin: 0; }
+    #ui171ImageCompare .screens { display: grid; grid-template-columns: minmax(240px, 310px) minmax(520px, 1fr); gap: 20px; align-items: start; }
+    #ui171ImageCompare .label { color: var(--c-muted); font-size: 12px; margin: 0 0 7px 4px; }
+    #ui171ImageCompare .phone { max-width: 310px; margin: auto; border: 1px solid var(--c-line); border-radius: 30px; overflow: hidden; background: var(--c-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171ImageCompare .notch { height: 26px; display: grid; place-items: center; }
+    #ui171ImageCompare .notch i { display: block; width: 68px; height: 14px; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171ImageCompare .topbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: var(--c-panel); border-bottom: 1px solid var(--c-line); }
+    #ui171ImageCompare .back { color: var(--c-blue); font-size: 9px; }
+    #ui171ImageCompare .top-title { font-size: 10px; font-weight: 650; }
+    #ui171ImageCompare .phone-main { padding: 11px 12px 14px; }
+    #ui171ImageCompare .receipt-heading { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+    #ui171ImageCompare .receipt-heading strong { font-size: 11px; }
+    #ui171ImageCompare .receipt-heading span { color: var(--c-muted); font-size: 8px; }
+    #ui171ImageCompare .image-window { height: 208px; display: grid; place-items: center; background: var(--c-warm); border-radius: 10px; position: relative; overflow: hidden; }
+    #ui171ImageCompare .paper { width: 142px; min-height: 190px; background: light-dark(#fff,#36393f); box-shadow: 0 3px 12px rgba(20,30,45,.17); padding: 10px 10px; color: var(--c-muted); transform: rotate(-.5deg); }
+    #ui171ImageCompare .paper strong { display: block; text-align: center; color: var(--c-text); font-size: 8px; margin-bottom: 6px; }
+    #ui171ImageCompare .paper small { display: block; text-align: center; font-size: 6px; margin-bottom: 7px; }
+    #ui171ImageCompare .paper-row { display: flex; justify-content: space-between; gap: 6px; border-top: 1px dashed var(--c-line); padding: 4px 0; font-size: 6px; }
+    #ui171ImageCompare .paper-total { text-align: right; border-top: 1px solid var(--c-line); margin-top: 4px; padding-top: 5px; color: var(--c-text); font-size: 7px; font-weight: 700; }
+    #ui171ImageCompare .zoom { position: absolute; right: 7px; bottom: 7px; border: 1px solid var(--c-line); border-radius: 7px; padding: 6px 8px; background: var(--c-panel); color: var(--c-blue); font: inherit; font-size: 8px; }
+    #ui171ImageCompare .summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 9px 0; padding: 9px 10px; background: var(--c-panel); border-radius: 10px; }
+    #ui171ImageCompare .summary small { display: block; color: var(--c-muted); font-size: 7px; margin-bottom: 2px; }
+    #ui171ImageCompare .summary strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+    #ui171ImageCompare .items-head { display: flex; justify-content: space-between; align-items: center; margin: 11px 1px 4px; }
+    #ui171ImageCompare .items-head strong { font-size: 9px; }
+    #ui171ImageCompare .items-head span { color: var(--c-muted); font-size: 7px; }
+    #ui171ImageCompare .item { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--c-line); padding: 7px 1px; }
+    #ui171ImageCompare .item-copy { flex: 1; min-width: 0; }
+    #ui171ImageCompare .item-copy strong { display: block; font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ui171ImageCompare .item-copy small { display: block; color: var(--c-muted); font-size: 7px; margin-top: 2px; }
+    #ui171ImageCompare .item-price { font-size: 8px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #ui171ImageCompare .web { border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-bg); overflow: hidden; box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171ImageCompare .browserbar { height: 28px; border-bottom: 1px solid var(--c-line); display: flex; gap: 5px; align-items: center; padding: 0 10px; }
+    #ui171ImageCompare .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--c-line); }
+    #ui171ImageCompare .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 520px; }
+    #ui171ImageCompare .sidebar { background: var(--c-panel); border-right: 1px solid var(--c-line); padding: 15px 9px; }
+    #ui171ImageCompare .side-brand { font-size: 12px; font-weight: 650; margin: 0 0 16px 5px; }
+    #ui171ImageCompare .side-link { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 7px; border-radius: 8px; color: var(--c-muted); font-size: 9px; margin: 3px 0; }
+    #ui171ImageCompare .side-link.active { background: var(--c-blue-soft); color: var(--c-blue); font-weight: 650; }
+    #ui171ImageCompare .web-main { padding: 16px; min-width: 0; }
+    #ui171ImageCompare .web-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    #ui171ImageCompare .web-head h3 { font-size: 16px; }
+    #ui171ImageCompare .web-head p { color: var(--c-muted); font-size: 9px; margin: 3px 0 0; }
+    #ui171ImageCompare .cancel { border: 1px solid var(--c-line); border-radius: 8px; padding: 7px 9px; background: var(--c-panel); color: var(--c-blue); font: inherit; font-size: 8px; }
+    #ui171ImageCompare .compare-grid { display: grid; grid-template-columns: minmax(240px, .9fr) minmax(300px, 1.1fr); gap: 12px; align-items: start; }
+    #ui171ImageCompare .panel { min-width: 0; background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 11px; padding: 12px; }
+    #ui171ImageCompare .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 10px; font-weight: 650; }
+    #ui171ImageCompare .panel-head small { color: var(--c-muted); font-size: 8px; font-weight: 400; }
+    #ui171ImageCompare .receipt-stage { height: 416px; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 13px; border-radius: 8px; background: var(--c-warm); }
+    #ui171ImageCompare .large-paper { width: 240px; min-height: 390px; padding: 20px 18px; background: light-dark(#fff,#36393f); box-shadow: 0 3px 14px rgba(20,30,45,.16); color: var(--c-muted); }
+    #ui171ImageCompare .large-paper strong { display: block; text-align: center; color: var(--c-text); font-size: 11px; margin-bottom: 8px; }
+    #ui171ImageCompare .large-paper small { display: block; text-align: center; font-size: 8px; margin-bottom: 12px; }
+    #ui171ImageCompare .large-paper .paper-row { font-size: 8px; padding: 7px 0; }
+    #ui171ImageCompare .large-paper .paper-total { font-size: 10px; margin-top: 8px; padding-top: 9px; }
+    #ui171ImageCompare .image-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; }
+    #ui171ImageCompare .image-actions span { color: var(--c-muted); font-size: 8px; }
+    #ui171ImageCompare .image-actions button { border: 1px solid var(--c-line); border-radius: 8px; padding: 7px 9px; background: var(--c-panel); color: var(--c-blue); font: inherit; font-size: 8px; }
+    #ui171ImageCompare .receipt-meta { display: flex; justify-content: space-between; align-items: start; gap: 8px; padding: 0 1px 9px; border-bottom: 1px solid var(--c-line); }
+    #ui171ImageCompare .receipt-meta strong { display: block; font-size: 13px; }
+    #ui171ImageCompare .receipt-meta small { display: block; color: var(--c-muted); font-size: 8px; margin-top: 4px; }
+    #ui171ImageCompare .total { font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #ui171ImageCompare .list-title { display: flex; justify-content: space-between; margin: 9px 1px 4px; font-size: 9px; font-weight: 650; }
+    #ui171ImageCompare .list-title span { color: var(--c-muted); font-weight: 400; }
+    #ui171ImageCompare .web .item { padding: 9px 2px; }
+    #ui171ImageCompare .web .item-copy strong { font-size: 9px; }
+    #ui171ImageCompare .web .item-copy small { font-size: 8px; }
+    #ui171ImageCompare .web .item-price { font-size: 9px; }
+    #ui171ImageCompare .tip { margin-top: 9px; padding: 8px 9px; background: var(--c-blue-soft); border-radius: 8px; color: var(--c-muted); font-size: 8px; line-height: 1.5; }
+    @media (max-width: 780px) {
+      #ui171ImageCompare .screens { grid-template-columns: 1fr; }
+      #ui171ImageCompare .phone { max-width: 340px; }
+      #ui171ImageCompare .web-layout { grid-template-columns: 82px 1fr; min-height: 420px; }
+      #ui171ImageCompare .sidebar { padding: 12px 5px; }
+      #ui171ImageCompare .side-link { font-size: 8px; gap: 3px; padding: 5px; }
+      #ui171ImageCompare .web-main { padding: 11px 9px; }
+      #ui171ImageCompare .compare-grid { grid-template-columns: 1fr; }
+      #ui171ImageCompare .receipt-stage { height: 250px; }
+      #ui171ImageCompare .large-paper { width: 180px; min-height: 350px; }
+    }
+  </style>
+  <div class="intro"><h2>画像と明細を見比べる</h2><p>明細画面の「画像と明細を見比べる」から開き、確認後は元の明細に戻れます。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの画像比較">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div>
+        <div class="topbar"><span class="back">‹ 明細へ戻る</span><span class="top-title">画像と明細</span><span class="back">　</span></div>
+        <main class="phone-main">
+          <div class="receipt-heading"><strong>スーパーみなみ</strong><span>12月14日 · 12:18</span></div>
+          <div class="image-window"><div class="paper"><strong>スーパーみなみ</strong><small>2026年12月14日（日）12:18</small><div class="paper-row"><span>食パン 6枚切</span><span>198</span></div><div class="paper-row"><span>牛乳 1,000mL</span><span>238</span></div><div class="paper-row"><span>卵 10個</span><span>268</span></div><div class="paper-row"><span>ほか5点</span><span>3,138</span></div><div class="paper-total">合計　3,842円</div></div><button class="zoom" type="button">画像を拡大</button></div>
+          <div class="summary"><div><small>明細の合計</small><strong>¥3,842</strong></div><span class="back">レシート合計と一致</span></div>
+          <div class="items-head"><strong>買ったもの 8点</strong><span>下へスクロール</span></div>
+          <div class="item"><div class="item-copy"><strong>食パン 6枚切</strong><small>単価 ¥198 · 数量 1</small></div><span class="item-price">¥198</span></div>
+          <div class="item"><div class="item-copy"><strong>牛乳 1,000mL</strong><small>単価 ¥238 · 数量 1</small></div><span class="item-price">¥238</span></div>
+          <div class="item"><div class="item-copy"><strong>卵 10個</strong><small>単価 ¥268 · 数量 1</small></div><span class="item-price">¥268</span></div>
+          <div class="item"><div class="item-copy"><strong>ほか5点</strong><small>明細合計 ¥3,138</small></div><span class="item-price">¥3,138</span></div>
+          <p class="muted">文字が小さい場合は「画像を拡大」で確認し、閉じるとこの位置に戻ります。</p>
+        </main>
+      </div>
+    </section>
+    <section aria-label="Webの画像比較">
+      <p class="label">Web</p>
+      <div class="web"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link active">▤　買い物履歴</div><div class="side-link">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link">⚙　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><h3>画像と明細を見比べる</h3><p>スーパーみなみ · 2026年12月14日（日）12:18</p></div><button class="cancel" type="button">‹ 明細へ戻る</button></div>
+          <div class="compare-grid">
+            <section class="panel"><div class="panel-head"><span>レシート画像</span><small>拡大して確認できます</small></div><div class="receipt-stage"><div class="large-paper"><strong>スーパーみなみ</strong><small>2026年12月14日（日）12:18</small><div class="paper-row"><span>食パン 6枚切</span><span>198</span></div><div class="paper-row"><span>牛乳 1,000mL</span><span>238</span></div><div class="paper-row"><span>卵 10個</span><span>268</span></div><div class="paper-row"><span>ほか5点</span><span>3,138</span></div><div class="paper-total">合計　3,842円</div></div></div><div class="image-actions"><span>マウスホイール / ＋ − で拡大縮小</span><button type="button">拡大表示</button></div></section>
+            <section class="panel"><div class="receipt-meta"><div><strong>スーパーみなみ</strong><small>電話番号 011-123-4567 · 山本さん</small></div><span class="total">¥3,842</span></div><div class="list-title"><span>買ったもの</span><span>8点</span></div><div class="item"><div class="item-copy"><strong>食パン 6枚切</strong><small>単価 ¥198 · 数量 1 · 食品</small></div><span class="item-price">¥198</span></div><div class="item"><div class="item-copy"><strong>牛乳 1,000mL</strong><small>単価 ¥238 · 数量 1 · 食品</small></div><span class="item-price">¥238</span></div><div class="item"><div class="item-copy"><strong>卵 10個</strong><small>単価 ¥268 · 数量 1 · 食品</small></div><span class="item-price">¥268</span></div><div class="item"><div class="item-copy"><strong>ほか5点</strong><small>明細合計 ¥3,138 · 食品</small></div><span class="item-price">¥3,138</span></div><div class="summary"><div><small>明細合計</small><strong>¥3,842</strong></div><span class="back">レシート合計と一致</span></div><div class="tip">画像は左に表示したまま、明細を右で確認できます。画像を拡大しても選択中のレシートは変わりません。</div></section>
+          </div>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>

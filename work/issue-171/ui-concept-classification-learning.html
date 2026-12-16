@@ -1,0 +1,125 @@
+<div id="ui171Learning" class="viz-dotted-background" aria-label="分類学習データ画面コンセプト">
+  <style>
+    #ui171Learning {
+      --l-bg: light-dark(#f5f7f8, #171a1e); --l-panel: light-dark(#fff, #22262b); --l-soft: light-dark(#eef3f8, #2b3037);
+      --l-text: light-dark(#17202d, #f1f4f8); --l-muted: light-dark(#687487, #aab3c0); --l-line: light-dark(#dce3ea, #3b424b);
+      --l-blue: light-dark(#2563eb, #82aaff); --l-blue-soft: light-dark(#e8f0ff, #263755); --l-orange: light-dark(#c66b24, #ffbd79);
+      --l-orange-soft: light-dark(#fff1e3, #403328); --l-green: light-dark(#17845b, #70d3aa); --l-green-soft: light-dark(#e7f6ef, #233c32);
+      --l-red: light-dark(#bd4b43, #ff958b); --l-red-soft: light-dark(#fff0ee, #442b2a);
+      color: var(--l-text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171Learning * { box-sizing: border-box; }
+    #ui171Learning .intro { margin: 5px 0 16px 4px; } #ui171Learning .intro h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; }
+    #ui171Learning .intro p { margin: 0; color: var(--l-muted); font-size: 13px; }
+    #ui171Learning .screens { display: grid; grid-template-columns: minmax(250px,310px) minmax(600px,1fr); gap: 20px; align-items: start; }
+    #ui171Learning .label { margin: 0 0 7px 4px; color: var(--l-muted); font-size: 12px; }
+    #ui171Learning .phone { max-width: 310px; margin: auto; overflow: hidden; border: 1px solid var(--l-line); border-radius: 30px; background: var(--l-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171Learning .notch { height: 26px; display: grid; place-items: center; } #ui171Learning .notch i { width: 68px; height: 14px; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171Learning .topbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid var(--l-line); background: var(--l-panel); }
+    #ui171Learning .brand { font-size: 9px; font-weight: 650; } #ui171Learning .family { color: var(--l-muted); font-size: 7px; }
+    #ui171Learning .phone-main { padding: 12px 12px 14px; } #ui171Learning .phone-head { display: flex; gap: 6px; margin: 0 0 10px; color: var(--l-muted); font-size: 8px; }
+    #ui171Learning .phone-head strong { color: var(--l-text); font-size: 13px; }
+    #ui171Learning .intro-card { padding: 10px; border-radius: 11px; background: var(--l-blue-soft); }
+    #ui171Learning .intro-card strong { display: block; font-size: 9px; } #ui171Learning .intro-card p { margin: 3px 0 0; color: var(--l-muted); font-size: 7px; line-height: 1.45; }
+    #ui171Learning .tabs { display: flex; gap: 5px; margin: 10px 0; } #ui171Learning .tab { padding: 5px 8px; border: 1px solid var(--l-line); border-radius: 14px; color: var(--l-muted); background: var(--l-panel); font-size: 7px; white-space: nowrap; }
+    #ui171Learning .tab.active { border-color: var(--l-blue); color: var(--l-blue); background: var(--l-blue-soft); font-weight: 650; }
+    #ui171Learning .group-label { margin: 10px 2px 5px; color: var(--l-muted); font-size: 7px; font-weight: 650; }
+    #ui171Learning .record { padding: 9px; margin: 5px 0; border: 1px solid var(--l-line); border-radius: 10px; background: var(--l-panel); }
+    #ui171Learning .record-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; }
+    #ui171Learning .record-name { min-width: 0; } #ui171Learning .record-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; }
+    #ui171Learning .record-name small { display: block; margin-top: 3px; color: var(--l-muted); font-size: 6px; }
+    #ui171Learning .pill { padding: 4px 6px; border-radius: 10px; color: var(--l-green); background: var(--l-green-soft); font-size: 6px; white-space: nowrap; }
+    #ui171Learning .pill.readonly { color: var(--l-muted); background: var(--l-soft); }
+    #ui171Learning .record-type { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--l-line); }
+    #ui171Learning .record-type span { color: var(--l-muted); font-size: 6px; } #ui171Learning .record-type strong { font-size: 7px; }
+    #ui171Learning .disable-link { margin-top: 7px; padding: 5px 0 0; color: var(--l-red); text-align: right; font-size: 7px; font-weight: 650; }
+    #ui171Learning .audit { margin-top: 7px; padding: 6px; border-radius: 7px; background: var(--l-soft); color: var(--l-muted); font-size: 6px; line-height: 1.45; }
+    #ui171Learning .modal-shade { position: relative; margin: 9px -12px -14px; padding: 11px 12px 12px; border-top: 1px solid var(--l-line); border-radius: 16px 16px 0 0; background: var(--l-panel); box-shadow: 0 -5px 18px rgba(20,30,45,.08); }
+    #ui171Learning .grip { width: 28px; height: 3px; margin: 0 auto 8px; border-radius: 3px; background: var(--l-line); }
+    #ui171Learning .modal-head { display: flex; align-items: center; justify-content: space-between; } #ui171Learning .modal-head strong { font-size: 10px; }
+    #ui171Learning .warning { margin: 7px 0; padding: 7px; border-radius: 8px; color: var(--l-orange); background: var(--l-orange-soft); font-size: 7px; line-height: 1.4; }
+    #ui171Learning .target { margin: 7px 0; padding: 7px; border-radius: 8px; background: var(--l-soft); } #ui171Learning .target small { display: block; color: var(--l-muted); font-size: 6px; } #ui171Learning .target strong { display: block; margin-top: 2px; font-size: 8px; }
+    #ui171Learning .field-label { display: block; margin: 7px 0 4px; color: var(--l-muted); font-size: 7px; }
+    #ui171Learning .textarea { min-height: 34px; padding: 7px 8px; border: 1px solid var(--l-line); border-radius: 8px; color: var(--l-muted); font-size: 7px; }
+    #ui171Learning .actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+    #ui171Learning .button { padding: 7px 9px; border: 1px solid var(--l-line); border-radius: 8px; color: var(--l-text); background: var(--l-panel); font: inherit; font-size: 7px; }
+    #ui171Learning .button.danger { border-color: var(--l-red); color: #fff; background: var(--l-red); font-weight: 700; }
+    #ui171Learning .bottom-nav { display: flex; justify-content: space-around; align-items: end; min-height: 54px; padding: 7px 3px; border-top: 1px solid var(--l-line); background: var(--l-panel); }
+    #ui171Learning .navitem { min-width: 37px; color: var(--l-muted); text-align: center; font-size: 7px; } #ui171Learning .navitem i { display: block; margin-bottom: 2px; font-size: 14px; font-style: normal; }
+    #ui171Learning .navitem.active, #ui171Learning .navitem.capture { color: var(--l-blue); font-weight: 650; } #ui171Learning .navitem.capture i { width: 38px; height: 38px; display: grid; place-items: center; margin: -18px auto 2px; border-radius: 50%; color: #fff; background: var(--l-blue); }
+    #ui171Learning .browser { overflow: hidden; border: 1px solid var(--l-line); border-radius: 14px; background: var(--l-bg); box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171Learning .browserbar { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid var(--l-line); } #ui171Learning .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--l-line); }
+    #ui171Learning .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 570px; } #ui171Learning .sidebar { padding: 15px 9px; border-right: 1px solid var(--l-line); background: var(--l-panel); }
+    #ui171Learning .side-brand { margin: 0 0 16px 5px; font-size: 12px; font-weight: 650; } #ui171Learning .side-link { min-height: 34px; margin: 3px 0; padding: 7px; border-radius: 8px; color: var(--l-muted); font-size: 9px; }
+    #ui171Learning .side-link.active { color: var(--l-blue); background: var(--l-blue-soft); font-weight: 650; }
+    #ui171Learning .web-main { min-width: 0; padding: 17px; } #ui171Learning .web-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 13px; }
+    #ui171Learning .web-head h3 { margin: 0; font-size: 17px; } #ui171Learning .web-head p { margin: 3px 0 0; color: var(--l-muted); font-size: 9px; }
+    #ui171Learning .web-intro { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 11px; background: var(--l-blue-soft); }
+    #ui171Learning .web-intro .mark { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border-radius: 11px; color: var(--l-blue); background: var(--l-panel); font-size: 16px; }
+    #ui171Learning .web-intro strong { display: block; font-size: 10px; } #ui171Learning .web-intro small { display: block; margin-top: 3px; color: var(--l-muted); font-size: 8px; }
+    #ui171Learning .web-tabs { display: flex; gap: 6px; margin: 12px 0; } #ui171Learning .web-tabs .tab { padding: 7px 10px; font-size: 8px; }
+    #ui171Learning .web-grid { display: grid; grid-template-columns: minmax(280px,1fr) minmax(270px,.85fr); gap: 12px; align-items: start; }
+    #ui171Learning .web-records { display: grid; gap: 7px; } #ui171Learning .web-record { padding: 11px; border: 1px solid var(--l-line); border-radius: 11px; background: var(--l-panel); }
+    #ui171Learning .web-record.selected { border-color: var(--l-blue); box-shadow: 0 0 0 1px var(--l-blue); }
+    #ui171Learning .web-record .record-name strong { font-size: 9px; } #ui171Learning .web-record .record-name small { font-size: 7px; }
+    #ui171Learning .web-record .record-type { margin-top: 9px; padding-top: 8px; } #ui171Learning .web-record .record-type span { font-size: 7px; } #ui171Learning .web-record .record-type strong { font-size: 8px; }
+    #ui171Learning .web-record .disable-link { font-size: 8px; } #ui171Learning .web-record .audit { font-size: 7px; }
+    #ui171Learning .side-panel { padding: 13px; border: 1px solid var(--l-line); border-radius: 12px; background: var(--l-panel); }
+    #ui171Learning .side-panel h4 { margin: 0; font-size: 11px; } #ui171Learning .side-panel p { margin: 5px 0 0; color: var(--l-muted); font-size: 8px; line-height: 1.5; }
+    #ui171Learning .panel-rule { height: 1px; margin: 10px 0; background: var(--l-line); }
+    #ui171Learning .panel-section { margin-top: 9px; } #ui171Learning .panel-section strong { display: block; font-size: 8px; } #ui171Learning .panel-section small { display: block; margin-top: 3px; color: var(--l-muted); font-size: 7px; line-height: 1.5; }
+    #ui171Learning .history-card { margin-top: 10px; padding: 9px; border: 1px dashed var(--l-line); border-radius: 9px; color: var(--l-muted); font-size: 7px; line-height: 1.5; }
+    #ui171Learning .web-modal { margin-top: 12px; padding: 12px; border: 1px solid var(--l-line); border-radius: 11px; background: var(--l-bg); }
+    #ui171Learning .web-modal .modal-head strong { font-size: 9px; } #ui171Learning .web-modal .warning { font-size: 7px; }
+    @media (max-width: 820px) { #ui171Learning .screens { grid-template-columns: 1fr; } #ui171Learning .phone { max-width: 340px; } #ui171Learning .web-layout { grid-template-columns: 82px 1fr; min-height: 500px; } #ui171Learning .sidebar { padding: 12px 5px; } #ui171Learning .side-link { padding: 5px; font-size: 8px; } #ui171Learning .web-main { padding: 11px 9px; } #ui171Learning .web-grid { grid-template-columns: 1fr; } }
+  </style>
+  <div class="intro"><h2>分類の学びを見守り、必要なら整える</h2><p>家族の商品名から覚えた分類は理由を残して無効化。確定履歴は参照専用として分けて表示します。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの分類学習データ">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div>
+        <div class="topbar"><div><div class="brand">RecAIpt</div><div class="family">山本家の家計</div></div><span style="color:var(--l-muted);font-size:9px">‹ その他</span></div>
+        <main class="phone-main">
+          <div class="phone-head"><span>買い物を整える</span><span>›</span><strong>分類学習データ</strong></div>
+          <div class="intro-card"><strong>家族の分類ルールを確認</strong><p>商品名から覚えた分類を見直せます。確定履歴は記録として残り、変更できません。</p></div>
+          <div class="tabs"><span class="tab active">すべて</span><span class="tab">世帯辞書</span><span class="tab">確定履歴</span></div>
+          <div class="group-label">世帯辞書 · 有効</div>
+          <article class="record"><div class="record-top"><div class="record-name"><strong>北海道ミルク食パン</strong><small>同じ商品名の分類に使用</small></div><span class="pill">有効</span></div><div class="record-type"><span>商品種別</span><strong>パン・シリアル</strong></div><div class="disable-link">無効化する　›</div></article>
+          <article class="record"><div class="record-top"><div class="record-name"><strong>キッチン用ポリ袋</strong><small>更新: 2026年12月12日</small></div><span class="pill">有効</span></div><div class="record-type"><span>商品種別</span><strong>日用品</strong></div></article>
+          <div class="group-label">確定履歴 · 参照専用</div>
+          <article class="record"><div class="record-top"><div class="record-name"><strong>プレーンヨーグルト</strong><small>確定した分類の記録</small></div><span class="pill readonly">変更不可</span></div><div class="record-type"><span>商品種別</span><strong>乳製品</strong></div></article>
+          <section class="modal-shade" aria-label="学習データ無効化の確認">
+            <div class="grip"></div><div class="modal-head"><strong>この学習データを無効化</strong><span style="color:var(--l-muted);font-size:10px">×</span></div>
+            <div class="warning">今後、同じ商品名の分類にこの記録を使わなくなります。すでに保存したレシートの分類は変わりません。</div>
+            <div class="target"><small>商品名 · 商品種別</small><strong>北海道ミルク食パン · パン・シリアル</strong></div>
+            <label class="field-label">無効化する理由（必須）</label><div class="textarea">例: 商品種別の対応付けが誤っているため</div>
+            <div class="actions"><button class="button" type="button">キャンセル</button><button class="button danger" type="button">無効化</button></div>
+          </section>
+        </main>
+        <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem"><i>⌂</i>ホーム</div><div class="navitem"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem"><i>◉</i>家計</div><div class="navitem active"><i>•••</i>その他</div></nav>
+      </div>
+    </section>
+    <section class="web" aria-label="Webの分類学習データ">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link">▤　買い物履歴</div><div class="side-link">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link active">•••　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><h3>分類学習データ</h3><p>商品名から覚えた分類を確認・整理します</p></div><span style="color:var(--l-muted);font-size:8px">‹ その他</span></div>
+          <div class="web-intro"><span class="mark">✦</span><span><strong>家族の分類ルールを確認</strong><small>世帯辞書は理由を残して無効化できます。確定履歴は記録として残ります。</small></span></div>
+          <div class="web-tabs"><span class="tab active">すべて</span><span class="tab">世帯辞書</span><span class="tab">確定履歴</span></div>
+          <div class="web-grid">
+            <section class="web-records" aria-label="分類学習データ一覧">
+              <article class="web-record selected"><div class="record-top"><div class="record-name"><strong>北海道ミルク食パン</strong><small>世帯辞書 · 更新: 2026年12月14日</small></div><span class="pill">有効</span></div><div class="record-type"><span>商品種別</span><strong>パン・シリアル</strong></div><div class="disable-link">無効化する　›</div></article>
+              <article class="web-record"><div class="record-top"><div class="record-name"><strong>キッチン用ポリ袋</strong><small>世帯辞書 · 更新: 2026年12月12日</small></div><span class="pill">有効</span></div><div class="record-type"><span>商品種別</span><strong>日用品</strong></div><div class="disable-link">無効化する　›</div></article>
+              <article class="web-record"><div class="record-top"><div class="record-name"><strong>プレーンヨーグルト</strong><small>確定履歴 · 更新: 2026年12月11日</small></div><span class="pill readonly">参照専用</span></div><div class="record-type"><span>商品種別</span><strong>乳製品</strong></div></article>
+              <article class="web-record"><div class="record-top"><div class="record-name"><strong>季節の花苗</strong><small>世帯辞書 · 無効化済み</small></div><span class="pill readonly">無効</span></div><div class="record-type"><span>商品種別</span><strong>園芸用品</strong></div><div class="audit">無効化理由: 食品以外の商品に誤って分類されていたため<br>操作: 山本さん · 2026年12月10日</div></article>
+            </section>
+            <aside class="side-panel"><h4>この記録について</h4><p>世帯辞書は、同じ商品名を分類するときに再利用される学習データです。</p><div class="panel-rule"></div><div class="panel-section"><strong>有効な世帯辞書</strong><small>今後の商品分類に利用されます。誤りがあれば、理由を記録して無効化できます。</small></div><div class="panel-section"><strong>確定履歴</strong><small>過去に確定した記録です。参照のみで、削除・変更はできません。</small></div><div class="history-card">無効化した記録と理由は監査記録として残り、あとから確認できます。</div>
+              <div class="web-modal"><div class="modal-head"><strong>無効化の理由を記録</strong><span style="color:var(--l-muted)">×</span></div><div class="warning">今後の分類に使われなくなります。すでに保存したレシートの分類は変わりません。</div><div class="target"><small>北海道ミルク食パン · パン・シリアル</small></div><label class="field-label">理由（必須）</label><div class="textarea">商品種別の対応付けが誤っているため</div><div class="actions"><button class="button" type="button">キャンセル</button><button class="button danger" type="button">無効化</button></div></div>
+            </aside>
+          </div>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,105 @@
+<div id="ui171SpendingBreakdown" class="viz-dotted-background" aria-label="家計の支出内訳画面コンセプト">
+  <style>
+    #ui171SpendingBreakdown {
+      --b-bg: light-dark(#f5f7f8, #171a1e); --b-panel: light-dark(#fff, #22262b); --b-soft: light-dark(#eef3f8, #2b3037);
+      --b-text: light-dark(#17202d, #f1f4f8); --b-muted: light-dark(#687487, #aab3c0); --b-line: light-dark(#dce3ea, #3b424b);
+      --b-blue: light-dark(#2563eb, #82aaff); --b-blue-soft: light-dark(#e8f0ff, #263755); --b-green: light-dark(#17845b, #70d3aa);
+      --b-purple: light-dark(#8062c5, #b8a0f4); --b-orange: light-dark(#d77b2b, #ffbd79); --b-pink: light-dark(#c35c92, #f0a0c5);
+      color: var(--b-text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171SpendingBreakdown * { box-sizing: border-box; }
+    #ui171SpendingBreakdown .intro { margin: 5px 0 16px 4px; } #ui171SpendingBreakdown .intro h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; }
+    #ui171SpendingBreakdown .intro p { margin: 0; color: var(--b-muted); font-size: 13px; }
+    #ui171SpendingBreakdown .screens { display: grid; grid-template-columns: minmax(250px,310px) minmax(600px,1fr); gap: 20px; align-items: start; }
+    #ui171SpendingBreakdown .label { margin: 0 0 7px 4px; color: var(--b-muted); font-size: 12px; }
+    #ui171SpendingBreakdown .phone { max-width: 310px; margin: auto; overflow: hidden; border: 1px solid var(--b-line); border-radius: 30px; background: var(--b-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171SpendingBreakdown .notch { height: 26px; display: grid; place-items: center; } #ui171SpendingBreakdown .notch i { width: 68px; height: 14px; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171SpendingBreakdown .topbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid var(--b-line); background: var(--b-panel); }
+    #ui171SpendingBreakdown .brand { font-size: 9px; font-weight: 650; } #ui171SpendingBreakdown .family { color: var(--b-muted); font-size: 7px; }
+    #ui171SpendingBreakdown .phone-main { padding: 12px 12px 16px; } #ui171SpendingBreakdown .back { color: var(--b-blue); font-size: 8px; }
+    #ui171SpendingBreakdown .phone-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 7px 0 10px; }
+    #ui171SpendingBreakdown .phone-head h3 { margin: 0; font-size: 14px; } #ui171SpendingBreakdown .month { padding: 6px 8px; border: 1px solid var(--b-line); border-radius: 8px; background: var(--b-panel); font-size: 7px; white-space: nowrap; }
+    #ui171SpendingBreakdown .total-card { display: flex; align-items: center; justify-content: space-between; padding: 10px; border-radius: 11px; background: var(--b-panel); }
+    #ui171SpendingBreakdown .total-card small { display: block; color: var(--b-muted); font-size: 7px; } #ui171SpendingBreakdown .total-card strong { display: block; margin-top: 3px; font-size: 17px; }
+    #ui171SpendingBreakdown .delta { padding: 5px 7px; border-radius: 12px; color: var(--b-green); background: light-dark(#e7f6ef,#233c32); font-size: 7px; white-space: nowrap; }
+    #ui171SpendingBreakdown .section { margin-top: 12px; } #ui171SpendingBreakdown .section-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 6px; }
+    #ui171SpendingBreakdown .section-head strong { font-size: 9px; } #ui171SpendingBreakdown .section-head span { color: var(--b-muted); font-size: 7px; }
+    #ui171SpendingBreakdown .card { padding: 9px 10px; border: 1px solid var(--b-line); border-radius: 11px; background: var(--b-panel); }
+    #ui171SpendingBreakdown .row { padding: 7px 0; border-bottom: 1px solid var(--b-line); } #ui171SpendingBreakdown .row:last-child { border-bottom: 0; }
+    #ui171SpendingBreakdown .row-top { display: flex; align-items: center; gap: 7px; }
+    #ui171SpendingBreakdown .dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--b-blue); }
+    #ui171SpendingBreakdown .dot.green { background: var(--b-green); } #ui171SpendingBreakdown .dot.purple { background: var(--b-purple); } #ui171SpendingBreakdown .dot.orange { background: var(--b-orange); } #ui171SpendingBreakdown .dot.pink { background: var(--b-pink); }
+    #ui171SpendingBreakdown .name { flex: 1; font-size: 7px; } #ui171SpendingBreakdown .amount { font-size: 7px; font-weight: 650; } #ui171SpendingBreakdown .ratio { width: 24px; color: var(--b-muted); text-align: right; font-size: 6px; }
+    #ui171SpendingBreakdown .track { height: 4px; margin: 5px 31px 0 15px; overflow: hidden; border-radius: 5px; background: var(--b-soft); } #ui171SpendingBreakdown .fill { display: block; height: 100%; border-radius: inherit; background: var(--b-blue); }
+    #ui171SpendingBreakdown .fill.green { background: var(--b-green); } #ui171SpendingBreakdown .fill.purple { background: var(--b-purple); } #ui171SpendingBreakdown .fill.orange { background: var(--b-orange); } #ui171SpendingBreakdown .fill.pink { background: var(--b-pink); }
+    #ui171SpendingBreakdown .trend { padding: 10px; border: 1px solid var(--b-line); border-radius: 11px; background: var(--b-panel); }
+    #ui171SpendingBreakdown .chart { height: 62px; display: flex; align-items: end; justify-content: space-around; gap: 7px; border-bottom: 1px solid var(--b-line); }
+    #ui171SpendingBreakdown .bar-col { height: 100%; display: flex; flex: 1; flex-direction: column; justify-content: end; align-items: center; gap: 3px; color: var(--b-muted); font-size: 6px; }
+    #ui171SpendingBreakdown .bar-col i { width: 14px; min-height: 5px; border-radius: 5px 5px 1px 1px; background: light-dark(#bdd1ff,#3c5d9f); } #ui171SpendingBreakdown .bar-col.current i { background: var(--b-blue); }
+    #ui171SpendingBreakdown .trend-note { display: flex; justify-content: space-between; margin-top: 7px; color: var(--b-muted); font-size: 6px; }
+    #ui171SpendingBreakdown .classification-link { display: flex; align-items: center; gap: 8px; padding: 9px; border: 1px solid var(--b-line); border-radius: 10px; background: var(--b-panel); }
+    #ui171SpendingBreakdown .class-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--b-purple); background: light-dark(#f1ebfc,#342d45); font-size: 12px; }
+    #ui171SpendingBreakdown .class-copy { flex: 1; } #ui171SpendingBreakdown .class-copy strong { display: block; font-size: 7px; } #ui171SpendingBreakdown .class-copy small { display: block; margin-top: 2px; color: var(--b-muted); font-size: 6px; }
+    #ui171SpendingBreakdown .chev { color: var(--b-muted); font-size: 12px; }
+    #ui171SpendingBreakdown .bottom-nav { display: flex; justify-content: space-around; align-items: end; min-height: 54px; padding: 7px 3px; border-top: 1px solid var(--b-line); background: var(--b-panel); }
+    #ui171SpendingBreakdown .navitem { min-width: 37px; color: var(--b-muted); text-align: center; font-size: 7px; } #ui171SpendingBreakdown .navitem i { display: block; margin-bottom: 2px; font-size: 14px; font-style: normal; }
+    #ui171SpendingBreakdown .navitem.active, #ui171SpendingBreakdown .navitem.capture { color: var(--b-blue); font-weight: 650; } #ui171SpendingBreakdown .navitem.capture i { width: 38px; height: 38px; display: grid; place-items: center; margin: -18px auto 2px; border-radius: 50%; color: #fff; background: var(--b-blue); }
+    #ui171SpendingBreakdown .browser { overflow: hidden; border: 1px solid var(--b-line); border-radius: 14px; background: var(--b-bg); box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171SpendingBreakdown .browserbar { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid var(--b-line); } #ui171SpendingBreakdown .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--b-line); }
+    #ui171SpendingBreakdown .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 570px; } #ui171SpendingBreakdown .sidebar { padding: 15px 9px; border-right: 1px solid var(--b-line); background: var(--b-panel); }
+    #ui171SpendingBreakdown .side-brand { margin: 0 0 16px 5px; font-size: 12px; font-weight: 650; } #ui171SpendingBreakdown .side-link { min-height: 34px; margin: 3px 0; padding: 7px; border-radius: 8px; color: var(--b-muted); font-size: 9px; }
+    #ui171SpendingBreakdown .side-link.active { color: var(--b-blue); background: var(--b-blue-soft); font-weight: 650; }
+    #ui171SpendingBreakdown .web-main { min-width: 0; padding: 17px; } #ui171SpendingBreakdown .web-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    #ui171SpendingBreakdown .web-head h3 { margin: 0; font-size: 17px; } #ui171SpendingBreakdown .web-head p { margin: 3px 0 0; color: var(--b-muted); font-size: 9px; }
+    #ui171SpendingBreakdown .web-main .total-card { padding: 13px 15px; } #ui171SpendingBreakdown .web-main .total-card small { font-size: 8px; } #ui171SpendingBreakdown .web-main .total-card strong { font-size: 23px; }
+    #ui171SpendingBreakdown .web-grid { display: grid; grid-template-columns: minmax(340px,1.1fr) minmax(260px,.9fr); gap: 12px; margin-top: 12px; align-items: start; }
+    #ui171SpendingBreakdown .web .section { margin-top: 0; } #ui171SpendingBreakdown .web .section-head strong { font-size: 10px; } #ui171SpendingBreakdown .web .section-head span { font-size: 8px; }
+    #ui171SpendingBreakdown .web .card { padding: 12px 14px; } #ui171SpendingBreakdown .web .row { padding: 9px 0; } #ui171SpendingBreakdown .web .name, #ui171SpendingBreakdown .web .amount { font-size: 8px; } #ui171SpendingBreakdown .web .ratio { font-size: 7px; }
+    #ui171SpendingBreakdown .web .track { height: 5px; margin-top: 6px; } #ui171SpendingBreakdown .web .trend { padding: 13px; } #ui171SpendingBreakdown .web .chart { height: 130px; } #ui171SpendingBreakdown .web .bar-col { font-size: 7px; } #ui171SpendingBreakdown .web .bar-col i { width: 24px; }
+    #ui171SpendingBreakdown .web .trend-note { font-size: 7px; } #ui171SpendingBreakdown .web .classification-link { margin-top: 11px; padding: 11px; } #ui171SpendingBreakdown .web .class-copy strong { font-size: 8px; } #ui171SpendingBreakdown .web .class-copy small { font-size: 7px; }
+    @media (max-width: 820px) { #ui171SpendingBreakdown .screens { grid-template-columns: 1fr; } #ui171SpendingBreakdown .phone { max-width: 340px; } #ui171SpendingBreakdown .web-layout { grid-template-columns: 82px 1fr; min-height: 500px; } #ui171SpendingBreakdown .sidebar { padding: 12px 5px; } #ui171SpendingBreakdown .side-link { padding: 5px; font-size: 8px; } #ui171SpendingBreakdown .web-main { padding: 11px 9px; } #ui171SpendingBreakdown .web-grid { grid-template-columns: 1fr; } }
+  </style>
+  <div class="intro"><h2>支出の中身を、カテゴリごとに確かめる</h2><p>月の合計から内訳へ進み、金額と割合、月ごとの変化をひと続きで確認できます。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの支出内訳">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div>
+        <div class="topbar"><div><div class="brand">RecAIpt</div><div class="family">山本家の家計</div></div><span style="color:var(--b-muted);font-size:9px">⌕</span></div>
+        <main class="phone-main">
+          <div class="back">‹ 今月の家計</div><div class="phone-head"><h3>支出の内訳</h3><span class="month">2026年12月　⌄</span></div>
+          <div class="total-card"><div><small>今月の支出</small><strong>¥68,420</strong></div><span class="delta">先月より 7.9%少なめ</span></div>
+          <section class="section"><div class="section-head"><strong>どこに使った？</strong><span>カテゴリ別</span></div><div class="card">
+            <div class="row"><div class="row-top"><i class="dot"></i><span class="name">食料品</span><span class="amount">¥28,800</span><span class="ratio">42%</span></div><div class="track"><i class="fill" style="width:42%"></i></div></div>
+            <div class="row"><div class="row-top"><i class="dot green"></i><span class="name">日用品</span><span class="amount">¥13,684</span><span class="ratio">20%</span></div><div class="track"><i class="fill green" style="width:20%"></i></div></div>
+            <div class="row"><div class="row-top"><i class="dot purple"></i><span class="name">外食</span><span class="amount">¥9,579</span><span class="ratio">14%</span></div><div class="track"><i class="fill purple" style="width:14%"></i></div></div>
+            <div class="row"><div class="row-top"><i class="dot orange"></i><span class="name">交通</span><span class="amount">¥8,210</span><span class="ratio">12%</span></div><div class="track"><i class="fill orange" style="width:12%"></i></div></div>
+            <div class="row"><div class="row-top"><i class="dot pink"></i><span class="name">その他</span><span class="amount">¥8,147</span><span class="ratio">12%</span></div><div class="track"><i class="fill pink" style="width:12%"></i></div></div>
+          </div></section>
+          <section class="section"><div class="section-head"><strong>月ごとの変化</strong><span>過去6か月</span></div><div class="trend"><div class="chart"><span class="bar-col"><i style="height:43%"></i>7月</span><span class="bar-col"><i style="height:66%"></i>8月</span><span class="bar-col"><i style="height:55%"></i>9月</span><span class="bar-col"><i style="height:76%"></i>10月</span><span class="bar-col"><i style="height:69%"></i>11月</span><span class="bar-col current"><i style="height:58%"></i>12月</span></div><div class="trend-note"><span>先月より ¥5,880 少なめ</span><span>月を選んで確認</span></div></div></section>
+          <section class="section"><div class="classification-link"><span class="class-icon">✦</span><span class="class-copy"><strong>商品分類から見る</strong><small>食料品の中で何を買ったか確認</small></span><span class="chev">›</span></div></section>
+        </main>
+        <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem"><i>⌂</i>ホーム</div><div class="navitem"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem active"><i>◉</i>家計</div><div class="navitem"><i>•••</i>その他</div></nav>
+      </div>
+    </section>
+    <section class="web" aria-label="Webの支出内訳">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link">▤　買い物履歴</div><div class="side-link active">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link">•••　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><div class="back">‹ 家計に戻る</div><h3>支出の内訳</h3><p>カテゴリ別の金額と、月ごとの変化を確認できます</p></div><span class="month">‹　2026年12月　›</span></div>
+          <div class="total-card"><div><small>2026年12月の支出</small><strong>¥68,420</strong></div><span class="delta">先月より ¥5,880 少なめ（7.9%）</span></div>
+          <div class="web-grid">
+            <section class="section"><div class="section-head"><strong>どこに使った？</strong><span>カテゴリ別の支出割合</span></div><div class="card">
+              <div class="row"><div class="row-top"><i class="dot"></i><span class="name">食料品</span><span class="amount">¥28,800</span><span class="ratio">42%</span></div><div class="track"><i class="fill" style="width:42%"></i></div></div>
+              <div class="row"><div class="row-top"><i class="dot green"></i><span class="name">日用品</span><span class="amount">¥13,684</span><span class="ratio">20%</span></div><div class="track"><i class="fill green" style="width:20%"></i></div></div>
+              <div class="row"><div class="row-top"><i class="dot purple"></i><span class="name">外食</span><span class="amount">¥9,579</span><span class="ratio">14%</span></div><div class="track"><i class="fill purple" style="width:14%"></i></div></div>
+              <div class="row"><div class="row-top"><i class="dot orange"></i><span class="name">交通</span><span class="amount">¥8,210</span><span class="ratio">12%</span></div><div class="track"><i class="fill orange" style="width:12%"></i></div></div>
+              <div class="row"><div class="row-top"><i class="dot pink"></i><span class="name">その他</span><span class="amount">¥8,147</span><span class="ratio">12%</span></div><div class="track"><i class="fill pink" style="width:12%"></i></div></div>
+            </div></section>
+            <section class="section"><div class="section-head"><strong>月ごとの変化</strong><span>過去6か月</span></div><div class="trend"><div class="chart"><span class="bar-col"><i style="height:43%"></i>7月</span><span class="bar-col"><i style="height:66%"></i>8月</span><span class="bar-col"><i style="height:55%"></i>9月</span><span class="bar-col"><i style="height:76%"></i>10月</span><span class="bar-col"><i style="height:69%"></i>11月</span><span class="bar-col current"><i style="height:58%"></i>12月</span></div><div class="trend-note"><span>先月より ¥5,880 少なめ</span><span>月を選んで確認</span></div></div><div class="classification-link"><span class="class-icon">✦</span><span class="class-copy"><strong>商品分類から見る</strong><small>商品種別ごとの支出や点数を確認</small></span><span class="chev">›</span></div></section>
+          </div>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>
