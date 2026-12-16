@@ -1,0 +1,135 @@
+<div id="ui171MoreMenu" class="viz-dotted-background" aria-label="その他メニュー画面コンセプト">
+  <style>
+    #ui171MoreMenu {
+      --m-bg: light-dark(#f6f7f8, #16181b);
+      --m-panel: light-dark(#ffffff, #22252a);
+      --m-soft: light-dark(#edf3fa, #2b3038);
+      --m-text: light-dark(#17202d, #f1f4f8);
+      --m-muted: light-dark(#687487, #aab3c0);
+      --m-line: light-dark(#dce2e8, #3b424c);
+      --m-blue: light-dark(#2563eb, #82aaff);
+      --m-blue-soft: light-dark(#e8f0ff, #263755);
+      --m-purple: light-dark(#8062c5, #b8a0f4);
+      --m-green: light-dark(#17845b, #70d3aa);
+      --m-orange: light-dark(#d77b2b, #ffbd79);
+      color: var(--m-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171MoreMenu * { box-sizing: border-box; }
+    #ui171MoreMenu .intro { margin: 5px 0 16px 4px; }
+    #ui171MoreMenu h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; font-weight: 650; }
+    #ui171MoreMenu .intro p { margin: 0; color: var(--m-muted); font-size: 13px; }
+    #ui171MoreMenu .screens { display: grid; grid-template-columns: minmax(240px,310px) minmax(520px,1fr); gap: 20px; align-items: start; }
+    #ui171MoreMenu .label { margin: 0 0 7px 4px; color: var(--m-muted); font-size: 12px; }
+    #ui171MoreMenu .phone { max-width: 310px; margin: auto; overflow: hidden; border: 1px solid var(--m-line); border-radius: 30px; background: var(--m-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171MoreMenu .notch { height: 26px; display: grid; place-items: center; }
+    #ui171MoreMenu .notch i { width: 68px; height: 14px; display: block; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171MoreMenu .topbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid var(--m-line); background: var(--m-panel); }
+    #ui171MoreMenu .brand { font-size: 9px; font-weight: 650; }
+    #ui171MoreMenu .family { color: var(--m-muted); font-size: 7px; }
+    #ui171MoreMenu .phone-main { padding: 13px 13px 14px; }
+    #ui171MoreMenu .greeting { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 1px 1px 12px; }
+    #ui171MoreMenu .greeting h3 { margin: 0; font-size: 16px; }
+    #ui171MoreMenu .greeting p { margin: 3px 0 0; color: var(--m-muted); font-size: 8px; }
+    #ui171MoreMenu .section { margin-top: 13px; }
+    #ui171MoreMenu .section-title { margin: 0 2px 6px; color: var(--m-muted); font-size: 8px; font-weight: 650; }
+    #ui171MoreMenu .menu-card { overflow: hidden; border-radius: 11px; background: var(--m-panel); }
+    #ui171MoreMenu .row { display: flex; align-items: center; gap: 8px; min-height: 49px; padding: 7px 9px; border-bottom: 1px solid var(--m-line); }
+    #ui171MoreMenu .row:last-child { border-bottom: 0; }
+    #ui171MoreMenu .icon { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 9px; background: var(--m-blue-soft); color: var(--m-blue); font-size: 12px; }
+    #ui171MoreMenu .icon.purple { background: light-dark(#f1ebfc,#342d45); color: var(--m-purple); }
+    #ui171MoreMenu .icon.green { background: light-dark(#e7f6ef,#233c32); color: var(--m-green); }
+    #ui171MoreMenu .icon.orange { background: light-dark(#fff1e5,#433327); color: var(--m-orange); }
+    #ui171MoreMenu .row-copy { flex: 1; min-width: 0; }
+    #ui171MoreMenu .row-copy strong { display: block; font-size: 8px; }
+    #ui171MoreMenu .row-copy small { display: block; margin-top: 2px; color: var(--m-muted); font-size: 6px; }
+    #ui171MoreMenu .chevron { color: var(--m-muted); font-size: 13px; }
+    #ui171MoreMenu .admin-card { display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--m-line); border-radius: 11px; background: var(--m-panel); }
+    #ui171MoreMenu .admin-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 10px; background: var(--m-soft); color: var(--m-muted); font-size: 13px; }
+    #ui171MoreMenu .admin-copy { flex: 1; min-width: 0; }
+    #ui171MoreMenu .admin-copy strong { display: block; font-size: 8px; }
+    #ui171MoreMenu .admin-copy small { display: block; margin-top: 2px; color: var(--m-muted); font-size: 6px; }
+    #ui171MoreMenu .admin-card .chevron { color: var(--m-muted); }
+    #ui171MoreMenu .bottom-nav { display: flex; justify-content: space-around; align-items: end; min-height: 57px; padding: 7px 3px 8px; border-top: 1px solid var(--m-line); background: var(--m-panel); }
+    #ui171MoreMenu .navitem { min-width: 37px; color: var(--m-muted); text-align: center; font-size: 8px; line-height: 1.3; }
+    #ui171MoreMenu .navitem i { display: block; margin-bottom: 2px; font-size: 15px; font-style: normal; line-height: 1.2; }
+    #ui171MoreMenu .navitem.active { color: var(--m-blue); font-weight: 650; }
+    #ui171MoreMenu .navitem.capture { color: var(--m-blue); font-weight: 650; }
+    #ui171MoreMenu .navitem.capture i { width: 40px; height: 40px; display: grid; place-items: center; margin: -19px auto 3px; border-radius: 50%; background: var(--m-blue); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.25); }
+    #ui171MoreMenu .browser { overflow: hidden; border: 1px solid var(--m-line); border-radius: 14px; background: var(--m-bg); box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171MoreMenu .browserbar { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid var(--m-line); }
+    #ui171MoreMenu .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--m-line); }
+    #ui171MoreMenu .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 520px; }
+    #ui171MoreMenu .sidebar { padding: 15px 9px; border-right: 1px solid var(--m-line); background: var(--m-panel); }
+    #ui171MoreMenu .side-brand { margin: 0 0 16px 5px; font-size: 12px; font-weight: 650; }
+    #ui171MoreMenu .side-link { display: flex; align-items: center; gap: 7px; min-height: 34px; margin: 3px 0; padding: 6px 7px; border-radius: 8px; color: var(--m-muted); font-size: 9px; }
+    #ui171MoreMenu .side-link.active { background: var(--m-blue-soft); color: var(--m-blue); font-weight: 650; }
+    #ui171MoreMenu .web-main { min-width: 0; padding: 17px; }
+    #ui171MoreMenu .web-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+    #ui171MoreMenu .web-head h3 { margin: 0; font-size: 17px; }
+    #ui171MoreMenu .web-head p { margin: 3px 0 0; color: var(--m-muted); font-size: 9px; }
+    #ui171MoreMenu .web-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+    #ui171MoreMenu .web-section { min-width: 0; }
+    #ui171MoreMenu .web-section .section-title { margin: 0 2px 6px; font-size: 9px; }
+    #ui171MoreMenu .web .row { min-height: 62px; padding: 9px 11px; }
+    #ui171MoreMenu .web .icon { width: 36px; height: 36px; font-size: 14px; }
+    #ui171MoreMenu .web .row-copy strong { font-size: 9px; }
+    #ui171MoreMenu .web .row-copy small { font-size: 7px; }
+    #ui171MoreMenu .web .admin-card { padding: 12px; }
+    #ui171MoreMenu .web .admin-icon { width: 40px; height: 40px; }
+    #ui171MoreMenu .web .admin-copy strong { font-size: 9px; }
+    #ui171MoreMenu .web .admin-copy small { font-size: 7px; }
+    #ui171MoreMenu .signed-in { margin: 2px 0 0; color: var(--m-muted); text-align: right; font-size: 7px; white-space: nowrap; }
+    #ui171MoreMenu .web .signed-in { font-size: 8px; }
+    @media (max-width: 780px) {
+      #ui171MoreMenu .screens { grid-template-columns: 1fr; }
+      #ui171MoreMenu .phone { max-width: 340px; }
+      #ui171MoreMenu .web-layout { grid-template-columns: 82px 1fr; min-height: 430px; }
+      #ui171MoreMenu .sidebar { padding: 12px 5px; }
+      #ui171MoreMenu .side-link { gap: 3px; padding: 5px; font-size: 8px; }
+      #ui171MoreMenu .web-main { padding: 11px 9px; }
+      #ui171MoreMenu .web-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <div class="intro"><h2>迷わず必要な機能へ</h2><p>日々の買い物と家計の画面をすっきり保ち、確認・分類・設定を「その他」にまとめます。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンのその他メニュー">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div>
+        <div class="topbar"><div><div class="brand">RecAIpt</div><div class="family">山本家の家計</div></div></div>
+        <main class="phone-main">
+          <div class="greeting"><div><h3>その他</h3><p>買い物や家計の設定をまとめています</p></div><span class="signed-in">山本さん</span></div>
+          <section class="section"><h4 class="section-title">買い物を整える</h4><div class="menu-card">
+            <div class="row"><span class="icon">▣</span><span class="row-copy"><strong>確認トレイ</strong><small>解析中・確認待ちのレシート</small></span><span class="chevron">›</span></div>
+            <div class="row"><span class="icon orange">◇</span><span class="row-copy"><strong>商品分類を確認</strong><small>未分類や要確認の品目を見直す</small></span><span class="chevron">›</span></div>
+            <div class="row"><span class="icon purple">▤</span><span class="row-copy"><strong>分類学習データ</strong><small>商品名と分類の記録を確認する</small></span><span class="chevron">›</span></div>
+          </div></section>
+          <section class="section"><h4 class="section-title">アカウント</h4><div class="menu-card">
+            <div class="row"><span class="icon green">⌑</span><span class="row-copy"><strong>セキュリティ設定</strong><small>二要素認証を確認する</small></span><span class="chevron">›</span></div>
+          </div></section>
+          <section class="section"><h4 class="section-title">管理者向け</h4><div class="admin-card"><span class="admin-icon">⚙</span><span class="admin-copy"><strong>管理者メニュー</strong><small>カテゴリ・AI設定・手動登録</small></span><span class="chevron">›</span></div></section>
+        </main>
+        <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem"><i>⌂</i>ホーム</div><div class="navitem"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem"><i>◉</i>家計</div><div class="navitem active"><i>•••</i>その他</div></nav>
+      </div>
+    </section>
+    <section class="web" aria-label="Webのその他メニュー">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link">▤　買い物履歴</div><div class="side-link">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link active">•••　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><h3>その他</h3><p>買い物や家計の設定をまとめています</p></div><span class="signed-in">山本さん</span></div>
+          <div class="web-grid">
+            <section class="web-section"><h4 class="section-title">買い物を整える</h4><div class="menu-card">
+              <div class="row"><span class="icon">▣</span><span class="row-copy"><strong>確認トレイ</strong><small>解析中・確認待ちのレシートを確認</small></span><span class="chevron">›</span></div>
+              <div class="row"><span class="icon orange">◇</span><span class="row-copy"><strong>商品分類を確認</strong><small>未分類や要確認の品目を見直す</small></span><span class="chevron">›</span></div>
+              <div class="row"><span class="icon purple">▤</span><span class="row-copy"><strong>分類学習データ</strong><small>商品名と分類の記録を確認する</small></span><span class="chevron">›</span></div>
+            </div></section>
+            <section class="web-section"><h4 class="section-title">アカウント</h4><div class="menu-card"><div class="row"><span class="icon green">⌑</span><span class="row-copy"><strong>セキュリティ設定</strong><small>二要素認証を確認する</small></span><span class="chevron">›</span></div></div>
+              <section class="web-section" style="margin-top:12px"><h4 class="section-title">管理者向け</h4><div class="admin-card"><span class="admin-icon">⚙</span><span class="admin-copy"><strong>管理者メニュー</strong><small>カテゴリ・AI設定・手動登録</small></span><span class="chevron">›</span></div></section>
+            </section>
+          </div>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>

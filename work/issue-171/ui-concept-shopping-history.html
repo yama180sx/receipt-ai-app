@@ -1,0 +1,146 @@
+<div id="ui171History" class="viz-dotted-background" aria-label="RecAIpt買い物履歴画面のコンセプト">
+  <style>
+    #ui171History {
+      --h-bg: light-dark(#f6f7f8, #16181b);
+      --h-panel: light-dark(#ffffff, #22252a);
+      --h-soft: light-dark(#edf3fa, #2b3038);
+      --h-text: light-dark(#17202d, #f1f4f8);
+      --h-muted: light-dark(#687487, #aab3c0);
+      --h-line: light-dark(#dce2e8, #3b424c);
+      --h-blue: light-dark(#2563eb, #82aaff);
+      --h-blue-soft: light-dark(#e8f0ff, #263755);
+      --h-green: light-dark(#197a58, #6ed2a9);
+      --h-warm: light-dark(#fff3df, #423326);
+      color: var(--h-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171History * { box-sizing: border-box; }
+    #ui171History .intro { margin: 5px 0 16px 4px; }
+    #ui171History h2 { font-size: 20px; line-height: 1.3; margin: 0 0 4px; font-weight: 650; }
+    #ui171History .intro p { color: var(--h-muted); font-size: 13px; margin: 0; }
+    #ui171History .screens { display: grid; grid-template-columns: minmax(240px, 300px) minmax(500px, 1fr); gap: 20px; align-items: start; }
+    #ui171History .label { color: var(--h-muted); font-size: 12px; margin: 0 0 7px 4px; }
+    #ui171History .phone { max-width: 300px; margin: auto; border: 1px solid var(--h-line); border-radius: 30px; overflow: hidden; background: var(--h-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171History .notch { height: 26px; display: grid; place-items: center; }
+    #ui171History .notch i { display: block; width: 68px; height: 14px; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171History .phone-main { min-height: 545px; padding: 9px 15px 12px; }
+    #ui171History .brandrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+    #ui171History .brand { font-size: 12px; font-weight: 650; }
+    #ui171History .family { color: var(--h-muted); font-size: 10px; margin-top: 2px; }
+    #ui171History .avatar { width: 29px; height: 29px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--h-blue-soft); color: var(--h-blue); font-size: 11px; font-weight: 650; flex: 0 0 auto; }
+    #ui171History h3 { font-size: 18px; line-height: 1.3; margin: 0 0 5px; font-weight: 650; }
+    #ui171History .sub { color: var(--h-muted); font-size: 10px; margin: 0; line-height: 1.45; }
+    #ui171History .month-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 13px 0; padding: 12px; background: var(--h-panel); border-radius: 15px; }
+    #ui171History .month-summary small { display: block; color: var(--h-muted); font-size: 9px; margin-bottom: 3px; }
+    #ui171History .month-summary strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+    #ui171History .count { color: var(--h-blue); background: var(--h-blue-soft); border-radius: 20px; padding: 5px 8px; font-size: 9px; white-space: nowrap; }
+    #ui171History .search { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 11px; border-radius: 11px; background: var(--h-panel); color: var(--h-muted); font-size: 10px; }
+    #ui171History .filters { display: flex; gap: 6px; margin: 8px 0 11px; }
+    #ui171History .filter { border: 1px solid var(--h-line); border-radius: 18px; padding: 6px 9px; color: var(--h-text); background: var(--h-panel); font-size: 9px; white-space: nowrap; }
+    #ui171History .day { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 1px 3px; }
+    #ui171History .day strong { font-size: 10px; }
+    #ui171History .day span { color: var(--h-muted); font-size: 8px; }
+    #ui171History .receipt { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--h-line); padding: 9px 1px; }
+    #ui171History .receipt-icon { width: 35px; height: 39px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 auto; color: var(--h-muted); background: var(--h-warm); }
+    #ui171History .receipt-main { flex: 1; min-width: 0; }
+    #ui171History .receipt-main strong { display: block; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ui171History .receipt-main small { display: block; color: var(--h-muted); font-size: 8px; margin-top: 3px; }
+    #ui171History .amount { font-size: 10px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #ui171History .tap-hint { text-align: center; color: var(--h-muted); font-size: 8px; margin: 5px 0 0; }
+    #ui171History .bottom-nav { border-top: 1px solid var(--h-line); background: var(--h-panel); display: flex; justify-content: space-around; align-items: end; min-height: 57px; padding: 7px 3px 8px; }
+    #ui171History .navitem { color: var(--h-muted); text-align: center; font-size: 8px; line-height: 1.3; min-width: 37px; }
+    #ui171History .navitem i { display: block; font-size: 15px; font-style: normal; line-height: 1.2; margin-bottom: 2px; }
+    #ui171History .navitem.active { color: var(--h-blue); font-weight: 650; }
+    #ui171History .navitem.capture { color: var(--h-blue); font-weight: 650; }
+    #ui171History .navitem.capture i { margin: -19px auto 3px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--h-blue); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.25); }
+    #ui171History .browser { border: 1px solid var(--h-line); border-radius: 14px; background: var(--h-bg); overflow: hidden; box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171History .browserbar { height: 28px; border-bottom: 1px solid var(--h-line); display: flex; gap: 5px; align-items: center; padding: 0 10px; }
+    #ui171History .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--h-line); }
+    #ui171History .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 535px; }
+    #ui171History .sidebar { background: var(--h-panel); border-right: 1px solid var(--h-line); padding: 15px 9px; }
+    #ui171History .side-brand { font-size: 12px; font-weight: 650; margin: 0 0 16px 5px; }
+    #ui171History .side-link { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 7px; border-radius: 8px; color: var(--h-muted); font-size: 9px; margin: 3px 0; }
+    #ui171History .side-link.active { background: var(--h-blue-soft); color: var(--h-blue); font-weight: 650; }
+    #ui171History .web-main { padding: 17px 18px; min-width: 0; }
+    #ui171History .web-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 13px; }
+    #ui171History .web-head h3 { font-size: 18px; }
+    #ui171History .web-actions { display: flex; align-items: center; gap: 8px; }
+    #ui171History .web-month { font-size: 10px; color: var(--h-muted); border: 1px solid var(--h-line); background: var(--h-panel); border-radius: 9px; padding: 8px 10px; }
+    #ui171History .web-capture { border: 0; border-radius: 10px; background: var(--h-blue); color: #fff; padding: 9px 12px; font: inherit; font-size: 10px; font-weight: 650; }
+    #ui171History .web-summary { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 11px 13px; border-radius: 12px; background: var(--h-panel); }
+    #ui171History .web-summary strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+    #ui171History .web-summary span { color: var(--h-muted); font-size: 9px; }
+    #ui171History .web-searchrow { display: flex; gap: 8px; margin-bottom: 12px; }
+    #ui171History .web-searchrow .search { flex: 1; }
+    #ui171History .web-searchrow .filter { font-size: 9px; }
+    #ui171History .history-detail { display: grid; grid-template-columns: minmax(220px, .85fr) minmax(260px, 1.15fr); gap: 12px; min-height: 376px; }
+    #ui171History .list-panel, #ui171History .detail-panel { background: var(--h-panel); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+    #ui171History .panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; font-size: 10px; font-weight: 650; }
+    #ui171History .list-panel .day { margin-top: 8px; }
+    #ui171History .list-panel .receipt { padding: 8px 1px; }
+    #ui171History .list-panel .receipt.selected { background: var(--h-blue-soft); margin: 0 -6px; padding-left: 6px; padding-right: 6px; border-radius: 8px; }
+    #ui171History .list-panel .receipt-icon { width: 30px; height: 34px; }
+    #ui171History .detail-panel { padding: 15px; }
+    #ui171History .detail-top { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--h-line); }
+    #ui171History .detail-top strong { display: block; font-size: 15px; }
+    #ui171History .detail-top small { display: block; color: var(--h-muted); font-size: 9px; margin-top: 4px; }
+    #ui171History .detail-total { font-size: 15px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #ui171History .detail-items { margin-top: 10px; }
+    #ui171History .item { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--h-line); padding: 8px 1px; font-size: 9px; }
+    #ui171History .item small { color: var(--h-muted); font-size: 8px; }
+    #ui171History .detail-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+    #ui171History .detail-footer span { color: var(--h-muted); font-size: 8px; }
+    #ui171History .detail-actions { display: flex; align-items: center; gap: 7px; }
+    #ui171History .image-button { border: 1px solid var(--h-line); border-radius: 8px; padding: 7px 9px; background: var(--h-panel); color: var(--h-muted); font: inherit; font-size: 9px; }
+    #ui171History .edit-button { border: 1px solid var(--h-line); border-radius: 8px; padding: 7px 9px; background: var(--h-panel); color: var(--h-blue); font: inherit; font-size: 9px; }
+    @media (max-width: 760px) {
+      #ui171History .screens { grid-template-columns: 1fr; }
+      #ui171History .phone { max-width: 330px; }
+      #ui171History .browser { max-width: 100%; }
+      #ui171History .web-layout { grid-template-columns: 82px 1fr; min-height: 420px; }
+      #ui171History .sidebar { padding: 12px 5px; }
+      #ui171History .side-link { font-size: 8px; gap: 3px; padding: 5px; }
+      #ui171History .web-main { padding: 12px 9px; }
+      #ui171History .history-detail { grid-template-columns: 1fr; }
+      #ui171History .detail-panel { display: none; }
+    }
+  </style>
+  <div class="intro"><h2>買い物履歴</h2><p>日付やお店から見つけて、タップすると明細を確認できます。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの買い物履歴">
+      <p class="label">スマートフォン</p>
+      <div class="phone">
+        <div class="notch"><i></i></div>
+        <main class="phone-main">
+          <div class="brandrow"><div><div class="brand">RecAIpt</div><div class="family">山本家の家計</div></div><span class="avatar">山</span></div>
+          <h3>買い物履歴</h3><p class="sub">いつ、どこで買ったかを見つけられます</p>
+          <div class="month-summary"><div><small>12月の買い物</small><strong>¥68,420</strong></div><span class="count">24件</span></div>
+          <div class="search"><i data-lucide="search" aria-hidden="true"></i>お店・商品を検索</div>
+          <div class="filters"><span class="filter">12月 ▾</span><span class="filter">家族全員 ▾</span></div>
+          <div class="day"><strong>12月14日（日）</strong><span>1件</span></div>
+          <div class="receipt"><span class="receipt-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><div class="receipt-main"><strong>スーパーみなみ</strong><small>12:18 · 山本さん · 8点</small></div><span class="amount">¥3,842</span></div>
+          <div class="day"><strong>12月13日（土）</strong><span>2件</span></div>
+          <div class="receipt"><span class="receipt-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><div class="receipt-main"><strong>ドラッグストア北</strong><small>18:42 · 花子さん · 4点</small></div><span class="amount">¥2,160</span></div>
+          <div class="receipt"><span class="receipt-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><div class="receipt-main"><strong>スーパーみなみ</strong><small>10:05 · 山本さん · 11点</small></div><span class="amount">¥5,104</span></div>
+          <p class="tap-hint">買い物をタップすると明細が開きます</p>
+        </main>
+        <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem"><i>⌂</i>ホーム</div><div class="navitem active"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem"><i>◉</i>家計</div><div class="navitem"><i>•••</i>その他</div></nav>
+      </div>
+    </section>
+    <section aria-label="Webの買い物履歴">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link active">▤　買い物履歴</div><div class="side-link">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link">⚙　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><h3>買い物履歴</h3><p class="sub">山本家 · 12月の記録</p></div><div class="web-actions"><span class="web-month">2026年12月 ▾</span><button class="web-capture" type="button">＋ 今日の買い物を記録</button></div></div>
+          <div class="web-summary"><strong>¥68,420</strong><span>今月の買い物 · 24件</span></div>
+          <div class="web-searchrow"><div class="search"><i data-lucide="search" aria-hidden="true"></i>お店・商品を検索</div><span class="filter">家族全員 ▾</span></div>
+          <div class="history-detail">
+            <div class="list-panel"><div class="panel-title"><span>12月の買い物</span><span>24件</span></div><div class="day"><strong>12月14日（日）</strong><span>1件</span></div><div class="receipt selected"><span class="receipt-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><div class="receipt-main"><strong>スーパーみなみ</strong><small>12:18 · 山本さん · 8点</small></div><span class="amount">¥3,842</span></div><div class="day"><strong>12月13日（土）</strong><span>2件</span></div><div class="receipt"><span class="receipt-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><div class="receipt-main"><strong>ドラッグストア北</strong><small>18:42 · 花子さん · 4点</small></div><span class="amount">¥2,160</span></div><div class="receipt"><span class="receipt-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><div class="receipt-main"><strong>スーパーみなみ</strong><small>10:05 · 山本さん · 11点</small></div><span class="amount">¥5,104</span></div></div>
+            <div class="detail-panel"><div class="detail-top"><div><strong>スーパーみなみ</strong><small>2026年12月14日（日）12:18 · 山本さん</small></div><span class="detail-total">¥3,842</span></div><div class="detail-items"><div class="item"><span>食パン 6枚切</span><span>¥198</span></div><div class="item"><span>牛乳 1,000mL</span><span>¥238</span></div><div class="item"><span>卵 10個</span><span>¥268</span></div><div class="item"><span>野菜・その他 5点</span><span>¥3,138</span></div></div><div class="detail-footer"><span>8点 · カテゴリ 食品</span><div class="detail-actions"><button class="image-button" type="button">レシート画像を見る</button><button class="edit-button" type="button">内容を確認・編集</button></div></div></div>
+          </div>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>

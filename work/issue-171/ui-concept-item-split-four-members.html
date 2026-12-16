@@ -1,0 +1,94 @@
+<div id="ui171ItemSplitFour" class="viz-dotted-background" aria-label="4人で負担を分けるスマートフォン画面コンセプト">
+  <style>
+    #ui171ItemSplitFour {
+      --f-bg: light-dark(#f6f7f8, #16181b);
+      --f-panel: light-dark(#ffffff, #22252a);
+      --f-soft: light-dark(#edf3fa, #2b3038);
+      --f-text: light-dark(#17202d, #f1f4f8);
+      --f-muted: light-dark(#687487, #aab3c0);
+      --f-line: light-dark(#dce2e8, #3b424c);
+      --f-blue: light-dark(#2563eb, #82aaff);
+      --f-blue-soft: light-dark(#e8f0ff, #263755);
+      --f-green: light-dark(#17845b, #70d3aa);
+      --f-warm: light-dark(#fff3df, #423326);
+      color: var(--f-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171ItemSplitFour * { box-sizing: border-box; }
+    #ui171ItemSplitFour .intro { margin: 5px 0 14px 4px; }
+    #ui171ItemSplitFour h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; font-weight: 650; }
+    #ui171ItemSplitFour .intro p { margin: 0; color: var(--f-muted); font-size: 13px; }
+    #ui171ItemSplitFour .phone { width: min(100%, 350px); margin: auto; overflow: hidden; border: 1px solid var(--f-line); border-radius: 30px; background: var(--f-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171ItemSplitFour .notch { height: 27px; display: grid; place-items: center; }
+    #ui171ItemSplitFour .notch i { width: 68px; height: 14px; display: block; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171ItemSplitFour .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px; border-bottom: 1px solid var(--f-line); background: var(--f-panel); }
+    #ui171ItemSplitFour .back { color: var(--f-blue); font-size: 10px; }
+    #ui171ItemSplitFour .title { font-size: 11px; font-weight: 650; }
+    #ui171ItemSplitFour .scroll { max-height: 555px; overflow: auto; padding: 12px 13px 12px; }
+    #ui171ItemSplitFour .receipt { display: flex; align-items: center; gap: 8px; padding: 9px; border-radius: 11px; background: var(--f-panel); }
+    #ui171ItemSplitFour .thumb { width: 35px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 6px; background: var(--f-warm); color: var(--f-muted); font-size: 7px; }
+    #ui171ItemSplitFour .receipt-copy { flex: 1; min-width: 0; }
+    #ui171ItemSplitFour .receipt-copy strong { display: block; font-size: 9px; }
+    #ui171ItemSplitFour .receipt-copy small { display: block; margin-top: 3px; color: var(--f-muted); font-size: 7px; }
+    #ui171ItemSplitFour .receipt-total { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #ui171ItemSplitFour .image-action { display: block; margin: 6px 1px 10px auto; padding: 5px 7px; border: 1px solid var(--f-line); border-radius: 7px; background: var(--f-panel); color: var(--f-blue); font: inherit; font-size: 7px; }
+    #ui171ItemSplitFour .members-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 1px 6px; }
+    #ui171ItemSplitFour .members-head strong { font-size: 9px; }
+    #ui171ItemSplitFour .members-head span { color: var(--f-blue); font-size: 7px; }
+    #ui171ItemSplitFour .members { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 5px; }
+    #ui171ItemSplitFour .member { width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px; min-height: 29px; padding: 5px 7px; border: 1px solid var(--f-line); border-radius: 18px; background: var(--f-panel); font-size: 7px; white-space: nowrap; }
+    #ui171ItemSplitFour .member b { color: var(--f-muted); font-size: 8px; font-weight: 500; }
+    #ui171ItemSplitFour .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--f-blue); }
+    #ui171ItemSplitFour .member:nth-child(2) .dot { background: var(--f-green); }
+    #ui171ItemSplitFour .member:nth-child(3) .dot { background: light-dark(#d77b2b,#ffbd79); }
+    #ui171ItemSplitFour .member:nth-child(4) .dot { background: light-dark(#8062c5,#b8a0f4); }
+    #ui171ItemSplitFour .member.add { justify-content: center; color: var(--f-blue); border-style: dashed; }
+    #ui171ItemSplitFour .split-all { display: block; margin: 7px 1px 10px auto; color: var(--f-blue); font-size: 7px; }
+    #ui171ItemSplitFour .items-heading { display: flex; align-items: baseline; justify-content: space-between; margin: 0 1px 5px; }
+    #ui171ItemSplitFour .items-heading strong { font-size: 9px; }
+    #ui171ItemSplitFour .items-heading span { color: var(--f-muted); font-size: 7px; }
+    #ui171ItemSplitFour .item { margin-top: 6px; padding: 8px; border-radius: 10px; background: var(--f-panel); }
+    #ui171ItemSplitFour .item-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    #ui171ItemSplitFour .item-head strong { min-width: 0; overflow: hidden; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+    #ui171ItemSplitFour .item-head b { flex: 0 0 auto; font-size: 8px; font-variant-numeric: tabular-nums; }
+    #ui171ItemSplitFour .values { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 7px; }
+    #ui171ItemSplitFour .value { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; min-height: 30px; padding: 5px 7px; border: 1px solid var(--f-line); border-radius: 7px; background: var(--f-bg); }
+    #ui171ItemSplitFour .value span { min-width: 0; overflow: hidden; color: var(--f-muted); font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
+    #ui171ItemSplitFour .value b { flex: 0 0 auto; font-size: 8px; font-variant-numeric: tabular-nums; }
+    #ui171ItemSplitFour .item-foot { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 6px; color: var(--f-muted); font-size: 6px; }
+    #ui171ItemSplitFour .item-foot .remainder { color: var(--f-green); }
+    #ui171ItemSplitFour .item-foot .equal { color: var(--f-blue); font-size: 7px; }
+    #ui171ItemSplitFour .footer { padding: 9px 12px 11px; border-top: 1px solid var(--f-line); background: var(--f-panel); box-shadow: 0 -5px 15px rgba(20,30,45,.06); }
+    #ui171ItemSplitFour .footer-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+    #ui171ItemSplitFour .footer-head strong { font-size: 8px; }
+    #ui171ItemSplitFour .footer-head span { color: var(--f-muted); font-size: 7px; }
+    #ui171ItemSplitFour .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+    #ui171ItemSplitFour .total { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 0; font-size: 7px; }
+    #ui171ItemSplitFour .total span { color: var(--f-muted); }
+    #ui171ItemSplitFour .total b { font-size: 8px; font-variant-numeric: tabular-nums; }
+    #ui171ItemSplitFour .save { width: 100%; margin-top: 7px; padding: 10px; border: 0; border-radius: 9px; background: var(--f-blue); color: #fff; font: inherit; font-size: 9px; font-weight: 650; }
+    @media (max-width: 360px) {
+      #ui171ItemSplitFour .phone { border-radius: 22px; }
+      #ui171ItemSplitFour .scroll { padding-right: 10px; padding-left: 10px; }
+      #ui171ItemSplitFour .member { padding-right: 6px; padding-left: 6px; }
+      #ui171ItemSplitFour .value { padding-right: 5px; padding-left: 5px; }
+    }
+  </style>
+  <div class="intro"><h2>4人で分ける場合</h2><p>対象者と品目の金額は2列に折り返し、負担合計と保存操作は下部に固定します。</p></div>
+  <div class="phone"><div class="notch"><i></i></div>
+    <div class="topbar"><span class="back">‹ 買い物の明細</span><span class="title">負担を分ける</span><span class="back">　</span></div>
+    <main class="scroll">
+      <div class="receipt"><div class="thumb">画像</div><div class="receipt-copy"><strong>スーパーみなみ</strong><small>2026年12月14日 · 4点</small></div><span class="receipt-total">¥1,025</span></div>
+      <button class="image-action" type="button">レシート画像を確認</button>
+      <div class="members-head"><strong>負担する人 · 4人</strong><span>＋ 人を追加</span></div>
+      <div class="members"><span class="member"><i class="dot"></i>あきさん <b>×</b></span><span class="member"><i class="dot"></i>ゆいさん <b>×</b></span><span class="member"><i class="dot"></i>けんさん <b>×</b></span><span class="member"><i class="dot"></i>さきさん <b>×</b></span></div>
+      <span class="split-all">全品を4人で均等に分ける</span>
+      <div class="items-heading"><strong>品目ごとの負担</strong><span>金額をタップして変更</span></div>
+      <section class="item"><div class="item-head"><strong>食パン 6枚切</strong><b>¥198</b></div><div class="values"><div class="value"><span>あきさん</span><b>¥51</b></div><div class="value"><span>ゆいさん</span><b>¥49</b></div><div class="value"><span>けんさん</span><b>¥49</b></div><div class="value"><span>さきさん</span><b>¥49</b></div></div><div class="item-foot"><span class="remainder">端数2円はあきさんに</span><span class="equal">4人で均等</span></div></section>
+      <section class="item"><div class="item-head"><strong>牛乳 1,000mL</strong><b>¥238</b></div><div class="values"><div class="value"><span>あきさん</span><b>¥61</b></div><div class="value"><span>ゆいさん</span><b>¥59</b></div><div class="value"><span>けんさん</span><b>¥59</b></div><div class="value"><span>さきさん</span><b>¥59</b></div></div><div class="item-foot"><span class="remainder">端数2円はあきさんに</span><span class="equal">4人で均等</span></div></section>
+      <section class="item"><div class="item-head"><strong>たまご 10個</strong><b>¥269</b></div><div class="values"><div class="value"><span>あきさん</span><b>¥68</b></div><div class="value"><span>ゆいさん</span><b>¥67</b></div><div class="value"><span>けんさん</span><b>¥67</b></div><div class="value"><span>さきさん</span><b>¥67</b></div></div><div class="item-foot"><span class="remainder">端数1円はあきさんに</span><span class="equal">4人で均等</span></div></section>
+      <section class="item"><div class="item-head"><strong>りんご 4個</strong><b>¥320</b></div><div class="values"><div class="value"><span>あきさん</span><b>¥80</b></div><div class="value"><span>ゆいさん</span><b>¥80</b></div><div class="value"><span>けんさん</span><b>¥80</b></div><div class="value"><span>さきさん</span><b>¥80</b></div></div><div class="item-foot"><span>負担額の合計は一致しています</span><span class="equal">4人で均等</span></div></section>
+    </main>
+    <footer class="footer"><div class="footer-head"><strong>この買い物の負担合計</strong><span>レシート合計 ¥1,025</span></div><div class="totals"><div class="total"><span>あきさん</span><b>¥260</b></div><div class="total"><span>ゆいさん</span><b>¥255</b></div><div class="total"><span>けんさん</span><b>¥255</b></div><div class="total"><span>さきさん</span><b>¥255</b></div></div><button class="save" type="button">負担を保存する</button></footer>
+  </div>
+</div>

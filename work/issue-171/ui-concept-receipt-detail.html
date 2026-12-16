@@ -1,0 +1,138 @@
+<div id="ui171ReceiptDetail" class="viz-dotted-background" aria-label="買い物の明細画面コンセプト">
+  <style>
+    #ui171ReceiptDetail {
+      --d-bg: light-dark(#f6f7f8, #16181b);
+      --d-panel: light-dark(#ffffff, #22252a);
+      --d-soft: light-dark(#edf3fa, #2b3038);
+      --d-text: light-dark(#17202d, #f1f4f8);
+      --d-muted: light-dark(#687487, #aab3c0);
+      --d-line: light-dark(#dce2e8, #3b424c);
+      --d-blue: light-dark(#2563eb, #82aaff);
+      --d-blue-soft: light-dark(#e8f0ff, #263755);
+      --d-warm: light-dark(#fff3df, #423326);
+      color: var(--d-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171ReceiptDetail * { box-sizing: border-box; }
+    #ui171ReceiptDetail .intro { margin: 5px 0 16px 4px; }
+    #ui171ReceiptDetail h2 { font-size: 20px; line-height: 1.3; margin: 0 0 4px; font-weight: 650; }
+    #ui171ReceiptDetail .intro p { color: var(--d-muted); font-size: 13px; margin: 0; }
+    #ui171ReceiptDetail .screens { display: grid; grid-template-columns: minmax(240px, 310px) minmax(520px, 1fr); gap: 20px; align-items: start; }
+    #ui171ReceiptDetail .label { color: var(--d-muted); font-size: 12px; margin: 0 0 7px 4px; }
+    #ui171ReceiptDetail .phone { max-width: 310px; margin: auto; border: 1px solid var(--d-line); border-radius: 30px; overflow: hidden; background: var(--d-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171ReceiptDetail .notch { height: 26px; display: grid; place-items: center; }
+    #ui171ReceiptDetail .notch i { display: block; width: 68px; height: 14px; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171ReceiptDetail .phone-top { display: flex; justify-content: space-between; align-items: center; padding: 9px 15px; background: var(--d-panel); border-bottom: 1px solid var(--d-line); }
+    #ui171ReceiptDetail .back { color: var(--d-blue); font-size: 9px; }
+    #ui171ReceiptDetail .phone-title { font-size: 10px; font-weight: 650; }
+    #ui171ReceiptDetail .phone-main { min-height: 520px; padding: 14px 15px; }
+    #ui171ReceiptDetail .store-row { display: flex; align-items: center; gap: 9px; }
+    #ui171ReceiptDetail .store-icon { width: 38px; height: 42px; display: grid; place-items: center; border-radius: 10px; background: var(--d-warm); color: var(--d-muted); flex: 0 0 auto; }
+    #ui171ReceiptDetail h3 { font-size: 16px; line-height: 1.3; margin: 0 0 3px; font-weight: 650; }
+    #ui171ReceiptDetail .muted { color: var(--d-muted); font-size: 8px; line-height: 1.5; }
+    #ui171ReceiptDetail .amount-card { margin: 12px 0; padding: 12px; border-radius: 13px; background: var(--d-panel); }
+    #ui171ReceiptDetail .amount-label { color: var(--d-muted); font-size: 8px; }
+    #ui171ReceiptDetail .amount-value { font-size: 24px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+    #ui171ReceiptDetail .amount-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 7px; border-top: 1px solid var(--d-line); color: var(--d-muted); font-size: 8px; }
+    #ui171ReceiptDetail .detail-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 13px; }
+    #ui171ReceiptDetail .meta-chip { border-radius: 18px; background: var(--d-soft); color: var(--d-muted); padding: 5px 7px; font-size: 8px; }
+    #ui171ReceiptDetail .items-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 1px 5px; }
+    #ui171ReceiptDetail .items-head strong { font-size: 10px; }
+    #ui171ReceiptDetail .items-head span { color: var(--d-muted); font-size: 8px; }
+    #ui171ReceiptDetail .item { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--d-line); padding: 8px 1px; }
+    #ui171ReceiptDetail .item-copy { flex: 1; min-width: 0; }
+    #ui171ReceiptDetail .item-copy strong { display: block; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ui171ReceiptDetail .item-copy small { display: block; color: var(--d-muted); font-size: 7px; margin-top: 3px; }
+    #ui171ReceiptDetail .item-category { color: var(--d-muted); background: var(--d-soft); border-radius: 15px; padding: 4px 6px; font-size: 7px; white-space: nowrap; }
+    #ui171ReceiptDetail .item-amount { font-size: 9px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #ui171ReceiptDetail .more { color: var(--d-blue); border-top: 1px solid var(--d-line); text-align: center; padding: 8px 0; font-size: 8px; }
+    #ui171ReceiptDetail .actions { display: flex; gap: 7px; margin-top: 12px; }
+    #ui171ReceiptDetail .image-button, #ui171ReceiptDetail .edit-button { border-radius: 9px; padding: 9px 7px; font: inherit; font-size: 8px; font-weight: 600; }
+    #ui171ReceiptDetail .image-button { flex: 1; border: 1px solid var(--d-line); color: var(--d-blue); background: var(--d-panel); }
+    #ui171ReceiptDetail .edit-button { flex: 1; border: 0; color: #fff; background: var(--d-blue); }
+    #ui171ReceiptDetail .bottom-nav { border-top: 1px solid var(--d-line); background: var(--d-panel); display: flex; justify-content: space-around; align-items: end; min-height: 57px; padding: 7px 3px 8px; }
+    #ui171ReceiptDetail .navitem { color: var(--d-muted); text-align: center; font-size: 8px; line-height: 1.3; min-width: 37px; }
+    #ui171ReceiptDetail .navitem i { display: block; font-size: 15px; font-style: normal; line-height: 1.2; margin-bottom: 2px; }
+    #ui171ReceiptDetail .navitem.active { color: var(--d-blue); font-weight: 650; }
+    #ui171ReceiptDetail .navitem.capture { color: var(--d-blue); font-weight: 650; }
+    #ui171ReceiptDetail .navitem.capture i { margin: -19px auto 3px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--d-blue); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.25); }
+    #ui171ReceiptDetail .browser { border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-bg); overflow: hidden; box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171ReceiptDetail .browserbar { height: 28px; border-bottom: 1px solid var(--d-line); display: flex; gap: 5px; align-items: center; padding: 0 10px; }
+    #ui171ReceiptDetail .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--d-line); }
+    #ui171ReceiptDetail .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 510px; }
+    #ui171ReceiptDetail .sidebar { background: var(--d-panel); border-right: 1px solid var(--d-line); padding: 15px 9px; }
+    #ui171ReceiptDetail .side-brand { font-size: 12px; font-weight: 650; margin: 0 0 16px 5px; }
+    #ui171ReceiptDetail .side-link { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 7px; border-radius: 8px; color: var(--d-muted); font-size: 9px; margin: 3px 0; }
+    #ui171ReceiptDetail .side-link.active { background: var(--d-blue-soft); color: var(--d-blue); font-weight: 650; }
+    #ui171ReceiptDetail .web-main { padding: 18px; min-width: 0; }
+    #ui171ReceiptDetail .web-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+    #ui171ReceiptDetail .web-head h3 { font-size: 18px; }
+    #ui171ReceiptDetail .web-head p { margin: 3px 0 0; }
+    #ui171ReceiptDetail .web-tools { display: flex; gap: 7px; }
+    #ui171ReceiptDetail .web-tool { border: 1px solid var(--d-line); border-radius: 9px; padding: 8px 10px; background: var(--d-panel); color: var(--d-blue); font: inherit; font-size: 9px; font-weight: 600; }
+    #ui171ReceiptDetail .web-edit { border: 0; background: var(--d-blue); color: #fff; }
+    #ui171ReceiptDetail .web-summary { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    #ui171ReceiptDetail .summary-cell { min-width: 0; padding: 10px 11px; border-radius: 10px; background: var(--d-panel); }
+    #ui171ReceiptDetail .summary-cell small { display: block; color: var(--d-muted); font-size: 8px; margin-bottom: 4px; }
+    #ui171ReceiptDetail .summary-cell strong { display: block; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #ui171ReceiptDetail .summary-cell.total strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+    #ui171ReceiptDetail .table-panel { border-radius: 12px; background: var(--d-panel); padding: 12px 14px; }
+    #ui171ReceiptDetail .table-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    #ui171ReceiptDetail .table-title strong { font-size: 11px; }
+    #ui171ReceiptDetail .table-title span { color: var(--d-muted); font-size: 8px; }
+    #ui171ReceiptDetail .table-head, #ui171ReceiptDetail .table-row { display: grid; grid-template-columns: minmax(180px, 1fr) .65fr .55fr .7fr .75fr; gap: 8px; align-items: center; }
+    #ui171ReceiptDetail .table-head { color: var(--d-muted); font-size: 8px; padding: 7px 5px; }
+    #ui171ReceiptDetail .table-row { border-top: 1px solid var(--d-line); padding: 9px 5px; font-size: 9px; }
+    #ui171ReceiptDetail .table-row .money { text-align: right; font-variant-numeric: tabular-nums; }
+    #ui171ReceiptDetail .table-row .category { color: var(--d-muted); font-size: 8px; }
+    #ui171ReceiptDetail .web-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 11px; padding: 10px 13px; border-radius: 10px; background: var(--d-panel); }
+    #ui171ReceiptDetail .web-bottom small { color: var(--d-muted); font-size: 8px; }
+    #ui171ReceiptDetail .web-bottom strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+    #ui171ReceiptDetail .image-note { color: var(--d-muted); font-size: 8px; margin: 9px 2px 0; }
+    @media (max-width: 760px) {
+      #ui171ReceiptDetail .screens { grid-template-columns: 1fr; }
+      #ui171ReceiptDetail .phone { max-width: 340px; }
+      #ui171ReceiptDetail .web-layout { grid-template-columns: 82px 1fr; min-height: 410px; }
+      #ui171ReceiptDetail .sidebar { padding: 12px 5px; }
+      #ui171ReceiptDetail .side-link { font-size: 8px; gap: 3px; padding: 5px; }
+      #ui171ReceiptDetail .web-main { padding: 12px 9px; }
+      #ui171ReceiptDetail .web-summary { grid-template-columns: 1fr 1fr; }
+      #ui171ReceiptDetail .web-head { align-items: start; gap: 8px; flex-wrap: wrap; }
+      #ui171ReceiptDetail .table-head, #ui171ReceiptDetail .table-row { grid-template-columns: minmax(100px, 1.2fr) .6fr .5fr .6fr; }
+      #ui171ReceiptDetail .table-head span:last-child, #ui171ReceiptDetail .table-row span:last-child { display: none; }
+    }
+  </style>
+  <div class="intro"><h2>買い物の明細</h2><p>普段はお店・日時・品目を確認。レシート画像は必要なときだけ開けます。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの買い物明細">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div>
+        <div class="phone-top"><span class="back">‹ 買い物履歴</span><span class="phone-title">買い物の明細</span><span class="back">•••</span></div>
+        <main class="phone-main">
+          <div class="store-row"><span class="store-icon"><i data-lucide="shopping-bag" aria-hidden="true"></i></span><div><h3>スーパーみなみ</h3><div class="muted">2026年12月14日（日）12:18</div></div></div>
+          <div class="amount-card"><div class="amount-label">お支払い</div><div class="amount-value">¥3,842</div><div class="amount-foot"><span>山本さんが支払い</span><span>8点</span></div></div>
+          <div class="detail-meta"><span class="meta-chip">電話番号 011-123-4567</span><span class="meta-chip">食品</span></div>
+          <div class="items-head"><strong>買ったもの</strong><span>8点</span></div>
+          <div class="item"><div class="item-copy"><strong>食パン 6枚切</strong><small>¥198 × 1</small></div><span class="item-category">食品</span><span class="item-amount">¥198</span></div>
+          <div class="item"><div class="item-copy"><strong>牛乳 1,000mL</strong><small>¥238 × 1</small></div><span class="item-category">食品</span><span class="item-amount">¥238</span></div>
+          <div class="item"><div class="item-copy"><strong>卵 10個</strong><small>¥268 × 1</small></div><span class="item-category">食品</span><span class="item-amount">¥268</span></div>
+          <div class="item"><div class="item-copy"><strong>ほか5点</strong><small>明細の小計</small></div><span class="item-category">食品</span><span class="item-amount">¥3,138</span></div>
+          <div class="actions"><button class="image-button" type="button">レシート画像を見る</button><button class="edit-button" type="button">内容を編集</button></div>
+        </main>
+        <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem"><i>⌂</i>ホーム</div><div class="navitem active"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem"><i>◉</i>家計</div><div class="navitem"><i>•••</i>その他</div></nav>
+      </div>
+    </section>
+    <section aria-label="Webの買い物明細">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link active">▤　買い物履歴</div><div class="side-link">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link">⚙　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><div class="back">‹ 買い物履歴</div><h3>買い物の明細</h3><p class="muted">山本家 · 2026年12月14日（日）12:18</p></div><div class="web-tools"><button class="web-tool" type="button">レシート画像を見る</button><button class="web-tool web-edit" type="button">内容を編集</button></div></div>
+          <div class="web-summary"><div class="summary-cell total"><small>お支払い</small><strong>¥3,842</strong></div><div class="summary-cell"><small>お店</small><strong>スーパーみなみ</strong></div><div class="summary-cell"><small>電話番号</small><strong>011-123-4567</strong></div><div class="summary-cell"><small>支払った人</small><strong>山本さん</strong></div></div>
+          <div class="table-panel"><div class="table-title"><strong>買ったもの</strong><span>8点 · カテゴリ 食品</span></div><div class="table-head"><span>商品名</span><span>単価</span><span>数量</span><span>小計</span><span>カテゴリ</span></div><div class="table-row"><span>食パン 6枚切</span><span class="money">¥198</span><span class="money">1</span><span class="money">¥198</span><span class="category">食品</span></div><div class="table-row"><span>牛乳 1,000mL</span><span class="money">¥238</span><span class="money">1</span><span class="money">¥238</span><span class="category">食品</span></div><div class="table-row"><span>卵 10個</span><span class="money">¥268</span><span class="money">1</span><span class="money">¥268</span><span class="category">食品</span></div><div class="table-row"><span>ほか5点</span><span class="money">—</span><span class="money">—</span><span class="money">¥3,138</span><span class="category">食品</span></div></div>
+          <div class="web-bottom"><small>明細合計 + 外税</small><strong>¥3,842</strong></div><p class="image-note">レシート画像は通常表示しません。「レシート画像を見る」から必要なときに確認できます。</p>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>

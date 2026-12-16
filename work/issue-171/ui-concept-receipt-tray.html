@@ -1,0 +1,160 @@
+<div id="ui171ReceiptTray" class="viz-dotted-background" aria-label="レシート確認トレイ画面コンセプト">
+  <style>
+    #ui171ReceiptTray {
+      --t-bg: light-dark(#f6f7f8, #16181b);
+      --t-panel: light-dark(#ffffff, #22252a);
+      --t-soft: light-dark(#edf3fa, #2b3038);
+      --t-text: light-dark(#17202d, #f1f4f8);
+      --t-muted: light-dark(#687487, #aab3c0);
+      --t-line: light-dark(#dce2e8, #3b424c);
+      --t-blue: light-dark(#2563eb, #82aaff);
+      --t-blue-soft: light-dark(#e8f0ff, #263755);
+      --t-green: light-dark(#17845b, #70d3aa);
+      --t-green-soft: light-dark(#e7f6ef, #233c32);
+      --t-orange: light-dark(#b9652b, #ffc18b);
+      --t-orange-soft: light-dark(#fff1e5, #433327);
+      --t-red: light-dark(#bd4141, #ff9a9a);
+      --t-red-soft: light-dark(#fff0f0, #412b2b);
+      color: var(--t-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171ReceiptTray * { box-sizing: border-box; }
+    #ui171ReceiptTray .intro { margin: 5px 0 16px 4px; }
+    #ui171ReceiptTray h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; font-weight: 650; }
+    #ui171ReceiptTray .intro p { margin: 0; color: var(--t-muted); font-size: 13px; }
+    #ui171ReceiptTray .screens { display: grid; grid-template-columns: minmax(240px,310px) minmax(520px,1fr); gap: 20px; align-items: start; }
+    #ui171ReceiptTray .label { margin: 0 0 7px 4px; color: var(--t-muted); font-size: 12px; }
+    #ui171ReceiptTray .phone { max-width: 310px; margin: auto; overflow: hidden; border: 1px solid var(--t-line); border-radius: 30px; background: var(--t-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171ReceiptTray .notch { height: 26px; display: grid; place-items: center; }
+    #ui171ReceiptTray .notch i { width: 68px; height: 14px; display: block; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171ReceiptTray .phone-top { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid var(--t-line); background: var(--t-panel); }
+    #ui171ReceiptTray .back { color: var(--t-blue); font-size: 9px; }
+    #ui171ReceiptTray .phone-title { font-size: 10px; font-weight: 650; }
+    #ui171ReceiptTray .phone-main { padding: 12px 12px 14px; }
+    #ui171ReceiptTray .intro-row { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin: 1px 1px 10px; }
+    #ui171ReceiptTray .intro-copy h3 { margin: 0; font-size: 14px; }
+    #ui171ReceiptTray .intro-copy p { margin: 3px 0 0; color: var(--t-muted); font-size: 7px; }
+    #ui171ReceiptTray .refresh { padding: 6px 8px; border: 1px solid var(--t-line); border-radius: 7px; background: var(--t-panel); color: var(--t-blue); font: inherit; font-size: 7px; white-space: nowrap; }
+    #ui171ReceiptTray .section { margin-top: 12px; }
+    #ui171ReceiptTray .section-title { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 6px; font-size: 9px; font-weight: 650; }
+    #ui171ReceiptTray .count { color: var(--t-muted); font-size: 7px; font-weight: 500; }
+    #ui171ReceiptTray .job { display: flex; align-items: flex-start; gap: 7px; margin-top: 6px; padding: 8px; border-radius: 10px; background: var(--t-panel); }
+    #ui171ReceiptTray .job.duplicate { background: var(--t-orange-soft); }
+    #ui171ReceiptTray .job.failed { background: var(--t-red-soft); }
+    #ui171ReceiptTray .thumb { width: 35px; height: 43px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 6px; background: var(--t-soft); color: var(--t-muted); font-size: 7px; }
+    #ui171ReceiptTray .job-main { flex: 1; min-width: 0; }
+    #ui171ReceiptTray .job-title { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    #ui171ReceiptTray .job-title strong { min-width: 0; overflow: hidden; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+    #ui171ReceiptTray .status { flex: 0 0 auto; padding: 3px 5px; border-radius: 12px; background: var(--t-green-soft); color: var(--t-green); font-size: 6px; font-weight: 650; }
+    #ui171ReceiptTray .status.orange { background: var(--t-orange-soft); color: var(--t-orange); }
+    #ui171ReceiptTray .status.red { background: var(--t-red-soft); color: var(--t-red); }
+    #ui171ReceiptTray .job-meta { margin-top: 3px; color: var(--t-muted); font-size: 6px; }
+    #ui171ReceiptTray .job-action { display: block; margin-top: 5px; padding: 5px 7px; border: 0; border-radius: 6px; background: var(--t-blue); color: #fff; font: inherit; font-size: 7px; font-weight: 600; }
+    #ui171ReceiptTray .job-action.outline { border: 1px solid var(--t-orange); background: transparent; color: var(--t-orange); }
+    #ui171ReceiptTray .job-action.retry { background: var(--t-red); }
+    #ui171ReceiptTray .job-actions { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+    #ui171ReceiptTray .job-actions .job-action { margin: 0; }
+    #ui171ReceiptTray .job-action.discard { border: 1px solid var(--t-line); background: transparent; color: var(--t-muted); }
+    #ui171ReceiptTray .active-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 8px; border-radius: 9px; background: var(--t-panel); }
+    #ui171ReceiptTray .spinner { width: 14px; height: 14px; flex: 0 0 auto; border: 2px solid var(--t-soft); border-top-color: var(--t-blue); border-radius: 50%; }
+    #ui171ReceiptTray .active-copy { min-width: 0; flex: 1; }
+    #ui171ReceiptTray .active-copy strong { display: block; font-size: 8px; }
+    #ui171ReceiptTray .active-copy small { display: block; margin-top: 2px; color: var(--t-muted); font-size: 6px; }
+    #ui171ReceiptTray .active-label { color: var(--t-blue); font-size: 7px; white-space: nowrap; }
+    #ui171ReceiptTray .bottom-nav { display: flex; justify-content: space-around; align-items: end; min-height: 57px; padding: 7px 3px 8px; border-top: 1px solid var(--t-line); background: var(--t-panel); }
+    #ui171ReceiptTray .navitem { min-width: 37px; color: var(--t-muted); text-align: center; font-size: 8px; line-height: 1.3; }
+    #ui171ReceiptTray .navitem i { display: block; margin-bottom: 2px; font-size: 15px; font-style: normal; line-height: 1.2; }
+    #ui171ReceiptTray .navitem.active { color: var(--t-blue); font-weight: 650; }
+    #ui171ReceiptTray .navitem.capture { color: var(--t-blue); font-weight: 650; }
+    #ui171ReceiptTray .navitem.capture i { width: 40px; height: 40px; display: grid; place-items: center; margin: -19px auto 3px; border-radius: 50%; background: var(--t-blue); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.25); }
+    #ui171ReceiptTray .browser { overflow: hidden; border: 1px solid var(--t-line); border-radius: 14px; background: var(--t-bg); box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171ReceiptTray .browserbar { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid var(--t-line); }
+    #ui171ReceiptTray .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--t-line); }
+    #ui171ReceiptTray .web-layout { display: grid; grid-template-columns: 128px 1fr; min-height: 520px; }
+    #ui171ReceiptTray .sidebar { padding: 15px 9px; border-right: 1px solid var(--t-line); background: var(--t-panel); }
+    #ui171ReceiptTray .side-brand { margin: 0 0 16px 5px; font-size: 12px; font-weight: 650; }
+    #ui171ReceiptTray .side-link { display: flex; align-items: center; gap: 7px; min-height: 34px; margin: 3px 0; padding: 6px 7px; border-radius: 8px; color: var(--t-muted); font-size: 9px; }
+    #ui171ReceiptTray .side-link.active { background: var(--t-blue-soft); color: var(--t-blue); font-weight: 650; }
+    #ui171ReceiptTray .web-main { min-width: 0; padding: 16px; }
+    #ui171ReceiptTray .web-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+    #ui171ReceiptTray .web-head h3 { margin: 0; font-size: 17px; }
+    #ui171ReceiptTray .web-head p { margin: 3px 0 0; color: var(--t-muted); font-size: 9px; }
+    #ui171ReceiptTray .web-refresh { padding: 8px 11px; border: 1px solid var(--t-line); border-radius: 8px; background: var(--t-panel); color: var(--t-blue); font: inherit; font-size: 9px; }
+    #ui171ReceiptTray .attention-banner { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: var(--t-blue-soft); }
+    #ui171ReceiptTray .attention-icon { width: 28px; height: 28px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: var(--t-panel); color: var(--t-blue); font-size: 12px; }
+    #ui171ReceiptTray .attention-copy { flex: 1; min-width: 0; }
+    #ui171ReceiptTray .attention-copy strong { display: block; font-size: 10px; }
+    #ui171ReceiptTray .attention-copy small { display: block; margin-top: 2px; color: var(--t-muted); font-size: 8px; }
+    #ui171ReceiptTray .attention-count { color: var(--t-blue); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    #ui171ReceiptTray .web-section { margin-top: 11px; }
+    #ui171ReceiptTray .web-section-title { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 6px; font-size: 10px; }
+    #ui171ReceiptTray .web-section-title span { color: var(--t-muted); font-size: 8px; font-weight: 400; }
+    #ui171ReceiptTray .web-job { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 10px; border: 1px solid var(--t-line); border-radius: 10px; background: var(--t-panel); }
+    #ui171ReceiptTray .web-job.duplicate { border-color: var(--t-orange); background: var(--t-orange-soft); }
+    #ui171ReceiptTray .web-job.failed { border-color: var(--t-red); background: var(--t-red-soft); }
+    #ui171ReceiptTray .web .thumb { width: 42px; height: 50px; font-size: 8px; }
+    #ui171ReceiptTray .web .job-main { display: flex; align-items: center; gap: 8px; }
+    #ui171ReceiptTray .web .job-copy { flex: 1; min-width: 0; }
+    #ui171ReceiptTray .web .job-title { justify-content: flex-start; }
+    #ui171ReceiptTray .web .job-title strong { font-size: 9px; }
+    #ui171ReceiptTray .web .job-meta { font-size: 8px; }
+    #ui171ReceiptTray .web .job-action { margin: 0; padding: 8px 11px; font-size: 8px; white-space: nowrap; }
+    #ui171ReceiptTray .web .job-actions { margin: 0 0 0 auto; }
+    #ui171ReceiptTray .web .job-action.outline { border: 1px solid var(--t-orange); }
+    #ui171ReceiptTray .web .job-action.retry { border: 0; }
+    #ui171ReceiptTray .web .active-row { padding: 10px; border: 1px solid var(--t-line); }
+    #ui171ReceiptTray .web .active-copy strong { font-size: 9px; }
+    #ui171ReceiptTray .web .active-copy small { font-size: 8px; }
+    #ui171ReceiptTray .web .active-label { font-size: 8px; }
+    @media (max-width: 780px) {
+      #ui171ReceiptTray .screens { grid-template-columns: 1fr; }
+      #ui171ReceiptTray .phone { max-width: 340px; }
+      #ui171ReceiptTray .web-layout { grid-template-columns: 82px 1fr; min-height: 430px; }
+      #ui171ReceiptTray .sidebar { padding: 12px 5px; }
+      #ui171ReceiptTray .side-link { gap: 3px; padding: 5px; font-size: 8px; }
+      #ui171ReceiptTray .web-main { padding: 11px 9px; }
+      #ui171ReceiptTray .web .job-main { align-items: flex-start; flex-direction: column; }
+      #ui171ReceiptTray .web .job-actions { margin: 0 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
+    }
+  </style>
+  <div class="intro"><h2>解析の状態と次の操作が分かる確認トレイ</h2><p>確認が必要なものを先に見せ、処理中・再試行が必要なものも状態ごとに整理します。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの確認トレイ">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div>
+        <div class="phone-top"><span class="back">‹ ホーム</span><span class="phone-title">確認トレイ</span><span class="back">　</span></div>
+        <main class="phone-main">
+          <div class="intro-row"><div class="intro-copy"><h3>あなたの確認が必要です</h3><p>確認待ちと重複候補 2件</p></div><button class="refresh" type="button">↻ 状態を更新</button></div>
+          <section class="section"><h4 class="section-title"><span>内容を確認</span><span class="count">1件</span></h4>
+            <article class="job"><div class="thumb">画像</div><div class="job-main"><div class="job-title"><strong>スーパーみなみ</strong><span class="status">確認待ち</span></div><div class="job-meta">12月14日 12:18 · ¥3,842</div><button class="job-action" type="button">内容を確認</button></div></article>
+          </section>
+          <section class="section"><h4 class="section-title"><span>同じレシートかもしれません</span><span class="count">1件</span></h4>
+            <article class="job duplicate"><div class="thumb">画像</div><div class="job-main"><div class="job-title"><strong>COSTCO 石狩</strong><span class="status orange">重複候補</span></div><div class="job-meta">12月14日 11:42 · ¥2,727</div><button class="job-action outline" type="button">候補を確認</button></div></article>
+          </section>
+          <section class="section"><h4 class="section-title"><span>解析中・待機中</span><span class="count">2件</span></h4>
+            <div class="active-row"><i class="spinner"></i><div class="active-copy"><strong>レシートを解析しています</strong><small>12月14日 12:20 · 完了後にお知らせします</small></div><span class="active-label">解析中</span></div>
+            <div class="active-row"><i class="spinner"></i><div class="active-copy"><strong>解析の順番を待っています</strong><small>12月14日 12:22</small></div><span class="active-label">待機中</span></div>
+          </section>
+          <section class="section"><h4 class="section-title"><span>再試行が必要</span><span class="count">1件</span></h4>
+            <article class="job failed"><div class="thumb">画像</div><div class="job-main"><div class="job-title"><strong>アップロード失敗</strong><span class="status red">失敗</span></div><div class="job-meta">通信に失敗しました。画像は端末に残っています。</div><div class="job-actions"><button class="job-action retry" type="button">もう一度試す</button><button class="job-action discard" type="button">破棄</button></div></div></article>
+          </section>
+        </main>
+        <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem"><i>⌂</i>ホーム</div><div class="navitem"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem"><i>◉</i>家計</div><div class="navitem"><i>•••</i>その他</div></nav>
+      </div>
+    </section>
+    <section class="web" aria-label="Webの確認トレイ">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="sidebar"><div class="side-brand">RecAIpt</div><div class="side-link">⌂　ホーム</div><div class="side-link">▤　買い物履歴</div><div class="side-link">◉　家計を見る</div><div class="side-link">⇄　精算</div><div class="side-link">•••　その他</div></aside>
+        <main class="web-main">
+          <div class="web-head"><div><h3>確認トレイ</h3><p>レシートの状態を確認して、必要な操作に進めます</p></div><button class="web-refresh" type="button">↻ 状態を更新</button></div>
+          <div class="attention-banner"><span class="attention-icon">✓</span><span class="attention-copy"><strong>あなたの確認が必要です</strong><small>内容の確認 1件 · 重複候補 1件</small></span><span class="attention-count">2件</span></div>
+          <section class="web-section"><h4 class="web-section-title"><span>内容を確認</span><span>1件</span></h4><article class="web-job"><div class="thumb">画像</div><div class="job-main"><div class="job-copy"><div class="job-title"><strong>スーパーみなみ</strong><span class="status">確認待ち</span></div><div class="job-meta">2026年12月14日 12:18 · ¥3,842</div></div><button class="job-action" type="button">内容を確認</button></div></article></section>
+          <section class="web-section"><h4 class="web-section-title"><span>同じレシートかもしれません</span><span>1件</span></h4><article class="web-job duplicate"><div class="thumb">画像</div><div class="job-main"><div class="job-copy"><div class="job-title"><strong>COSTCO 石狩</strong><span class="status orange">重複候補</span></div><div class="job-meta">2026年12月14日 11:42 · ¥2,727 · 登録済みの候補があります</div></div><button class="job-action outline" type="button">候補を確認</button></div></article></section>
+          <section class="web-section"><h4 class="web-section-title"><span>解析中・待機中</span><span>2件</span></h4><div class="active-row"><i class="spinner"></i><div class="active-copy"><strong>レシートを解析しています</strong><small>12月14日 12:20 · 完了後に確認待ちへ移動します</small></div><span class="active-label">解析中</span></div><div class="active-row"><i class="spinner"></i><div class="active-copy"><strong>解析の順番を待っています</strong><small>12月14日 12:22</small></div><span class="active-label">待機中</span></div></section>
+          <section class="web-section"><h4 class="web-section-title"><span>再試行が必要</span><span>1件</span></h4><article class="web-job failed"><div class="thumb">画像</div><div class="job-main"><div class="job-copy"><div class="job-title"><strong>アップロード失敗</strong><span class="status red">失敗</span></div><div class="job-meta">通信に失敗しました · 画像は端末に残っています</div></div><div class="job-actions"><button class="job-action retry" type="button">もう一度試す</button><button class="job-action discard" type="button">破棄</button></div></div></article></section>
+        </main>
+      </div></div>
+    </section>
+  </div>
+</div>
