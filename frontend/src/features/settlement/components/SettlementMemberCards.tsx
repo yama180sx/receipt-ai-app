@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
@@ -14,8 +14,7 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
   summaryData,
   isWide,
 }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={[styles.cardGrid, isWide ? styles.rowLayout : styles.colLayout]}>
       {summaryData.length === 0 ? <Text style={styles.empty}>表示できるメンバーがいません。</Text> : null}

@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { ProductClassificationReviewItem } from '../../../api/generated';
@@ -10,8 +10,7 @@ import { formatReceiptDateDisplay } from '../../receipt/utils/receiptDateInput';
 type Props = { items: ProductClassificationReviewItem[]; onSelect: (item: ProductClassificationReviewItem) => void };
 
 export const ProductClassificationReviewList: React.FC<Props> = ({ items, onSelect }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (<FlatList
   data={items} keyExtractor={(entry) => String(entry.item.id)} contentContainerStyle={items.length ? styles.list : styles.emptyList}
   ListEmptyComponent={<Text style={styles.empty}>該当する明細はありません</Text>}

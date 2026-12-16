@@ -1,5 +1,5 @@
-import { useMemo as useStyleMemo } from 'react';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
@@ -27,8 +27,7 @@ export const AdminMenuScreen: React.FC<AdminMenuScreenProps> = ({
   onGoToAiBudget,
   onGoToManualReceipt,
 }) => {
-  const colors = useThemeColors();
-  const styles = useStyleMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   return (
     <View style={[screen.container, styles.containerAdmin]}>

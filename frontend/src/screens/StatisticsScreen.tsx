@@ -12,13 +12,13 @@ import {
   ProductClassificationStatsSection,
   StatsSummaryCard,
   StatsTrendSection,
+  useStatsScreenStyles,
   useStatistics,
 } from '../features/stats';
-import { colors } from '../theme/colors';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
-import { useStatsScreenStyles } from '../features/stats/styles/statsScreenStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 
 interface StatisticsScreenProps {
@@ -34,6 +34,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
   const statsScreenStyles = useStatsScreenStyles();
   const { guard, onEditStateChange } = useUnsavedChangesGuard();
   const { screen } = useThemedLayout();
+  const colors = useThemeColors();
 
   return (
     <SafeAreaView style={screen.container}>
@@ -66,7 +67,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
         {stats.loading || (stats.data && stats.data.month !== stats.selectedMonth) ? (
           <ActivityIndicator
             size="large"
-            color={colors.primary}
+            color={colors.link}
             style={statsScreenStyles.loadingIndicator}
           />
         ) : (

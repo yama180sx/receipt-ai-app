@@ -3,7 +3,7 @@ import { StyleSheet, View, Text, TouchableOpacity, Platform } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DisplayModeSettings } from '../../../components/DisplayModeSettings';
 import { theme } from '../../../theme';
-import { devUiColors, isDevAppEnv } from '../../../config/appEnv';
+import { isDevAppEnv } from '../../../config/appEnv';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 
 export interface MainToolbarProps {
@@ -21,7 +21,7 @@ export function MainToolbar({
 }: MainToolbarProps) {
   const colors = useThemeColors();
   const devToolbarStyle = isDevAppEnv()
-    ? { backgroundColor: devUiColors.toolbarBg, borderBottomColor: devUiColors.toolbarBorder }
+    ? { backgroundColor: colors.semantic.warning.bg, borderBottomColor: colors.semantic.warning.border }
     : null;
 
   return (

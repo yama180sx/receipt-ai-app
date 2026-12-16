@@ -36,4 +36,17 @@ describe('dark theme text contrast', () => {
       }
     }
   });
+
+  it('keeps status and selected text readable on their backgrounds in both themes', () => {
+    for (const theme of [colors, darkColors]) {
+      for (const status of [theme.semantic.info, theme.semantic.surplus, theme.semantic.deficit, theme.semantic.warning]) {
+        expect(contrast(status.text, status.bg)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(theme.link, theme.semantic.active.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.link, theme.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.link, theme.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.text.main, theme.semantic.warning.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.text.muted, theme.semantic.warning.bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

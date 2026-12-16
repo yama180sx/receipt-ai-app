@@ -1,5 +1,5 @@
-import { useMemo as useStyleMemo } from 'react';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -16,8 +16,7 @@ import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 const defaultForm: UpdateGlobalAiBudgetInput = { isEnabled: false, monthlyBudgetJpy: 1000, warningPercent: 50, criticalPercent: 80, stopPercent: 100, notifyDiscord: true, notificationEmails: [], reason: '' };
 
 export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
-  const colors = useThemeColors();
-  const styles = useStyleMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const [form, setForm] = useState(defaultForm);
   const [emails, setEmails] = useState('');

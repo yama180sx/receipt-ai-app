@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { AppBackButton, AppButton } from '../../../components/ui';
@@ -13,8 +13,7 @@ type Props = {
 };
 
 export function ReceiptScanHeader({ onCancel, scan }: Props) {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={[screenLayout.header, styles.headerScan]}>
       <AppBackButton onPress={onCancel} style={styles.headerBack} />

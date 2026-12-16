@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '../../../components/ui';
@@ -23,8 +23,7 @@ export const SettlementTransferHistory: React.FC<SettlementTransferHistoryProps>
   cancellingTransferId,
   onCancelTransfer,
 }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
   <View style={styles.transferHistoryContainer}>
     <Text style={styles.tableTitle}>送金履歴（{selectedMonth}）</Text>

@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
 import { useThemeColors } from '../../../hooks/useThemeColors';
-import { useMemo } from 'react';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { borderRadius } from '../../../theme/radii';
 import { spacing } from '../../../theme/spacing';
 
@@ -203,8 +202,6 @@ const createStatsScreenStyles = (colors: ReturnType<typeof useThemeColors>) => S
   },
 });
 
-export const statsScreenStyles = createStatsScreenStyles(colors);
 export function useStatsScreenStyles() {
-  const colors = useThemeColors();
-  return useMemo(() => createStatsScreenStyles(colors), [colors]);
+  return useThemedStyles(createStatsScreenStyles).styles;
 }

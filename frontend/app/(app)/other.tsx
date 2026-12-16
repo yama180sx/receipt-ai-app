@@ -7,7 +7,6 @@ import { useAppNavigation } from '../../src/features/app/hooks/useAppNavigation'
 import { cardStyles } from '../../src/theme/cardStyles';
 import { useThemedLayout } from '../../src/hooks/useThemedLayout';
 import { ColorSchemeSettings } from '../../src/components/ColorSchemeSettings';
-import { DARK_THEME_PREVIEW } from '../../src/hooks/useThemeColors';
 
 export default function OtherRoute() {
   const { router, goHome, session } = useAppNavigation();
@@ -23,7 +22,7 @@ export default function OtherRoute() {
           {session.currentUserRole === 'ADMIN' ? <AppListItem variant="nav" title="管理者メニュー" onPress={() => router.push('/admin')} /> : null}
         </View>
         <View style={cardStyles.section}><DisplayModeSettings /></View>
-        {DARK_THEME_PREVIEW ? <View style={cardStyles.section}><ColorSchemeSettings /></View> : null}
+        <View style={cardStyles.section}><ColorSchemeSettings /></View>
       </ScrollView>
     </View>
   </AppScreenShell>;

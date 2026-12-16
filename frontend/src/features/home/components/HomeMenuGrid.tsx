@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { AppListItem } from '../../../components/ui';
-import { theme } from '../../../theme';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useHomeScreenStyles } from '../styles/homeScreenStyles';
 import { formatReceiptDateDisplay } from '../../receipt/utils/receiptDateInput';
 
@@ -43,12 +43,13 @@ export const HomeMenuGrid: React.FC<Props> = ({
   onGoToProductClassificationLearningData,
 }) => {
   const homeScreenStyles = useHomeScreenStyles();
+  const colors = useThemeColors();
   return (
   <>
     <View style={homeScreenStyles.section}>
       <Text style={homeScreenStyles.sectionTitle}>最近の買い物</Text>
       {loading ? (
-        <ActivityIndicator color={theme.colors.primary} style={homeScreenStyles.loadingIndicator} />
+        <ActivityIndicator color={colors.link} style={homeScreenStyles.loadingIndicator} />
       ) : latestError ? (
         <View style={homeScreenStyles.latestCardEmpty}>
           <Text style={homeScreenStyles.dateText}>最近の買い物を取得できませんでした。</Text>
@@ -155,7 +156,7 @@ export const HomeMenuGrid: React.FC<Props> = ({
             <View
               style={[
                 homeScreenStyles.settingsIconWrapper,
-                { backgroundColor: theme.colors.semantic.icon.adminCard },
+                { backgroundColor: colors.semantic.icon.adminCard },
               ]}
             >
               <Text>🛡️</Text>

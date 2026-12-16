@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton } from '../../../components/ui';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 import { ReceiptTrayPanel } from '../../../components/ReceiptTrayPanel';
 import type { ReceiptTrayItem } from '../../../types/receiptJob';
 import { useHomeScreenStyles } from '../styles/homeScreenStyles';
@@ -40,6 +40,7 @@ export const HomeTrayPreview: React.FC<Props> = ({
   retryingJobId,
 }) => {
   const homeScreenStyles = useHomeScreenStyles();
+  const colors = useThemeColors();
   return (
   <View style={homeScreenStyles.traySection}>
     <View style={homeScreenStyles.traySectionHeader}>
@@ -54,7 +55,7 @@ export const HomeTrayPreview: React.FC<Props> = ({
       <Text style={homeScreenStyles.dateText}>受付状況を取得できませんでした。表示は最新でない可能性があります。</Text>
       <AppButton title="再読み込み" variant="outline" size="sm" onPress={onRefresh} />
     </View> : null}
-    {initialLoading && trayItems.length === 0 ? <ActivityIndicator color={colors.primary} /> : loadError && trayItems.length === 0 ? null : <ReceiptTrayPanel
+    {initialLoading && trayItems.length === 0 ? <ActivityIndicator color={colors.link} /> : loadError && trayItems.length === 0 ? null : <ReceiptTrayPanel
       items={trayItems}
       maxItems={HOME_TRAY_PREVIEW_LIMIT}
       showSectionHeaders={trayItemCount > 0}

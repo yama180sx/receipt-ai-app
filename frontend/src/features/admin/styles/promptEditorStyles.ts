@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
 import { useThemeColors } from '../../../hooks/useThemeColors';
-import { useMemo } from 'react';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { spacing } from '../../../theme/spacing';
 import { borderRadius } from '../../../theme/radii';
 
@@ -65,8 +64,6 @@ const createPromptEditorStyles = (colors: ReturnType<typeof useThemeColors>) => 
 });
 };
 
-export const promptEditorStyles = createPromptEditorStyles(colors);
 export function usePromptEditorStyles() {
-  const colors = useThemeColors();
-  return useMemo(() => createPromptEditorStyles(colors), [colors]);
+  return useThemedStyles(createPromptEditorStyles).styles;
 }

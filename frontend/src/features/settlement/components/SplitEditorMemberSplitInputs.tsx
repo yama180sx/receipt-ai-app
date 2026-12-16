@@ -9,6 +9,7 @@ type Props = {
   isFirst: boolean;
   disabled?: boolean;
   variant?: 'default' | 'total';
+  label: string;
   onPercentChange: (value: string) => void;
   onAmountChange: (value: string) => void;
 };
@@ -19,6 +20,7 @@ export const SplitEditorMemberSplitInputs: React.FC<Props> = ({
   isFirst,
   disabled = false,
   variant = 'default',
+  label,
   onPercentChange,
   onAmountChange,
 }) => {
@@ -45,6 +47,7 @@ export const SplitEditorMemberSplitInputs: React.FC<Props> = ({
           keyboardType="number-pad"
           editable={!isFirst && !disabled}
           selectTextOnFocus
+          accessibilityLabel={`${label}の割合`}
         />
         <Text style={unitStyle}>%</Text>
       </View>
@@ -57,6 +60,7 @@ export const SplitEditorMemberSplitInputs: React.FC<Props> = ({
           keyboardType="number-pad"
           editable={!isFirst && !disabled}
           selectTextOnFocus
+          accessibilityLabel={`${label}の金額`}
         />
         <Text style={unitStyle}>円</Text>
       </View>

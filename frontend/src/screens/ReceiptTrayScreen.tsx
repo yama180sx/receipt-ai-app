@@ -81,8 +81,8 @@ export function ReceiptTrayScreen({ onBack }: Props) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh({ userInitiated: true, afterCurrent: true })}
-            colors={[colors.primary]}
-            tintColor={colors.primary}
+            colors={[c.link]}
+            tintColor={c.link}
           />
         }
       >
@@ -90,7 +90,7 @@ export function ReceiptTrayScreen({ onBack }: Props) {
           <Text style={[styles.errorText, { color: c.semantic.deficit.text }]}>受付状況を取得できませんでした。表示中の内容は最新でない可能性があります。</Text>
           <AppButton title="再読み込み" variant="outline" size="sm" loading={refreshing} onPress={() => void refresh({ userInitiated: true, afterCurrent: true })} />
         </View> : null}
-        {initialLoading && trayItems.length === 0 ? <ActivityIndicator color={colors.primary} /> : loadError && trayItems.length === 0 ? null : <ReceiptTrayPanel
+        {initialLoading && trayItems.length === 0 ? <ActivityIndicator color={c.link} /> : loadError && trayItems.length === 0 ? null : <ReceiptTrayPanel
           items={trayItems}
           showSectionHeaders
           onItemPress={(item) => void openTrayItem(item)}

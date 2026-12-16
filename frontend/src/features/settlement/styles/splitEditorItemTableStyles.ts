@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
 import { useThemeColors } from '../../../hooks/useThemeColors';
-import { useMemo } from 'react';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 
 
 
@@ -50,11 +49,18 @@ const createSplitEditorItemTableStyles = (colors: ReturnType<typeof useThemeColo
   disabledInputBox: { backgroundColor: sem.neutral.bg, color: colors.text.muted },
   unitText: { fontSize: 11, color: colors.text.muted },
   cellAction: { width: 70, alignItems: 'center' },
+  mobileContent: { padding: 12, gap: 12 },
+  mobileCard: { padding: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 12, gap: 8 },
+  mobileHeading: { color: colors.text.main, fontSize: 16, fontWeight: '700' },
+  mobileDescription: { color: colors.text.muted, fontSize: 13, lineHeight: 19 },
+  mobileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  mobileName: { color: colors.text.main, flex: 1, fontSize: 14 },
+  mobileValue: { color: colors.text.main, fontSize: 14 },
+  mobileInput: { width: 150, flexShrink: 0 },
+  mobileSummary: { backgroundColor: sem.warning.bg, borderColor: sem.warning.border },
 });
 };
 
-export const splitEditorItemTableStyles = createSplitEditorItemTableStyles(colors);
 export function useSplitEditorItemTableStyles() {
-  const colors = useThemeColors();
-  return useMemo(() => createSplitEditorItemTableStyles(colors), [colors]);
+  return useThemedStyles(createSplitEditorItemTableStyles).styles;
 }

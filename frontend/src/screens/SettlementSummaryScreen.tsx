@@ -62,7 +62,7 @@ export const SettlementSummaryScreen: React.FC<SettlementSummaryScreenProps> = (
 
       {settlement.loading ? (
         <View style={styles.centerLoading}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={c.link} />
         </View>
       ) : settlement.loadError ? (
         <View style={styles.centerLoading}>

@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -58,8 +58,7 @@ export function ReceiptJobTrayRow({
   retrying = false,
   retryDisabled = false,
 }: Props) {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const display = resolveReceiptTrayItemDisplay(item);
   const isDuplicate = display.kind === 'duplicate_suspected';
   const imagePath = 'imagePath' in item ? item.imagePath : null;

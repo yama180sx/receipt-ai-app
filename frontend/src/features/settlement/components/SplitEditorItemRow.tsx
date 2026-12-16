@@ -57,6 +57,7 @@ export const SplitEditorItemRow: React.FC<Props> = ({
           {itemTotal < 0 ? (
             <Text style={tableStyles.bodyText}>¥{amountValue.toLocaleString()}</Text>
           ) : <SplitEditorMemberSplitInputs
+            label={`${item.name || '名称不明'}、${m.name}`}
             percentValue={percentValue}
             amountValue={amountValue}
             isFirst={idx === 0}

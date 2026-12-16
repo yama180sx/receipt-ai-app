@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import type { DuplicateCandidate } from '../../../api/generated';
 import { useReceiptImageSourceState } from '../../../utils/receiptImageSource';
 import { useThemeColors } from '../../../hooks/useThemeColors';
@@ -39,8 +39,8 @@ export function DuplicateReceiptReview({ candidates, currentImage, currentStore,
         <Text style={styles.bodyText}>今回: {currentStore}　{currentDate}　{currentTotal}円</Text>
         <Text style={styles.bodyText}>今回の店舗電話番号: {currentPhone || '未取得'}</Text>
         <View style={styles.row}>
-          <Pressable onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })}><Text style={styles.action}>前の画像へ</Text></Pressable>
-          <Pressable onPress={() => scroll.current?.scrollTo({ y: currentY, animated: true })}><Text style={styles.action}>今回の画像へ</Text></Pressable>
+          <AppButton title="前の画像へ" variant="ghost" size="sm" onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
+          <AppButton title="今回の画像へ" variant="ghost" size="sm" onPress={() => scroll.current?.scrollTo({ y: currentY, animated: true })} />
         </View>
         <ScrollView ref={scroll}>
           <Text style={styles.bodyText}>前のレシート（タップで拡大）</Text>
@@ -50,10 +50,11 @@ export function DuplicateReceiptReview({ candidates, currentImage, currentStore,
             {currentImage ? <ReceiptImageViewer source={currentImage} style={styles.image} /> : <Text style={styles.bodyText}>画像を表示できません</Text>}
           </View>
         </ScrollView>
+        {index === candidates.length - 1 && reviewed.length !== candidates.length ? <Text style={styles.bodyText}>すべての候補を確認してください（確認済み {reviewed.length} / {candidates.length}）。</Text> : null}
         <View style={styles.row}>
-          <Pressable onPress={onClose}><Text style={styles.action}>登録せず戻る</Text></Pressable>
-          {index > 0 && <Pressable onPress={() => { setSeen(reviewed); setIndex(index - 1); }}><Text style={styles.action}>前の候補</Text></Pressable>}
-          {index < candidates.length - 1 ? <Pressable onPress={() => { setSeen(reviewed); setIndex(index + 1); }}><Text style={styles.action}>次の候補</Text></Pressable> : <Pressable onPress={onConfirm} disabled={reviewed.length !== candidates.length}><Text style={styles.action}>別のレシートとして登録</Text></Pressable>}
+          <AppButton title="登録せず戻る" variant="ghost" size="sm" onPress={onClose} />
+          {index > 0 ? <AppButton title="前の候補" variant="outline" size="sm" onPress={() => { setSeen(reviewed); setIndex(index - 1); }} /> : null}
+          {index < candidates.length - 1 ? <AppButton title="次の候補" variant="outline" size="sm" onPress={() => { setSeen(reviewed); setIndex(index + 1); }} /> : <AppButton title="別のレシートとして登録" size="sm" onPress={onConfirm} disabled={reviewed.length !== candidates.length} />}
         </View>
       </View>
     </Modal>
@@ -65,7 +66,6 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   title: { fontSize: 18, fontWeight: 'bold', marginBottom: 8, color: colors.text.main },
   bodyText: { color: colors.text.main },
   reason: { fontWeight: '700', color: colors.semantic.info.text, marginBottom: 4 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  action: { color: colors.link, padding: 12, minHeight: 44, fontWeight: '600' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, paddingVertical: 8 },
   image: { width: '100%', height: 350, backgroundColor: colors.semantic.neutral.bg },
 });

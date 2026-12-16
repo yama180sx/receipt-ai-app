@@ -1,16 +1,16 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ProductClassificationStatsData } from '../../../api/generated';
 import { cardStyles } from '../../../theme/cardStyles';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { spacing } from '../../../theme/spacing';
 
 type Props = { data: ProductClassificationStatsData | null };
 const statusLabels: Record<string, string> = { needs_review: '要確認', unclassified: '未分類', outside_initial_scope: '初期分類の対象外' };
 
 export const ProductClassificationStatsSection: React.FC<Props> = ({ data }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return <View style={cardStyles.section}>
   <Text style={styles.title}>商品分類の内訳</Text>
   <View style={styles.card}>

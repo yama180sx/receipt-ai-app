@@ -20,6 +20,7 @@ export type AuthFamilyMember = Schemas['AuthFamilyMember'];
 export type LoginMember = Schemas['LoginMember'];
 export type LoginResponse = Schemas['LoginResponse'];
 export type TotpSetupInfo = Schemas['TotpSetupInfo'];
+export type TotpStatus = Schemas['TotpStatus'];
 export type LoginRequest = Schemas['LoginRequest'];
 
 // --- receipt ---

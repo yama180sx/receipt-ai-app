@@ -1,5 +1,5 @@
-import { useMemo as useStyleMemo } from 'react';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import React, { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -19,8 +19,7 @@ const statusLabels = {
 } as const;
 
 export function ProductClassificationReclassificationScreen({ onBack }: Props) {
-  const colors = useThemeColors();
-  const styles = useStyleMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const reclassification = useProductClassificationReclassification();
   const { guard, onEditStateChange } = useUnsavedChangesGuard();
@@ -82,8 +81,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
 }
 
 function ResultView({ result }: { result: ReturnType<typeof useProductClassificationReclassification>['result'] }) {
-  const colors = useThemeColors();
-  const styles = useStyleMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   if (!result) return null;
   return (
     <View style={cardStyles.section}>

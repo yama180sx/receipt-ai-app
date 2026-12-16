@@ -9,11 +9,12 @@ import {
   HomeDashboardCard,
   HomeMenuGrid,
   HomeTrayPreview,
+  useHomeScreenStyles,
   useHomeDashboard,
   useReceiptUpload,
 } from '../features/home';
-import { useHomeScreenStyles } from '../features/home/styles/homeScreenStyles';
 import type { ReceiptScanInitialData } from '../types/receiptScan';
+import { useIsWideLayout } from '../hooks/useIsWideLayout';
 
 interface HomeScreenProps {
   onAnalysisReady: (data: ReceiptScanInitialData) => void;
@@ -46,6 +47,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   captureRequest,
 }) => {
   const homeScreenStyles = useHomeScreenStyles();
+  const isWide = useIsWideLayout({ breakpoint: 1050 });
   const tray = useReceiptTray();
   const { latestReceipt, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh } = useHomeDashboard(currentMemberId);
   const upload = useReceiptUpload({
@@ -64,10 +66,28 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   }, [captureRequest, upload.handleScan]);
 
+  const menu = <HomeMenuGrid
+    isAdmin={isAdmin}
+    trayItemCount={tray.trayItemCount}
+    loading={loading}
+    latestError={latestError}
+    onRetry={() => void refresh()}
+    latestReceipt={latestReceipt}
+    onGoToReceiptTray={onGoToReceiptTray}
+    onGoToHistory={onGoToHistory}
+    onGoToStats={onGoToStats}
+    onGoToSettlement={onGoToSettlement}
+    onGoToAdminMenu={onGoToAdminMenu}
+    onGoToProductClassificationReview={onGoToProductClassificationReview}
+    onGoToProductClassificationLearningData={onGoToProductClassificationLearningData}
+  />;
+
   return (
     <>
       <SafeAreaView style={homeScreenStyles.container} edges={['left', 'right']}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={homeScreenStyles.scrollContent}>
+          <View style={isWide ? homeScreenStyles.dashboardColumns : undefined}>
+          <View style={isWide ? homeScreenStyles.dashboardMain : undefined}>
           <HomeDashboardCard
             memberName={memberName}
             monthlyTotal={monthlyTotal}
@@ -86,6 +106,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onPress={() => void upload.handleScan()}
           />
 
+          {isWide ? menu : null}
+          </View>
+          <View style={isWide ? homeScreenStyles.dashboardAside : undefined}>
+
           <HomeTrayPreview
             trayItems={tray.trayItems}
             trayItemCount={tray.trayItemCount}
@@ -101,22 +125,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             canRetryItem={tray.canRetryTrayItem}
             retryingJobId={tray.retryingJobId}
           />
-
-          <HomeMenuGrid
-            isAdmin={isAdmin}
-            trayItemCount={tray.trayItemCount}
-            loading={loading}
-            latestError={latestError}
-            onRetry={() => void refresh()}
-            latestReceipt={latestReceipt}
-            onGoToReceiptTray={onGoToReceiptTray}
-            onGoToHistory={onGoToHistory}
-            onGoToStats={onGoToStats}
-            onGoToSettlement={onGoToSettlement}
-            onGoToAdminMenu={onGoToAdminMenu}
-            onGoToProductClassificationReview={onGoToProductClassificationReview}
-            onGoToProductClassificationLearningData={onGoToProductClassificationLearningData}
-          />
+          {!isWide ? menu : null}
+          </View>
+          </View>
         </ScrollView>
 
         <AppModal

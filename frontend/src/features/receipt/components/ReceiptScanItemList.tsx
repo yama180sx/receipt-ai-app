@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { AppButton, AppFormField, AppSelect, AppTextInput } from '../../../components/ui';
@@ -14,8 +14,7 @@ type Props = {
 };
 
 export function ReceiptScanItemList({ scan }: Props) {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const { cards } = useThemedLayout();
   return (
     <>

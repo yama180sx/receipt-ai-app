@@ -1,7 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, SectionList, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton } from '../../../components/ui';
-import { colors } from '../../../theme/colors';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import type { ReceiptDetail } from '../../../types/receipt';
 import { groupReceiptHistory } from '../utils/groupReceiptHistory';
@@ -39,7 +38,7 @@ export function ReceiptHistoryList({
   if (loading) {
     return (
       <View style={styles.centerLoading}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={themeColors.link} />
       </View>
     );
   }
@@ -93,7 +92,7 @@ export function ReceiptHistoryList({
             accessibilityRole="button"
           >
             {loadingMore ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <ActivityIndicator size="small" color={themeColors.link} />
             ) : (
               <Text style={styles.loadMoreText}>{loadMoreError ? 'もう一度読み込む' : 'さらに読み込む'}</Text>
             )}

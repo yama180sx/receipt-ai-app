@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
 import { useThemeColors } from '../../../hooks/useThemeColors';
-import { useMemo } from 'react';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { borderRadius } from '../../../theme/radii';
 import { screenLayout } from '../../../theme/screenLayout';
 import { spacing } from '../../../theme/spacing';
@@ -14,6 +13,9 @@ const createHomeScreenStyles = (colors: ReturnType<typeof useThemeColors>) => St
     ...screenLayout.scrollContent,
     paddingBottom: 40,
   },
+  dashboardColumns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
+  dashboardMain: { flex: 1.35, minWidth: 0 },
+  dashboardAside: { flex: 0.9, minWidth: 0, marginTop: spacing.lg },
   header: {
     marginBottom: spacing.lg,
     marginTop: spacing.md,
@@ -238,8 +240,6 @@ const createHomeScreenStyles = (colors: ReturnType<typeof useThemeColors>) => St
   },
 });
 
-export const homeScreenStyles = createHomeScreenStyles(colors);
 export function useHomeScreenStyles() {
-  const colors = useThemeColors();
-  return useMemo(() => createHomeScreenStyles(colors), [colors]);
+  return useThemedStyles(createHomeScreenStyles).styles;
 }

@@ -368,6 +368,25 @@ paths:
         '429':
           description: 短時間の操作上限を超過（Retry-After秒後に再試行）
 
+  /auth/totp/status:
+    get:
+      tags: [auth]
+      summary: ログイン中メンバーの二要素認証状態を取得
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TotpStatus'
+
   /auth/totp/setup:
     post:
       tags: [auth]
@@ -1617,6 +1636,13 @@ components:
           type: integer
         password:
           type: string
+
+    TotpStatus:
+      type: object
+      required: [totpEnabled]
+      properties:
+        totpEnabled:
+          type: boolean
 
     LoginMember:
       type: object

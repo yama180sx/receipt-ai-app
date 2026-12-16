@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 
 import { AppBackButton, AppButton } from '../components/ui';
-import { colors } from '../theme/colors';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { screenLayout } from '../theme/screenLayout';
 import {
   usePromptEditor,
@@ -21,13 +21,14 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
   const editor = usePromptEditor();
   const styles = usePromptEditorStyles();
   const { screen } = useThemedLayout();
+  const colors = useThemeColors();
   const { guard, onEditStateChange } = useUnsavedChangesGuard();
   useEffect(() => onEditStateChange(editor.isDirty, editor.isSaving), [editor.isDirty, editor.isSaving, onEditStateChange]);
 
   if (editor.isLoading && editor.templates.length === 0) {
     return (
       <View style={[screen.container, styles.center]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={colors.link} />
         <Text style={styles.loadingText}>プロンプトを読み込み中...</Text>
       </View>
     );

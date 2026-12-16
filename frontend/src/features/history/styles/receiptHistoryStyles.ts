@@ -1,7 +1,6 @@
 import { Platform, StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
 import { useThemeColors } from '../../../hooks/useThemeColors';
-import { useMemo } from 'react';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { spacing } from '../../../theme/spacing';
 
 const createReceiptHistoryStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
@@ -46,8 +45,6 @@ const createReceiptHistoryStyles = (colors: ReturnType<typeof useThemeColors>) =
   emptyDetailWrapper: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });
 
-export const receiptHistoryStyles = createReceiptHistoryStyles(colors);
 export function useReceiptHistoryStyles() {
-  const colors = useThemeColors();
-  return useMemo(() => createReceiptHistoryStyles(colors), [colors]);
+  return useThemedStyles(createReceiptHistoryStyles).styles;
 }

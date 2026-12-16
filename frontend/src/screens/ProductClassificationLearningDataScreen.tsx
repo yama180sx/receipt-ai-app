@@ -1,5 +1,5 @@
-import { useMemo as useStyleMemo } from 'react';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -15,8 +15,7 @@ import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 type Props = { onBack: () => void };
 
 export default function ProductClassificationLearningDataScreen({ onBack }: Props) {
-  const colors = useThemeColors();
-  const styles = useStyleMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const learningData = useProductClassificationLearningData();
   const { guard, onEditStateChange } = useUnsavedChangesGuard();
@@ -25,7 +24,7 @@ export default function ProductClassificationLearningDataScreen({ onBack }: Prop
     <View style={screen.header}><AppBackButton onPress={() => guard(onBack)} /><Text style={screen.headerTitle}>分類学習データ</Text><View style={styles.spacer} /></View>
     <Text style={styles.description}>世帯辞書を確認・無効化できます。確定履歴と標準ルールは変更できません。</Text>
     <ProductClassificationLearningDataFilters value={learningData.type} onChange={learningData.setType} />
-    {learningData.loading ? <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /></View> : learningData.loadError ? <View style={styles.loading}><Text style={{ color: colors.text.main }}>学習データを取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void learningData.fetchRecords()} /></View> : <ProductClassificationLearningDataList records={learningData.records} deactivatingId={learningData.deactivatingId} onDeactivate={learningData.deactivate} />}
+    {learningData.loading ? <View style={styles.loading}><ActivityIndicator size="large" color={colors.link} /></View> : learningData.loadError ? <View style={styles.loading}><Text style={{ color: colors.text.main }}>学習データを取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void learningData.fetchRecords()} /></View> : <ProductClassificationLearningDataList records={learningData.records} deactivatingId={learningData.deactivatingId} onDeactivate={learningData.deactivate} />}
     <AppModal
       visible={Boolean(learningData.pendingRecord)}
       onRequestClose={() => guard(learningData.closeDeactivateModal)}

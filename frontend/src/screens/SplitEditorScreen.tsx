@@ -3,7 +3,6 @@ import {
   StyleSheet,
   Text,
   View,
-  Image,
   ActivityIndicator,
 } from 'react-native';
 import { AppBackButton, AppButton } from '../components/ui';
@@ -17,7 +16,8 @@ import {
   SplitEditorItemTable,
 } from '../features/settlement';
 import type { ReceiptForSplitEditor } from '../types/settlement';
-import { useReceiptImageSource } from '../utils/receiptImageSource';
+import { useReceiptImageSourceState } from '../utils/receiptImageSource';
+import { ReceiptImageViewer } from '../features/receipt';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import { useThemeColors } from '../hooks/useThemeColors';
@@ -36,7 +36,7 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
   const { guard, onEditStateChange } = useUnsavedChangesGuard();
   const { screen, cards } = useThemedLayout();
   const c = useThemeColors();
-  const imageSource = useReceiptImageSource(receipt?.imagePath);
+  const image = useReceiptImageSourceState(receipt.imagePath);
 
   useEffect(() => {
     onEditStateChange(editor.hasChanges, editor.saving);
@@ -45,7 +45,7 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
   if (editor.loading) {
     return (
       <View style={[screen.container, styles.centerLoading]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={c.link} />
       </View>
     );
   }
@@ -86,10 +86,15 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
       <View style={[styles.mainLayout, isWide ? styles.rowLayout : styles.colLayout]}>
         <View style={[styles.imagePane, isWide ? styles.imagePaneWide : styles.imagePaneMobile]}>
           <View style={[cards.chartCard, styles.imageBox]}>
-            {imageSource ? (
-              <Image source={imageSource} style={styles.receiptImage} resizeMode="contain" />
+            {image.source ? (
+              <ReceiptImageViewer source={image.source} style={styles.receiptImage} />
             ) : (
-              <Text style={[styles.noImageText, { color: c.text.muted }]}>画像がありません</Text>
+              <View style={styles.imageMessage}>
+                <Text style={[styles.noImageText, { color: c.text.muted }]}>
+                  {image.loading ? '画像を読み込み中…' : receipt.imagePath ? '画像を取得できませんでした' : '画像がありません'}
+                </Text>
+                {receipt.imagePath && !image.loading ? <AppButton title="再読み込み" variant="outline" size="sm" onPress={image.retry} /> : null}
+              </View>
             )}
           </View>
         </View>
@@ -145,6 +150,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   receiptImage: { width: '100%', height: '100%' },
+  imageMessage: { alignItems: 'center', gap: spacing.sm },
   noImageText: { color: colors.text.muted },
   editorPane: {
     flex: 1,

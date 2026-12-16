@@ -1,4 +1,5 @@
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppButton } from './ui';
@@ -38,8 +39,7 @@ export function ReceiptTrayPanel({
   canRetryItem,
   retryingJobId,
 }: Props) {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const sections = useMemo(() => groupReceiptTrayItems(items), [items]);
   const totalCount = items.length;
 

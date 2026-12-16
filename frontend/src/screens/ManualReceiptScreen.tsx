@@ -31,7 +31,7 @@ export function ManualReceiptScreen({ onBack, onDenied }: Props) {
   }, [isAdmin, onDenied]);
 
   if (!isAdmin || form.isLoading) {
-    return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
+    return <View style={styles.center}><ActivityIndicator size="large" color={c.link} /></View>;
   }
 
   return (

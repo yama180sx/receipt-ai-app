@@ -33,6 +33,13 @@ export async function findMemberById(memberId: number) {
   return prisma.familyMember.findUnique({ where: { id: memberId } });
 }
 
+export async function findMemberTotpStatus(memberId: number, familyGroupId: number) {
+  return prisma.familyMember.findFirst({
+    where: { id: memberId, familyGroupId },
+    select: { totpEnabled: true },
+  });
+}
+
 export async function findMemberAuthVersion(memberId: number) {
   return globalPrisma.familyMember.findUnique({
     where: { id: memberId },

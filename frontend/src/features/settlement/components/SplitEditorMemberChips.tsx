@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
@@ -20,8 +20,7 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
   onRemoveMember,
   onAddMember,
 }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
   <View style={styles.targetSection}>
     <View style={styles.targetHeader}>
@@ -38,6 +37,9 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
             <TouchableOpacity
               onPress={() => onRemoveMember(m.id)}
               style={styles.chipClose}
+              accessibilityRole="button"
+              accessibilityLabel={`${m.name}を割り勘の対象から外す`}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <Text style={styles.chipCloseText}>✕</Text>
             </TouchableOpacity>
@@ -49,12 +51,13 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
         <View style={styles.addMemberWrapper}>
           <Picker
             selectedValue=""
+            accessibilityLabel="割り勘の対象者を追加"
             onValueChange={(val) => {
               if (val) onAddMember(Number(val));
             }}
             style={styles.addPicker}
           >
-            <Picker.Item label="+ 人を追加" value="" color={colors.primary} />
+            <Picker.Item label="+ 人を追加" value="" color={colors.link} />
             {inactiveMembers.map((am) => (
               <Picker.Item key={am.id} label={am.name} value={am.id} />
             ))}

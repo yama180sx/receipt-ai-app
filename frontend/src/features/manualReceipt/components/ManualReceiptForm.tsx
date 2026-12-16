@@ -1,17 +1,17 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { AppButton, AppFormField, AppSelect, AppTextInput } from '../../../components/ui';
 import { useThemedLayout } from '../../../hooks/useThemedLayout';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { spacing } from '../../../theme/spacing';
 import type { useManualReceipt } from '../hooks/useManualReceipt';
 
 type Props = { form: ReturnType<typeof useManualReceipt> };
 
 export function ManualReceiptForm({ form }: Props) {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const { cards } = useThemedLayout();
   return (
     <>

@@ -1,5 +1,5 @@
-import { useMemo as useStyleMemo } from 'react';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import React, { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,8 +10,7 @@ import { screenLayout } from '../theme/screenLayout';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 
 export function StandardProductClassificationRulesScreen({ onBack }: { onBack: () => void }) {
-  const colors = useThemeColors();
-  const styles = useStyleMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const rules = useStandardProductClassificationRules();
   const { guard, onEditStateChange } = useUnsavedChangesGuard();

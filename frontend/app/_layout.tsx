@@ -3,17 +3,20 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Slot } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 
 import { theme } from '../src/theme';
 import { ResponsiveContainer } from '../src/components/ResponsiveContainer';
 import { DisplayModeProvider } from '../src/contexts/DisplayModeContext';
-import { ColorSchemeProvider } from '../src/contexts/ColorSchemeContext';
+import { ColorSchemeProvider, useColorSchemePreference } from '../src/contexts/ColorSchemeContext';
+import { useThemeColors } from '../src/hooks/useThemeColors';
 import { AppSessionProvider, useAppSessionContext } from '../src/features/app/contexts/AppSessionContext';
 import { BiometricLockScreen } from '../src/screens/BiometricLockScreen';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootGate({ children }: { children: React.ReactNode }) {
+  const colors = useThemeColors();
   const {
     isReady,
     biometricLockActive,
@@ -24,8 +27,8 @@ function RootGate({ children }: { children: React.ReactNode }) {
 
   if (!isReady) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.link} />
       </View>
     );
   }
@@ -45,10 +48,16 @@ function RootGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function AppStatusBar() {
+  const { scheme } = useColorSchemePreference();
+  return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ColorSchemeProvider><DisplayModeProvider>
+        <AppStatusBar />
         <AppSessionProvider>
           <RootGate>
             <Slot />

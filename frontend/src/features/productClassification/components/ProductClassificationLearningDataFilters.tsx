@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { ProductClassificationLearningDataType } from '../../../api/generated';
@@ -13,8 +13,7 @@ const options: Array<{ label: string; value: ProductClassificationLearningDataTy
 ];
 
 export const ProductClassificationLearningDataFilters: React.FC<Props> = ({ value, onChange }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (<View style={styles.row}>
   {options.map((option) => <TouchableOpacity key={option.value} onPress={() => onChange(option.value)} style={[styles.chip, value === option.value && styles.active]}>
     <Text style={[styles.label, value === option.value && styles.activeLabel]}>{option.label}</Text>

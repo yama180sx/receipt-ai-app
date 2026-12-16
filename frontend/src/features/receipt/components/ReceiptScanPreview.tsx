@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { View, Text, StyleSheet, ImageSourcePropType } from 'react-native';
 import { ReceiptImageViewer } from './ReceiptImageViewer';
@@ -17,8 +17,7 @@ type Props = {
 };
 
 export function ReceiptScanPreview({ showDuplicate, imageSource, imageLoading, imageAvailable, onRetryImage }: Props) {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <>
       {showDuplicate ? (

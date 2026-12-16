@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
 import { useThemeColors } from '../../../hooks/useThemeColors';
-import { useMemo } from 'react';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { spacing } from '../../../theme/spacing';
 import { borderRadius } from '../../../theme/radii';
 
@@ -98,8 +97,6 @@ const createReceiptDetailStyles = (colors: ReturnType<typeof useThemeColors>) =>
 });
 };
 
-export const receiptDetailStyles = createReceiptDetailStyles(colors);
 export function useReceiptDetailStyles() {
-  const colors = useThemeColors();
-  return useMemo(() => createReceiptDetailStyles(colors), [colors]);
+  return useThemedStyles(createReceiptDetailStyles).styles;
 }

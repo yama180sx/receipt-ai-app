@@ -1,6 +1,6 @@
 import { useThemedLayout } from '../../../hooks/useThemedLayout';
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
@@ -14,8 +14,7 @@ export const SettlementDetailTable: React.FC<SettlementDetailTableProps> = ({
   summaryData,
 }) => {
   const { table: tableStyles } = useThemedLayout();
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
     return (
     <View style={styles.tableContainer}>
       <Text style={styles.tableTitle}>精算の内訳</Text>

@@ -35,12 +35,12 @@ const semantic = {
   surplus: {
     bg: '#f0fdf4',
     border: '#bbf7d0',
-    text: '#16a34a',
+    text: '#15803d',
   },
   deficit: {
     bg: '#fef2f2',
     border: '#fecaca',
-    text: '#dc2626',
+    text: '#b91c1c',
   },
   warning: {
     bg: '#fffbeb',

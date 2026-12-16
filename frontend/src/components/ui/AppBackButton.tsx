@@ -21,6 +21,7 @@ export const AppBackButton: React.FC<AppBackButtonProps> = ({
     onPress={onPress}
     style={[styles.wrap, style]}
     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+    accessibilityRole="button"
   >
     <Text style={[styles.text, { color: colors.link }]}>{label}</Text>
   </TouchableOpacity>

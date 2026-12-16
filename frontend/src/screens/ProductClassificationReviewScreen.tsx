@@ -7,7 +7,6 @@ import {
   ProductClassificationReviewList,
   useProductClassificationReview,
 } from '../features/productClassification';
-import { colors } from '../theme/colors';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import { useThemeColors } from '../hooks/useThemeColors';
@@ -32,7 +31,7 @@ export default function ProductClassificationReviewScreen({ onBack }: Props) {
       onToggleStatus={review.toggleStatus} onCategoryChange={review.setCategoryId} onMonthChange={review.setMonth}
     />
     {review.categoryError ? <View><Text style={{ color: c.text.main }}>カテゴリを取得できませんでした。</Text><AppButton title="カテゴリを再読み込み" onPress={() => void review.fetchCategories()} /></View> : null}
-    {review.loading ? <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /></View>
+    {review.loading ? <View style={styles.loading}><ActivityIndicator size="large" color={c.link} /></View>
       : review.loadError ? <View style={styles.loading}><Text style={{ color: c.text.main }}>分類確認一覧を取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void review.fetchItems()} /></View> : <ProductClassificationReviewList items={review.items} onSelect={(entry) => void review.openCorrection(entry.item)} />}
     <ProductClassificationCorrectionModal
       item={review.correctionItem} productTypes={review.productTypes} selectedProductTypeId={review.correctionProductTypeId}

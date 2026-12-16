@@ -250,6 +250,7 @@ sequenceDiagram
 | GET | `/families/:familyGroupId/members` | なし（`inviteCode` クエリ必須） | ログイン前メンバー一覧。15分20回/IPで制限 |
 | POST | `/login` | なし | パスワード認証。15分10回/IPで制限 |
 | POST | `/totp/setup` | pending JWT（`totp_setup` / `access`） | TOTP シークレット発行 |
+| GET | `/totp/status` | access JWT | ログイン中メンバー自身の TOTP 有効状態のみ取得。世帯ID・メンバーIDは JWT から決定し、キャッシュしない |
 | POST | `/totp/confirm` | pending JWT（`totp_setup` / `access`） | TOTP 有効化 + access token（setup フロー時） |
 | POST | `/verify-totp` | pending JWT（`totp_pending`） | ログイン時 TOTP 検証 |
 | POST | `/totp/disable` | access JWT | TOTP 無効化（必須ロールは 403） |

@@ -47,6 +47,7 @@ export const SplitEditorTotalRow: React.FC<Props> = ({
       return (
         <View key={m.id} style={[tableStyles.cell, styles.cellInputCol]}>
           <SplitEditorMemberSplitInputs
+            label={`全体合計、${m.name}`}
             percentValue={percentValue}
             amountValue={memberTotal}
             isFirst={idx === 0}

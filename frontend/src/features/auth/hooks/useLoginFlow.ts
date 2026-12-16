@@ -29,6 +29,7 @@ export function useLoginFlow({ onLoginSuccess }: UseLoginFlowOptions) {
   const [totpSecret, setTotpSecret] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   const accentColor = isDevAppEnv() ? devUiColors.loginPrimary : theme.colors.primary;
   const isTotpStep = step === 'totp_setup' || step === 'totp_verify';
@@ -60,11 +61,13 @@ export function useLoginFlow({ onLoginSuccess }: UseLoginFlowOptions) {
   };
 
   const handleResolveFamily = async () => {
+    if (submitting.current) return;
     if (!inviteCode.trim()) {
       showAlert('入力エラー', '招待コードを入力してください。');
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     try {
       const resolved = await loginService.resolveFamily(inviteCode);
@@ -79,6 +82,7 @@ export function useLoginFlow({ onLoginSuccess }: UseLoginFlowOptions) {
       );
       showAlert('エラー', message);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -90,12 +94,14 @@ export function useLoginFlow({ onLoginSuccess }: UseLoginFlowOptions) {
   };
 
   const handleLogin = async () => {
+    if (submitting.current) return;
     if (!family || !selectedMember) return;
     if (!password) {
       showAlert('入力エラー', 'パスワードを入力してください。');
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     try {
       const response = await loginService.login(family.familyGroupId, selectedMember.id, password);
@@ -131,16 +137,19 @@ export function useLoginFlow({ onLoginSuccess }: UseLoginFlowOptions) {
       showAlert('認証エラー', message);
       setPassword('');
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
 
   const handleConfirmTotpSetup = async () => {
+    if (submitting.current) return;
     if (!pendingToken || !totpCode.trim()) {
       showAlert('入力エラー', '認証アプリの6桁コードを入力してください。');
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     try {
       const result = await loginService.confirmTotpSetup(pendingToken, totpCode);
@@ -150,16 +159,19 @@ export function useLoginFlow({ onLoginSuccess }: UseLoginFlowOptions) {
       showAlert('エラー', message);
       setTotpCode('');
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
 
   const handleVerifyTotp = async () => {
+    if (submitting.current) return;
     if (!pendingToken || !totpCode.trim()) {
       showAlert('入力エラー', '認証アプリの6桁コードを入力してください。');
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     try {
       const result = await loginService.verifyTotp(pendingToken, totpCode);
@@ -169,6 +181,7 @@ export function useLoginFlow({ onLoginSuccess }: UseLoginFlowOptions) {
       showAlert('認証エラー', message);
       setTotpCode('');
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };

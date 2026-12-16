@@ -10,8 +10,10 @@ import { SplitEditorTableHeader } from './SplitEditorTableHeader';
 import { SplitEditorItemRow } from './SplitEditorItemRow';
 import { SplitEditorTotalRow } from './SplitEditorTotalRow';
 import { useSplitEditorItemTableStyles } from '../styles/splitEditorItemTableStyles';
+import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
+import { SplitEditorMobileList } from './SplitEditorMobileList';
 
-interface SplitEditorItemTableProps {
+export interface SplitEditorItemTableProps {
   receipt: ReceiptForSplitEditor;
   activeMembers: FamilyMemberSummary[];
   editSplits: Record<number, Record<number, number>>;
@@ -49,9 +51,11 @@ export const SplitEditorItemTable: React.FC<SplitEditorItemTableProps> = ({
   onTotalPercentChange,
   onSplitWholeReceiptEqually,
   getMemberTotalAmount,
-}) => {
+}: SplitEditorItemTableProps) => {
   const { table: tableStyles } = useThemedLayout();
   const styles = useSplitEditorItemTableStyles();
+  const isWide = useIsWideLayout();
+  if (!isWide) return <SplitEditorMobileList {...{ receipt, activeMembers, editSplits, receiptTotalAmount, hasNegativeItems, onAmountChange, onPercentChange, onSplitItemEqually, onTotalAmountChange, onTotalPercentChange, onSplitWholeReceiptEqually, getMemberTotalAmount }} />;
   return (
   <ScrollView style={styles.tableScroll} horizontal={false}>
     <ScrollView horizontal contentContainerStyle={{ flexDirection: 'column' }}>

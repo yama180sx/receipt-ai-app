@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton, AppModal, AppSelect } from './ui';
@@ -28,8 +28,7 @@ export const ProductClassificationCorrectionModal: React.FC<Props> = ({
   item, productTypes, selectedProductTypeId, scope, loading, onClose,
   onProductTypeChange, onScopeChange, onSave,
 }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
   <AppModal
     visible={Boolean(item)} onRequestClose={onClose} title="商品種別を修正"

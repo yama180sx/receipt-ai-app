@@ -12,12 +12,13 @@ const options: { value: ColorSchemePreference; label: string }[] = [
   { value: 'dark', label: '暗い' },
 ];
 
-/** 全画面の色移行後に表示設定から使用する。 */
+/** 端末ごとの表示色を選択する。 */
 export function ColorSchemeSettings() {
   const { preference, ready, loadFailed, retryLoad, setPreference } = useColorSchemePreference();
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const c = useThemeColors();
+  const hasLoadedPreference = ready && !loadFailed;
   const choose = async (next: ColorSchemePreference) => {
     if (savingRef.current || next === preference) return;
     savingRef.current = true;
@@ -29,6 +30,6 @@ export function ColorSchemeSettings() {
   return <View style={{ gap: 8 }}>
     <Text style={{ color: c.text.main, fontWeight: '600' }}>画面の色</Text>
     {loadFailed ? <><Text style={{ color: c.semantic.deficit.text }}>保存済みの設定を読み込めませんでした。</Text><AppButton title="再読み込み" variant="outline" onPress={retryLoad} /></> : null}
-    {options.map((option) => <AppButton key={option.value} title={`${!loadFailed && preference === option.value ? '✓ ' : ''}${option.label}`} selected={!loadFailed && preference === option.value} variant={!loadFailed && preference === option.value ? 'primary' : 'outline'} disabled={!ready || loadFailed || saving} onPress={() => void choose(option.value)} />)}
+    {options.map((option) => <AppButton key={option.value} title={`${hasLoadedPreference && preference === option.value ? '✓ ' : ''}${option.label}`} selected={hasLoadedPreference && preference === option.value} variant={hasLoadedPreference && preference === option.value ? 'primary' : 'outline'} disabled={!hasLoadedPreference || saving} onPress={() => void choose(option.value)} />)}
   </View>;
 }

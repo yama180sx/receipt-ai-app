@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppSelect, type AppSelectOption } from '../../../components/ui';
@@ -22,8 +22,7 @@ export const ProductClassificationReviewFilters: React.FC<Props> = ({
   statuses, statusOptions, categoryId, categoryOptions, month, monthOptions,
   onToggleStatus, onCategoryChange, onMonthChange,
 }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (<View style={styles.container}>
   <Text style={styles.label}>状態</Text>
   <View style={styles.statuses}>{statusOptions.map((option) => {

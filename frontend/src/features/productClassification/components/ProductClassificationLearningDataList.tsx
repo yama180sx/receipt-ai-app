@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '../../../components/ui';
@@ -10,8 +10,7 @@ type Props = { records: ProductClassificationLearningData[]; deactivatingId: num
 const typeLabels = { household_dictionary: '世帯辞書', history: '確定履歴' } as const;
 
 export const ProductClassificationLearningDataList: React.FC<Props> = ({ records, deactivatingId, onDeactivate }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, styles } = useThemedStyles(createStyles);
   return (<FlatList
   data={records} keyExtractor={(record) => `${record.type}-${record.id}`} contentContainerStyle={records.length ? styles.list : styles.emptyList}
   ListEmptyComponent={<Text style={styles.empty}>該当する学習データはありません</Text>}
