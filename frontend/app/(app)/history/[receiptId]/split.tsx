@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppScreenShell } from '../../../../src/features/app/components/AppScreenShell';
@@ -10,38 +9,18 @@ import {
 } from '../../../../src/features/app/navigation/splitEditorNavigation';
 import { loadReceiptForSplitEditor } from '../../../../src/features/app/utils/receiptForSplitEditor';
 import { SplitEditorScreen } from '../../../../src/screens/SplitEditorScreen';
-import { theme } from '../../../../src/theme';
-import type { ReceiptForSplitEditor } from '../../../../src/types/settlement';
+import { useRouteData } from '../../../../src/hooks/useRouteData';
+import { RouteLoadState } from '../../../../src/components/RouteLoadState';
 
 export default function SplitEditorRoute() {
   const router = useRouter();
   const { goBackOrHome } = useAppNavigation();
   const { receiptId: receiptIdParam } = useLocalSearchParams<{ receiptId: string }>();
   const receiptId = Number(receiptIdParam);
-  const [receipt, setReceipt] = useState<ReceiptForSplitEditor | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!Number.isFinite(receiptId)) {
-      setLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    void (async () => {
-      setLoading(true);
-      const pending = consumePendingSplitReceipt(receiptId);
-      const loaded = pending ?? (await loadReceiptForSplitEditor(receiptId));
-      if (!cancelled) {
-        setReceipt(loaded);
-        setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [receiptId]);
+  const loadReceipt = useCallback(async () => Number.isFinite(receiptId)
+    ? consumePendingSplitReceipt(receiptId) ?? await loadReceiptForSplitEditor(receiptId)
+    : null, [receiptId]);
+  const { data: receipt, loading, retry } = useRouteData(loadReceipt);
 
   useEffect(() => {
     return () => {
@@ -54,19 +33,12 @@ export default function SplitEditorRoute() {
     return null;
   }
 
-  if (loading) {
+  if (loading || !receipt) {
     return (
       <AppScreenShell fullWidth>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
+        <RouteLoadState loading={loading} message="レシートを取得できませんでした。" onRetry={retry} onBack={goBackOrHome} />
       </AppScreenShell>
     );
-  }
-
-  if (!receipt) {
-    router.replace('/history');
-    return null;
   }
 
   return (
@@ -81,7 +53,3 @@ export default function SplitEditorRoute() {
     </AppScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-});

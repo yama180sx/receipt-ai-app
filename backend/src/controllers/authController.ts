@@ -4,6 +4,7 @@ import {
   confirmTotpSetupForMember,
   disableTotpForMember,
   listFamilyMembersForInvite,
+  getTotpStatusForMember,
   loginMember,
   resolveFamilyByInviteCode,
   startTotpSetupForMember,
@@ -47,6 +48,12 @@ export const login = asyncHandler(async (req, res) => {
 export const startTotpSetup = asyncHandler(async (req, res) => {
   const setup = await startTotpSetupForMember(getAuthUser(req).id);
   sendSuccess(res, mapTotpSetupToApi(setup));
+});
+
+export const getTotpStatus = asyncHandler(async (req, res) => {
+  const user = getAuthUser(req);
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await getTotpStatusForMember(user.id, user.familyGroupId));
 });
 
 export const confirmTotpSetup = asyncHandler(async (req, res) => {

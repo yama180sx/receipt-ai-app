@@ -1,20 +1,21 @@
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { AppButton, AppFormField, AppSelect, AppTextInput } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
-import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
-import { cardStyles } from '../../../theme/cardStyles';
+import { useThemedLayout } from '../../../hooks/useThemedLayout';
 import type { ReceiptScanFlow } from '../hooks/useReceiptScan';
 
-const c = colors;
-const s = colors.semantic.scan;
 
 type Props = {
   scan: ReceiptScanFlow;
 };
 
 export function ReceiptScanItemList({ scan }: Props) {
+  const { colors, styles } = useThemedStyles(createStyles);
+  const { cards } = useThemedLayout();
   return (
     <>
       <View style={styles.itemsHeader}>
@@ -28,7 +29,7 @@ export function ReceiptScanItemList({ scan }: Props) {
       </View>
 
       {scan.receiptData.items.map((item, idx) => (
-        <View key={idx} style={[cardStyles.chartCard, styles.itemCard]}>
+        <View key={idx} style={[cards.chartCard, styles.itemCard]}>
           <View style={styles.itemHeaderRow}>
             <AppTextInput
               style={styles.itemNameInput}
@@ -36,8 +37,8 @@ export function ReceiptScanItemList({ scan }: Props) {
               onChangeText={(val) => scan.updateItem(idx, 'name', val)}
               placeholder="商品名"
             />
-            <TouchableOpacity onPress={() => scan.removeItem(idx)}>
-              <Text style={styles.deleteIcon}>🗑️</Text>
+            <TouchableOpacity onPress={() => scan.removeItem(idx)} accessibilityRole="button" accessibilityLabel={`${item.name || '明細'}を削除`} style={styles.deleteButton}>
+              <Text style={styles.deleteIcon}>削除</Text>
             </TouchableOpacity>
           </View>
 
@@ -92,7 +93,10 @@ export function ReceiptScanItemList({ scan }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const c = colors;
+  const s = colors.semantic.scan;
+  return StyleSheet.create({
   itemsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -119,9 +123,11 @@ const styles = StyleSheet.create({
   itemHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
   itemNameInput: { flex: 1, marginRight: 8 },
   deleteIcon: { fontSize: 18, color: s.deleteIcon },
+  deleteButton: { minWidth: 56, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   itemDetailRow: { flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 12 },
   itemSubGroup: { flex: 1 },
   subLabel: { fontSize: 10, color: s.textMuted, fontWeight: 'bold', marginBottom: 4 },
   subTotalText: { fontSize: 14, fontWeight: '700', color: s.textItem, paddingTop: 4 },
   classification: { color: s.textMuted, fontSize: 12, marginTop: 4 },
 });
+};

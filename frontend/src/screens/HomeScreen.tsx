@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton, AppModal } from '../components/ui';
@@ -9,12 +9,12 @@ import {
   HomeDashboardCard,
   HomeMenuGrid,
   HomeTrayPreview,
-  homeScreenStyles,
+  useHomeScreenStyles,
   useHomeDashboard,
   useReceiptUpload,
 } from '../features/home';
-import { useIsWideHomeMenu } from '../hooks/useIsWideLayout';
 import type { ReceiptScanInitialData } from '../types/receiptScan';
+import { useIsWideLayout } from '../hooks/useIsWideLayout';
 
 interface HomeScreenProps {
   onAnalysisReady: (data: ReceiptScanInitialData) => void;
@@ -28,6 +28,7 @@ interface HomeScreenProps {
   currentMemberId: number;
   memberName?: string | null;
   userRole?: string | null;
+  captureRequest?: string;
 }
 
 /** [Issue #100-9] ホーム画面 — View は features/home/components へ分離 */
@@ -43,26 +44,57 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   currentMemberId,
   memberName,
   userRole,
+  captureRequest,
 }) => {
+  const homeScreenStyles = useHomeScreenStyles();
+  const isWide = useIsWideLayout({ breakpoint: 1050 });
   const tray = useReceiptTray();
-  const { latestReceipt, monthlyTotal, loading } = useHomeDashboard(currentMemberId);
+  const { latestReceipt, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh } = useHomeDashboard(currentMemberId);
   const upload = useReceiptUpload({
     currentMemberId,
-    onUploadAccepted: tray.refresh,
+    onUploadAccepted: () => tray.refresh({ afterCurrent: true }),
     registerLocalUploadFailure: tray.addLocalFailedJob,
   });
 
   const pendingBadgeCount = tray.activeCount + upload.uploadingCount;
-  const isWide = useIsWideHomeMenu();
   const isAdmin = userRole === 'ADMIN';
+  const lastCaptureRequest = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (captureRequest && captureRequest !== lastCaptureRequest.current) {
+      lastCaptureRequest.current = captureRequest;
+      void upload.handleScan();
+    }
+  }, [captureRequest, upload.handleScan]);
+
+  const menu = <HomeMenuGrid
+    isAdmin={isAdmin}
+    trayItemCount={tray.trayItemCount}
+    loading={loading}
+    latestError={latestError}
+    onRetry={() => void refresh()}
+    latestReceipt={latestReceipt}
+    onGoToReceiptTray={onGoToReceiptTray}
+    onGoToHistory={onGoToHistory}
+    onGoToStats={onGoToStats}
+    onGoToSettlement={onGoToSettlement}
+    onGoToAdminMenu={onGoToAdminMenu}
+    onGoToProductClassificationReview={onGoToProductClassificationReview}
+    onGoToProductClassificationLearningData={onGoToProductClassificationLearningData}
+  />;
 
   return (
     <>
-      <SafeAreaView style={homeScreenStyles.container} edges={['left', 'right', 'bottom']}>
+      <SafeAreaView style={homeScreenStyles.container} edges={['left', 'right']}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={homeScreenStyles.scrollContent}>
+          <View style={isWide ? homeScreenStyles.dashboardColumns : undefined}>
+          <View style={isWide ? homeScreenStyles.dashboardMain : undefined}>
           <HomeDashboardCard
             memberName={memberName}
             monthlyTotal={monthlyTotal}
+            previousTotal={previousTotal}
+            loading={loading}
+            error={monthlyError}
+            onRetry={() => void refresh()}
             onGoToStats={onGoToStats}
           />
 
@@ -74,9 +106,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onPress={() => void upload.handleScan()}
           />
 
+          {isWide ? menu : null}
+          </View>
+          <View style={isWide ? homeScreenStyles.dashboardAside : undefined}>
+
           <HomeTrayPreview
             trayItems={tray.trayItems}
             trayItemCount={tray.trayItemCount}
+            initialLoading={tray.initialLoading}
+            loadError={tray.loadError}
+            onRefresh={() => void tray.refresh({ userInitiated: true, afterCurrent: true })}
             onGoToReceiptTray={onGoToReceiptTray}
             onItemPress={(item) => void tray.openTrayItem(item)}
             onItemDiscard={(item) => void tray.discardTrayItem(item)}
@@ -86,21 +125,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             canRetryItem={tray.canRetryTrayItem}
             retryingJobId={tray.retryingJobId}
           />
-
-          <HomeMenuGrid
-            isWide={isWide}
-            isAdmin={isAdmin}
-            trayItemCount={tray.trayItemCount}
-            loading={loading}
-            latestReceipt={latestReceipt}
-            onGoToReceiptTray={onGoToReceiptTray}
-            onGoToHistory={onGoToHistory}
-            onGoToStats={onGoToStats}
-            onGoToSettlement={onGoToSettlement}
-            onGoToAdminMenu={onGoToAdminMenu}
-            onGoToProductClassificationReview={onGoToProductClassificationReview}
-            onGoToProductClassificationLearningData={onGoToProductClassificationLearningData}
-          />
+          {!isWide ? menu : null}
+          </View>
+          </View>
         </ScrollView>
 
         <AppModal

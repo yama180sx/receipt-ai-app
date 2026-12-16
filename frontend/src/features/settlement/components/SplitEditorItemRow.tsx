@@ -1,11 +1,11 @@
+import { useThemedLayout } from '../../../hooks/useThemedLayout';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { AppButton } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
-import { tableStyles } from '../../../theme';
 import type { FamilyMemberSummary, ReceiptItemForSplit } from '../../../types/settlement';
 import { SplitEditorMemberSplitInputs } from './SplitEditorMemberSplitInputs';
-import { splitEditorItemTableStyles as styles } from '../styles/splitEditorItemTableStyles';
+import { useSplitEditorItemTableStyles } from '../styles/splitEditorItemTableStyles';
 
 type Props = {
   item: ReceiptItemForSplit;
@@ -25,7 +25,10 @@ export const SplitEditorItemRow: React.FC<Props> = ({
   onAmountChange,
   onPercentChange,
   onSplitItemEqually,
-}) => (
+}) => {
+  const { table: tableStyles } = useThemedLayout();
+  const styles = useSplitEditorItemTableStyles();
+  return (
   <View style={[tableStyles.row, styles.tableRowWide]}>
     <Text
       style={[tableStyles.cell, styles.cellName, tableStyles.bodyText]}
@@ -51,24 +54,28 @@ export const SplitEditorItemRow: React.FC<Props> = ({
 
       return (
         <View key={m.id} style={[tableStyles.cell, styles.cellInputCol]}>
-          <SplitEditorMemberSplitInputs
+          {itemTotal < 0 ? (
+            <Text style={tableStyles.bodyText}>¥{amountValue.toLocaleString()}</Text>
+          ) : <SplitEditorMemberSplitInputs
+            label={`${item.name || '名称不明'}、${m.name}`}
             percentValue={percentValue}
             amountValue={amountValue}
             isFirst={idx === 0}
             onPercentChange={(val) => onPercentChange(item.id, m.id, val, itemTotal)}
             onAmountChange={(val) => onAmountChange(item.id, m.id, val, itemTotal)}
-          />
+          />}
         </View>
       );
     })}
 
     <View style={[tableStyles.cell, styles.cellAction]}>
-      <AppButton
+      {itemTotal < 0 ? <Text style={tableStyles.bodyText}>負担を維持</Text> : <AppButton
         title={BUTTON_LABELS.splitEqual}
         onPress={() => onSplitItemEqually(item.id, itemTotal)}
         variant="ghost"
         size="sm"
-      />
+      />}
     </View>
   </View>
-);
+  );
+};

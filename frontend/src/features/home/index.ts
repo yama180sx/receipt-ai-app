@@ -4,4 +4,4 @@ export { HomeDashboardCard } from './components/HomeDashboardCard';
 export { HomeCaptureButton } from './components/HomeCaptureButton';
 export { HomeTrayPreview } from './components/HomeTrayPreview';
 export { HomeMenuGrid } from './components/HomeMenuGrid';
-export { homeScreenStyles } from './styles/homeScreenStyles';
+export { useHomeScreenStyles } from './styles/homeScreenStyles';

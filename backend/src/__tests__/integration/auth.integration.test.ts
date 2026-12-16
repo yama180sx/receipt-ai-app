@@ -30,6 +30,11 @@ describe('API integration (no DB)', () => {
     expect(res.body.success).toBe(false);
   });
 
+  it('GET /api/auth/totp/status without auth returns 401', async () => {
+    const res = await request(app).get('/api/auth/totp/status');
+    expect(res.status).toBe(401);
+  });
+
   it('POST /api/auth/login without body returns 400', async () => {
     const res = await request(app).post('/api/auth/login').send({});
     expect(res.status).toBe(400);
@@ -55,6 +60,13 @@ describe.skipIf(!shouldRunDbIntegration())('Auth API integration', () => {
   afterAll(async () => {
     clearMockReceiptJobs();
     await prisma.$disconnect();
+  });
+
+  it('GET /api/auth/totp/status returns only the authenticated member status', async () => {
+    const token = await loginAsTestMember(app, 1);
+    const res = await request(app).get('/api/auth/totp/status?memberId=999999').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ totpEnabled: true });
   });
 
   it('POST /api/auth/login succeeds with test password (admin TOTP verify)', async () => {

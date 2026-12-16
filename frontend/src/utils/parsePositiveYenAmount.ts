@@ -14,12 +14,13 @@ export function parsePositiveYenAmount(raw: string): number | null {
   if (!trimmed || hasNegativeAmountSign(trimmed)) {
     return null;
   }
-  const digitsOnly = trimmed.replace(/[^0-9]/g, '');
-  if (!digitsOnly) {
+  const numeric = trimmed.replace(/円$/, '').trim();
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(numeric)) {
     return null;
   }
+  const digitsOnly = numeric.replace(/,/g, '');
   const amount = parseInt(digitsOnly, 10);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
     return null;
   }
   return amount;

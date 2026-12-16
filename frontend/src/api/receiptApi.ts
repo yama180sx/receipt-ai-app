@@ -6,6 +6,8 @@ import type {
   FamilyMemberSummary,
   ItemSplitInput,
   ItemSplitSummary,
+  SaveReceiptSplitsRequest,
+  UpdateReceiptRequest,
   ReceiptDetail,
   ReceiptListPage,
   ReceiptItemDetail,
@@ -56,6 +58,10 @@ export type ListProductClassificationReviewItemsParams = {
 
 /** レシート・ジョブ・按分 API（/api/receipts/*, /family-groups/members） */
 export const receiptApi = {
+  async saveReceiptSplits(receiptId: number, items: SaveReceiptSplitsRequest['items']): Promise<ApiSuccessResponse<{ message: string }>> {
+    const res = await apiClient.put(`/receipts/${receiptId}/splits`, { items });
+    return requireSuccessResponse<{ message: string }>(`/receipts/${receiptId}/splits`, res?.data);
+  },
   async findDuplicateCandidates(input: { storeName: string; storePhoneNumber?: string | null; purchaseDate: string; totalAmount: number }): Promise<{ candidates: DuplicateCandidate[]; hasMore: boolean }> {
     const res = await apiClient.post('/receipts/duplicate-candidates', input);
     return requireSuccessResponse<{ candidates: DuplicateCandidate[]; hasMore: boolean }>('/receipts/duplicate-candidates', res?.data).data;
@@ -77,7 +83,7 @@ export const receiptApi = {
 
   async updateReceipt(
     receiptId: number,
-    payload: Record<string, unknown>
+    payload: UpdateReceiptRequest
   ): Promise<ApiSuccessResponse<ReceiptDetail>> {
     const res = await apiClient.patch(`/receipts/${receiptId}`, payload);
     return requireSuccessResponse<ReceiptDetail>(`/receipts/${receiptId}`, res?.data);

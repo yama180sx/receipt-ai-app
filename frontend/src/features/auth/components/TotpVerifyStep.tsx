@@ -1,7 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { formStyles } from '../../../theme';
-import { authScreenStyles } from '../styles/authScreenStyles';
+import { useAuthScreenStyles } from '../styles/authScreenStyles';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 
 type Props = {
   familyName?: string;
@@ -21,33 +22,43 @@ export const TotpVerifyStep: React.FC<Props> = ({
   onTotpCodeChange,
   onSubmit,
   onInputFocus,
-}) => (
+}) => {
+  const authScreenStyles = useAuthScreenStyles();
+  const colors = useThemeColors();
+  return (
   <>
     <Text style={authScreenStyles.familyLabel}>{familyName}</Text>
-    <Text style={authScreenStyles.subtitle}>二要素認証コードを入力</Text>
+    <Text style={authScreenStyles.subtitle}>認証アプリを開き、表示されている6桁のコードを入力してください。</Text>
     <View style={[formStyles.field, authScreenStyles.inputWrapper]}>
       <TextInput
         style={authScreenStyles.input}
         placeholder="6桁コード"
-        placeholderTextColor="rgba(255,255,255,0.6)"
+        placeholderTextColor={colors.text.muted}
         value={totpCode}
         onChangeText={onTotpCodeChange}
         onFocus={onInputFocus}
         keyboardType="number-pad"
         maxLength={6}
         editable={!loading}
+        accessibilityLabel="認証アプリの6桁コード"
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
       />
     </View>
     <TouchableOpacity
-      style={[authScreenStyles.primaryButton, loading && authScreenStyles.buttonDisabled]}
+      style={[authScreenStyles.primaryButton, { backgroundColor: accentColor }, loading && authScreenStyles.buttonDisabled]}
       onPress={onSubmit}
       disabled={loading}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: loading, busy: loading }}
     >
       {loading ? (
-        <ActivityIndicator color={accentColor} />
+        <ActivityIndicator color={colors.text.inverse} />
       ) : (
-        <Text style={[authScreenStyles.primaryButtonText, { color: accentColor }]}>確認</Text>
+        <Text style={authScreenStyles.primaryButtonText}>確認</Text>
       )}
     </TouchableOpacity>
+    <Text style={authScreenStyles.helper}>コードが合わない場合は、認証アプリに表示中の最新コードを確認してください。</Text>
   </>
-);
+  );
+};

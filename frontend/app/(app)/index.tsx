@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
 
 import { MainToolbar } from '../../src/features/app/components/MainToolbar';
@@ -9,6 +10,7 @@ import { HomeScreen } from '../../src/screens/HomeScreen';
 import type { ReceiptScanInitialData } from '../../src/types/receiptScan';
 
 export default function HomeRoute() {
+  const { capture } = useLocalSearchParams<{ capture?: string }>();
   const { router, logout, session } = useAppNavigation();
   const {
     currentMemberId,
@@ -38,6 +40,7 @@ export default function HomeRoute() {
           onLogout={() => void logout()}
         />
         <HomeScreen
+          captureRequest={capture}
           onAnalysisReady={handleAnalysisReady}
           onGoToHistory={() => router.push('/history')}
           onGoToStats={() => router.push('/stats')}

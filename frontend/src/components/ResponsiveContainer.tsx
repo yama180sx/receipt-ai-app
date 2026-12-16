@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, Platform } from 'react-native';
 import { useResponsive } from '../hooks/useResponsive';
 import { theme } from '../theme';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 interface Props {
   children: React.ReactNode;
@@ -13,14 +14,15 @@ interface Props {
  */
 export const ResponsiveContainer: React.FC<Props> = ({ children, fullWidth }) => {
   const { isWideScreen } = useResponsive();
+  const colors = useThemeColors();
 
   // Webかつ広い画面で、かつ fullWidth フラグが立っていない時だけ最大幅を適用
   const isWebWide = Platform.OS === 'web' && isWideScreen;
   const containerStyle = (isWebWide && !fullWidth) ? styles.wideContainer : styles.mobileContainer;
 
   return (
-    <View style={styles.outer}>
-      <View style={[styles.inner, containerStyle]}>
+    <View style={[styles.outer, { backgroundColor: colors.background }]}>
+      <View style={[styles.inner, containerStyle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         {children}
       </View>
     </View>

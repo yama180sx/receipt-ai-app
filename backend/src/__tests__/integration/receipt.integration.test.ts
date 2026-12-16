@@ -114,6 +114,133 @@ describe.skipIf(!shouldRunDbIntegration())('Receipt API integration', () => {
     expect(res.body.data.nextCursor === null || typeof res.body.data.nextCursor === 'string').toBe(true);
   });
 
+  it('saves receipt splits together and rolls all changes back if an item belongs to another receipt', async () => {
+    const receipt = await prisma.receipt.create({ data: {
+      familyGroupId: 1, memberId: 1, storeName: '一括按分テスト', normalizedStoreName: '一括按分テスト',
+      date: new Date('2026-11-24T00:00:00.000Z'), totalAmount: 280,
+      items: { create: [
+        { name: '品目1', normalizedName: '品目1', price: 100, quantity: 1 },
+        { name: '品目2', normalizedName: '品目2', price: 200, quantity: 1 },
+        { name: '値引き', normalizedName: '値引き', price: -20, quantity: 1 },
+      ] },
+    }, include: { items: true } });
+    const other = await prisma.receipt.create({ data: {
+      familyGroupId: 1, memberId: 1, storeName: '別レシート', normalizedStoreName: '別レシート',
+      date: new Date('2026-11-24T00:00:00.000Z'), totalAmount: 100,
+      items: { create: { name: '別品目', normalizedName: '別品目', price: 100, quantity: 1 } },
+    }, include: { items: true } });
+    try {
+      const token = await loginAsTestMember(app);
+      const authorization = `Bearer ${token}`;
+      const first = receipt.items.find((item) => item.name === '品目1')!;
+      const second = receipt.items.find((item) => item.name === '品目2')!;
+      const discount = receipt.items.find((item) => item.name === '値引き')!;
+      const originalSplit = await prisma.itemSplit.create({ data: { itemId: first.id, familyMemberId: 1, amount: 100 } });
+      const failed = await request(app).put(`/api/receipts/${receipt.id}/splits`).set('Authorization', authorization).send({
+        items: [
+          { itemId: first.id, splits: [] },
+          { itemId: other.items[0].id, splits: [{ familyMemberId: 1, amount: 100 }] },
+        ],
+      });
+      expect(failed.status).toBe(404);
+      expect(await prisma.itemSplit.findMany({ where: { itemId: first.id } })).toEqual([expect.objectContaining({ id: originalSplit.id, amount: 100 })]);
+      const duplicate = await request(app).put(`/api/receipts/${receipt.id}/splits`).set('Authorization', authorization).send({
+        items: [{ itemId: first.id, splits: [] }, { itemId: first.id, splits: [] }],
+      });
+      expect(duplicate.status).toBe(400);
+      const foreignItemId = await getTenantBItemId();
+      const foreign = await request(app).put(`/api/receipts/${receipt.id}/splits`).set('Authorization', authorization).send({
+        items: [{ itemId: foreignItemId, splits: [{ familyMemberId: 1, amount: 100 }] }],
+      });
+      expect(foreign.status).toBe(404);
+      expect(await prisma.itemSplit.findMany({ where: { itemId: first.id } })).toEqual([expect.objectContaining({ id: originalSplit.id, amount: 100 })]);
+      const saved = await request(app).put(`/api/receipts/${receipt.id}/splits`).set('Authorization', authorization).send({
+        items: [
+          { itemId: first.id, splits: [{ familyMemberId: 1, amount: 100 }] },
+          { itemId: second.id, splits: [{ familyMemberId: 1, amount: 200 }] },
+        ],
+      });
+      expect(saved.status).toBe(200);
+      const splits = await prisma.itemSplit.findMany({ where: { itemId: { in: [first.id, second.id] } } });
+      expect(splits.map(({ itemId, amount }) => ({ itemId, amount }))).toEqual(expect.arrayContaining([
+        { itemId: first.id, amount: 100 }, { itemId: second.id, amount: 200 },
+      ]));
+      expect(splits).toHaveLength(2);
+      expect(await prisma.itemSplit.count({ where: { itemId: discount.id } })).toBe(0);
+      const discountChange = await request(app).put(`/api/receipts/${receipt.id}/splits`).set('Authorization', authorization).send({
+        items: [{ itemId: discount.id, splits: [] }],
+      });
+      expect(discountChange.status).toBe(400);
+      expect(await prisma.itemSplit.count({ where: { itemId: discount.id } })).toBe(0);
+      const cleared = await request(app).put(`/api/receipts/${receipt.id}/splits`).set('Authorization', authorization).send({
+        items: [{ itemId: first.id, splits: [] }, { itemId: second.id, splits: [{ familyMemberId: 1, amount: 200 }] }],
+      });
+      expect(cleared.status).toBe(200);
+      expect(await prisma.itemSplit.count({ where: { itemId: first.id } })).toBe(0);
+      expect(await prisma.itemSplit.findMany({ where: { itemId: second.id } })).toEqual([
+        expect.objectContaining({ familyMemberId: 1, amount: 200 }),
+      ]);
+    } finally {
+      await prisma.receipt.delete({ where: { id: receipt.id } });
+      await prisma.receipt.delete({ where: { id: other.id } });
+    }
+  });
+
+  it('receipt edit preserves other items and requires confirmed splits when amounts change', async () => {
+    const receipt = await prisma.receipt.create({ data: {
+      familyGroupId: 1, memberId: 1, storeName: '編集テスト', normalizedStoreName: '編集テスト',
+      date: new Date('2026-11-24T00:00:00.000Z'), totalAmount: 315, taxAmount: 10,
+      items: { create: [
+        { name: '商品A', normalizedName: '商品A', price: 100, quantity: 1, classificationSource: 'MANUAL', splits: { create: [{ familyMemberId: 1, amount: 50 }, { familyMemberId: 2, amount: 50 }] } },
+        { name: '商品B', normalizedName: '商品B', price: 200, quantity: 1, classificationSource: 'MANUAL', splits: { create: [{ familyMemberId: 2, amount: 200 }] } },
+      ] },
+    }, include: { items: { include: { splits: true } } } });
+    const transfer = await prisma.settlementTransfer.create({ data: { familyGroupId: 1, month: '2026-11', fromMemberId: 2, toMemberId: 1, amount: 50 } });
+    try {
+      const token = await loginAsTestMember(app);
+      const auth = `Bearer ${token}`;
+      const first = receipt.items.find((item) => item.name === '商品A')!;
+      const second = receipt.items.find((item) => item.name === '商品B')!;
+      const metadata = await request(app).patch(`/api/receipts/${receipt.id}`).set('Authorization', auth).send({ storeName: '編集後の店舗' });
+      expect(metadata.status).toBe(200);
+      expect((await prisma.receipt.findUniqueOrThrow({ where: { id: receipt.id } })).totalAmount).toBe(315);
+      const input = { id: first.id, name: first.name, price: 120, quantity: 1, categoryId: null };
+      const unconfirmed = await request(app).patch(`/api/receipts/${receipt.id}`).set('Authorization', auth).send({ items: [input] });
+      expect(unconfirmed.status).toBe(409);
+      expect((await prisma.item.findUniqueOrThrow({ where: { id: first.id }, include: { splits: true } })).price).toBe(100);
+
+      const saved = await request(app).patch(`/api/receipts/${receipt.id}`).set('Authorization', auth).send({
+        storePhoneNumber: '011-123-4567', taxAmount: 20,
+        items: [{ ...input, splits: [{ familyMemberId: 1, amount: 60 }, { familyMemberId: 2, amount: 60 }] }],
+      });
+      expect(saved.status).toBe(200);
+      const edited = await prisma.receipt.findUniqueOrThrow({ where: { id: receipt.id }, include: { items: { include: { splits: true } } } });
+      expect(edited).toMatchObject({ storePhoneNumber: '0111234567', taxAmount: 20, totalAmount: 340 });
+      expect(edited.items.find((item) => item.id === first.id)).toMatchObject({ price: 120, classificationSource: 'MANUAL' });
+      expect(edited.items.find((item) => item.id === first.id)?.splits.map((split) => split.amount).sort()).toEqual([60, 60]);
+      expect(edited.items.find((item) => item.id === second.id)?.splits).toEqual([expect.objectContaining({ familyMemberId: 2, amount: 200 })]);
+
+      const added = await request(app).patch(`/api/receipts/${receipt.id}`).set('Authorization', auth).send({ newItems: [{ name: '値引き', price: -10, quantity: 1, categoryId: null }] });
+      expect(added.status).toBe(200);
+      expect((await prisma.receipt.findUniqueOrThrow({ where: { id: receipt.id } })).totalAmount).toBe(330);
+      const deleted = await request(app).patch(`/api/receipts/${receipt.id}`).set('Authorization', auth).send({ deletedItemIds: [first.id] });
+      expect(deleted.status).toBe(200);
+      const afterDelete = await prisma.receipt.findUniqueOrThrow({ where: { id: receipt.id }, include: { items: { include: { splits: true } } } });
+      expect(afterDelete.totalAmount).toBe(210);
+      expect(afterDelete.items).toHaveLength(2);
+      expect(afterDelete.items.find((item) => item.id === second.id)).toMatchObject({ classificationSource: 'MANUAL' });
+      expect(afterDelete.items.find((item) => item.id === second.id)?.splits).toEqual([expect.objectContaining({ familyMemberId: 2, amount: 200 })]);
+      expect(await prisma.settlementTransfer.findUnique({ where: { id: transfer.id } })).not.toBeNull();
+      const settlement = await request(app).get('/api/stats/settlement').query({ month: '2026-11' }).set('Authorization', auth);
+      expect(settlement.status).toBe(200);
+      expect(settlement.body.data.members.find((member: { memberId: number }) => member.memberId === 1)).toMatchObject({ totalPaid: 190, totalOwed: -10, balance: 150 });
+      expect(settlement.body.data.members.find((member: { memberId: number }) => member.memberId === 2)).toMatchObject({ totalOwed: 200, balance: -150 });
+    } finally {
+      await prisma.receipt.delete({ where: { id: receipt.id } });
+      await prisma.settlementTransfer.delete({ where: { id: transfer.id } });
+    }
+  });
+
   it('検索語で店舗名または明細名が類似する世帯内レシートだけを返す', async () => {
     const suffix = Date.now();
     const marker = `履歴検索牛乳${suffix}`;

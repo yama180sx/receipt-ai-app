@@ -46,6 +46,11 @@ export function useManualReceipt(onSaved: () => void) {
     () => items.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0),
     [items]
   );
+  const isDirty = useMemo(() => (
+    memberId !== currentMemberId || storeName !== '' || date !== today() ||
+    items.length !== 1 || items[0]?.name !== '' || items[0]?.price !== '' ||
+    items[0]?.quantity !== '1' || items[0]?.categoryId !== null
+  ), [currentMemberId, date, items, memberId, storeName]);
 
   const updateItem = useCallback((index: number, key: keyof ManualReceiptItem, value: string | number | null) => {
     setItems((current) => current.map((item, itemIndex) => (
@@ -81,5 +86,5 @@ export function useManualReceipt(onSaved: () => void) {
     }
   }, [date, items, memberId, onSaved, storeName]);
 
-  return { members, memberId, setMemberId, storeName, setStoreName, date, setDate, items, isLoading, isSaving, total, categoryOptions, updateItem, addItem, removeItem, save };
+  return { members, memberId, setMemberId, storeName, setStoreName, date, setDate, items, isLoading, isSaving, isDirty, total, categoryOptions, updateItem, addItem, removeItem, save };
 }

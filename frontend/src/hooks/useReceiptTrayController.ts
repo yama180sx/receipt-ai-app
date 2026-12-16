@@ -21,7 +21,9 @@ export type ReceiptTrayContextValue = {
   jobs: ReceiptJobListItem[];
   activeCount: number;
   refreshing: boolean;
-  refresh: (options?: { userInitiated?: boolean }) => Promise<void>;
+  initialLoading: boolean;
+  loadError: boolean;
+  refresh: (options?: { userInitiated?: boolean; afterCurrent?: boolean }) => Promise<void>;
   trayItems: ReceiptTrayItem[];
   trayItemCount: number;
   localFailedJobs: LocalFailedReceiptJob[];
@@ -46,7 +48,7 @@ export function useReceiptTrayController({
   onOpenScan,
   onRegisterRefresh,
 }: UseReceiptTrayControllerOptions): ReceiptTrayContextValue {
-  const { jobs, activeCount, refreshing, refresh } = useReceiptJobs(enabled);
+  const { jobs, activeCount, refreshing, initialLoading, loadError, refresh } = useReceiptJobs(enabled);
   const [localFailedJobs, setLocalFailedJobs] = useState<LocalFailedReceiptJob[]>([]);
   const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
 
@@ -87,19 +89,23 @@ export function useReceiptTrayController({
 
   const proceedOpenTrayItem = useCallback(
     async (item: ReceiptJobListItem) => {
-      const scanData = await fetchReceiptScanInitialData(item.id);
-      if (!scanData) {
-        showAlert('利用できません', '解析結果を取得できませんでした。一覧を更新して再度お試しください。');
-        await refresh();
-        return;
-      }
+      try {
+        const scanData = await fetchReceiptScanInitialData(item.id);
+        if (!scanData) {
+          showAlert('利用できません', '解析結果を取得できませんでした。一覧を更新して再度お試しください。');
+          await refresh({ afterCurrent: true });
+          return;
+        }
 
-      onOpenScan({
-        ...scanData,
-        duplicateSuspected: scanData.duplicateSuspected ?? item.duplicateSuspected,
-        existingReceiptId: scanData.existingReceiptId ?? item.existingReceiptId ?? null,
-        warnedDuplicateFromTray: Boolean(scanData.duplicateSuspected ?? item.duplicateSuspected),
-      });
+        onOpenScan({
+          ...scanData,
+          duplicateSuspected: scanData.duplicateSuspected ?? item.duplicateSuspected,
+          existingReceiptId: scanData.existingReceiptId ?? item.existingReceiptId ?? null,
+          warnedDuplicateFromTray: Boolean(scanData.duplicateSuspected ?? item.duplicateSuspected),
+        });
+      } catch (error) {
+        showAlert('解析結果を開けません', getApiErrorMessage(error, '一覧を更新してもう一度お試しください。'));
+      }
     },
     [onOpenScan, refresh]
   );
@@ -147,8 +153,12 @@ export function useReceiptTrayController({
           return;
         }
 
-        await discardReceiptJob(item.id);
-        await refresh();
+        try {
+          await discardReceiptJob(item.id);
+          await refresh({ afterCurrent: true });
+        } catch (error) {
+          showAlert('破棄できません', getApiErrorMessage(error, '一覧を更新してもう一度お試しください。'));
+        }
       };
 
       showConfirmDialog('破棄の確認', 'この受付項目を破棄しますか？', [
@@ -165,14 +175,14 @@ export function useReceiptTrayController({
     try {
       await retryReceiptJob(item.id);
       showAlert('再実行を開始しました', '同じレシート画像を解析キューへ再投入しました。');
-      await refresh();
+      await refresh({ afterCurrent: true });
     } catch (error) {
       const maintenance = getApiErrorStatus(error) === 503;
       showAlert(
         maintenance ? '解析基盤を更新中' : '再実行できません',
         getApiErrorMessage(error, '元画像が見つからないか、再実行できない状態です。再撮影してください。')
       );
-      await refresh();
+      await refresh({ afterCurrent: true });
     } finally {
       setRetryingJobId(null);
     }
@@ -182,6 +192,8 @@ export function useReceiptTrayController({
     jobs,
     activeCount,
     refreshing,
+    initialLoading,
+    loadError,
     refresh,
     trayItems,
     trayItemCount,

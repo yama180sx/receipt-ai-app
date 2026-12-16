@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback } from 'react';
-import { AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppBackButton, AppButton } from '../components/ui';
 import { ReceiptTrayPanel } from '../components/ReceiptTrayPanel';
@@ -9,17 +9,23 @@ import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { screenLayout } from '../theme/screenLayout';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 type Props = {
   onBack: () => void;
 };
 
 export function ReceiptTrayScreen({ onBack }: Props) {
+  const { screen } = useThemedLayout();
+  const c = useThemeColors();
   const {
     trayItems,
     trayItemCount,
     activeCount,
     refreshing,
+    initialLoading,
+    loadError,
     refresh,
     openTrayItem,
     discardTrayItem,
@@ -43,13 +49,13 @@ export function ReceiptTrayScreen({ onBack }: Props) {
   );
 
   return (
-    <SafeAreaView style={screenLayout.container} edges={['left', 'right', 'bottom']}>
-      <View style={[screenLayout.header, styles.headerTray]}>
+    <SafeAreaView style={screen.container} edges={['left', 'right', 'bottom']}>
+      <View style={[screen.header, styles.headerTray, { backgroundColor: c.surface }]}>
         <AppBackButton onPress={onBack} />
         <View style={styles.headerText}>
-          <Text style={styles.title}>確認トレイ</Text>
-          <Text style={styles.subtitle}>
-            {trayItemCount > 0 ? `${trayItemCount} 件の受付` : '受付中のレシートはありません'}
+          <Text style={[styles.title, { color: c.text.main }]}>確認トレイ</Text>
+          <Text style={[styles.subtitle, { color: c.text.muted }]}>
+            {initialLoading ? '受付状況を確認中' : loadError ? '受付状況を取得できませんでした' : trayItemCount > 0 ? `${trayItemCount} 件の受付` : '受付中のレシートはありません'}
           </Text>
         </View>
         <View style={styles.headerActions}>
@@ -58,7 +64,8 @@ export function ReceiptTrayScreen({ onBack }: Props) {
             variant="outline"
             size="sm"
             loading={refreshing}
-            onPress={() => void refresh({ userInitiated: true })}
+            disabled={initialLoading}
+            onPress={() => void refresh({ userInitiated: true, afterCurrent: true })}
           />
           {trayItemCount > 0 ? (
             <View style={styles.countBadge}>
@@ -73,13 +80,17 @@ export function ReceiptTrayScreen({ onBack }: Props) {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => void refresh({ userInitiated: true })}
-            colors={[colors.primary]}
-            tintColor={colors.primary}
+            onRefresh={() => void refresh({ userInitiated: true, afterCurrent: true })}
+            colors={[c.link]}
+            tintColor={c.link}
           />
         }
       >
-        <ReceiptTrayPanel
+        {loadError ? <View style={[styles.errorCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <Text style={[styles.errorText, { color: c.semantic.deficit.text }]}>受付状況を取得できませんでした。表示中の内容は最新でない可能性があります。</Text>
+          <AppButton title="再読み込み" variant="outline" size="sm" loading={refreshing} onPress={() => void refresh({ userInitiated: true, afterCurrent: true })} />
+        </View> : null}
+        {initialLoading && trayItems.length === 0 ? <ActivityIndicator color={c.link} /> : loadError && trayItems.length === 0 ? null : <ReceiptTrayPanel
           items={trayItems}
           showSectionHeaders
           onItemPress={(item) => void openTrayItem(item)}
@@ -91,7 +102,7 @@ export function ReceiptTrayScreen({ onBack }: Props) {
           retryingJobId={retryingJobId}
           emptyTitle="確認待ちのレシートはありません"
           emptyDescription="ホームからレシートを撮影すると、解析状況がここに表示されます。"
-        />
+        />}
       </ScrollView>
     </SafeAreaView>
   );
@@ -123,4 +134,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   scrollContentTray: { paddingBottom: spacing.xl },
+  errorCard: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md, gap: spacing.sm, alignItems: 'flex-start' },
+  errorText: { color: colors.semantic.deficit.text },
 });

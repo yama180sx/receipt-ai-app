@@ -2,8 +2,11 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { AppButton, AppSelect, AppTextInput } from '../../../components/ui';
 import type { ReceiptDetail, ReceiptItemDetail } from '../../../types/receipt';
-import { receiptDetailStyles as styles } from '../styles/receiptDetailStyles';
+import { useReceiptDetailStyles } from '../styles/receiptDetailStyles';
 import { getProductClassificationDisplay } from '../../../utils/productClassificationDisplay';
+import type { FamilyMemberSummary } from '../../../api/generated';
+import type { SplitDrafts } from '../utils/receiptEdit';
+import { ReceiptSplitReview } from './ReceiptSplitReview';
 
 type CategoryOption = { label: string; value: number };
 
@@ -20,6 +23,14 @@ type Props = {
   ) => void;
   onUpdateField: (key: keyof ReceiptDetail, value: ReceiptDetail[keyof ReceiptDetail] | string) => void;
   onEditProductClassification: (item: ReceiptItemDetail) => void;
+  onAddItem: () => void;
+  onRemoveItem: (item: ReceiptItemDetail) => void;
+  needsReview: (item: ReceiptItemDetail) => boolean;
+  members: FamilyMemberSummary[];
+  splitDrafts: SplitDrafts;
+  confirmed: Record<number, boolean>;
+  onSplitDraftChange: (itemId: number, memberId: number, value: string) => void;
+  onConfirmSplits: (item: ReceiptItemDetail) => void;
 };
 
 export const ReceiptDetailItemList: React.FC<Props> = ({
@@ -31,7 +42,10 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
   onUpdateItem,
   onUpdateField,
   onEditProductClassification,
-}) => (
+  onAddItem, onRemoveItem, needsReview, members, splitDrafts, confirmed, onSplitDraftChange, onConfirmSplits,
+}) => {
+  const styles = useReceiptDetailStyles();
+  return (
   <View style={styles.itemsSection}>
     <Text style={styles.itemsSectionTitle}>明細・カテゴリ設定</Text>
     {(isEditing ? editData.items : receipt.items)?.map((item: ReceiptItemDetail, idx: number) => {
@@ -113,9 +127,12 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
               />
             ) : null}
           </View>
+          {isEditing && needsReview(item) ? <ReceiptSplitReview item={item} members={members} drafts={splitDrafts} confirmed={!!confirmed[item.id]} onChange={onSplitDraftChange} onConfirm={onConfirmSplits} /> : null}
+          {isEditing ? <AppButton title="明細を削除" variant="outline" size="sm" onPress={() => onRemoveItem(item)} /> : null}
         </View>
       );
     })}
+    {isEditing ? <AppButton title="明細を追加" variant="secondary" onPress={onAddItem} /> : null}
 
     <View style={styles.taxSection}>
       <View style={styles.taxRow}>
@@ -136,4 +153,5 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
       </View>
     </View>
   </View>
-);
+  );
+};

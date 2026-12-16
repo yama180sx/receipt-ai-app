@@ -1,12 +1,15 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { spacing } from '../../../theme/spacing';
 import { borderRadius } from '../../../theme/radii';
 
-const sem = colors.semantic;
+
 
 /** Issue #100-12 (#436): レシート詳細コンポーネントの固有スタイル */
-export const receiptDetailStyles = StyleSheet.create({
+const createReceiptDetailStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const sem = colors.semantic;
+  return StyleSheet.create({
   detailScroll: { flex: 1 },
   placeholderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
   emptyText: { color: colors.text.muted },
@@ -61,7 +64,7 @@ export const receiptDetailStyles = StyleSheet.create({
   detailItemName: { fontSize: 17, fontWeight: '600', color: colors.text.main, marginBottom: spacing.xs },
   itemNameInput: { marginBottom: spacing.xs },
   detailPriceContainer: { flexDirection: 'row', alignItems: 'baseline' },
-  detailItemPrice: { fontWeight: '700', color: colors.primary, fontSize: 16 },
+  detailItemPrice: { fontWeight: '700', color: colors.link, fontSize: 16 },
   detailItemSub: { fontSize: 12, color: colors.text.muted, marginLeft: 6 },
   detailItemBottom: { width: '100%' },
   editControls: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 10, gap: 10 },
@@ -92,3 +95,8 @@ export const receiptDetailStyles = StyleSheet.create({
   taxInput: { width: 120, minHeight: 40 },
   scrollFooter: { height: 50 },
 });
+};
+
+export function useReceiptDetailStyles() {
+  return useThemedStyles(createReceiptDetailStyles).styles;
+}

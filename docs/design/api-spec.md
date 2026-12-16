@@ -250,6 +250,7 @@ sequenceDiagram
 | GET | `/families/:familyGroupId/members` | なし（`inviteCode` クエリ必須） | ログイン前メンバー一覧。15分20回/IPで制限 |
 | POST | `/login` | なし | パスワード認証。15分10回/IPで制限 |
 | POST | `/totp/setup` | pending JWT（`totp_setup` / `access`） | TOTP シークレット発行 |
+| GET | `/totp/status` | access JWT | ログイン中メンバー自身の TOTP 有効状態のみ取得。世帯ID・メンバーIDは JWT から決定し、キャッシュしない |
 | POST | `/totp/confirm` | pending JWT（`totp_setup` / `access`） | TOTP 有効化 + access token（setup フロー時） |
 | POST | `/verify-totp` | pending JWT（`totp_pending`） | ログイン時 TOTP 検証 |
 | POST | `/totp/disable` | access JWT | TOTP 無効化（必須ロールは 403） |
@@ -286,11 +287,12 @@ sequenceDiagram
 | GET | `/stats/product-classification` | JWT + tenant | 標準Category階層・確定ProductType・未確定状態別の月次集計 |
 | POST | `/receipts` | JWT + tenant | 手動レシート登録。`memberId`省略時は本人、別メンバー指定は同一世帯のTOTP済み管理者だけ許可 |
 | DELETE | `/receipts/:id` | JWT + tenant | レシート削除 |
-| PATCH | `/receipts/:id` | JWT + tenant | レシート全体編集 |
+| PATCH | `/receipts/:id` | JWT + tenant | レシートと指定された明細の編集。明細追加・削除と確認済み按分を一括更新 |
 | PATCH | `/receipts/items/:id` | JWT + tenant | 明細カテゴリ更新 + 学習マスタ反映 |
 | PATCH | `/receipts/items/:itemId/product-classification` | JWT + tenant | 商品種別の手動修正 |
 | GET | `/receipts/items/:itemId/product-classification-candidates` | JWT + tenant | 商品分類候補一覧 |
 | POST | `/receipts/items/:itemId/splits` | JWT + tenant | 明細按分（ItemSplit）保存 |
+| PUT | `/receipts/:id/splits` | JWT + tenant | レシート単位で明細按分を一括保存（失敗時は全件取消） |
 | POST | `/receipts/commit` | JWT + tenant | AI 解析結果の確定保存 |
 | POST | `/receipts/duplicate-candidates` | JWT + tenant | 店舗名・購入日時・金額に基づく世帯内の重複候補 |
 
@@ -307,6 +309,8 @@ sequenceDiagram
 `GET /receipts` は `date DESC, id DESC` の順で、`data.items`、`data.nextCursor`、`data.hasNext` を返す。総件数は返さず、画面は `hasNext` が真の間だけ追加読み込みを表示する。フィルタ変更時はカーソルを破棄して先頭ページを取得する。
 
 `GET /receipts/:id` は自世帯の `ReceiptDetail` を1件返す。存在しないIDと別世帯のIDはともに404とし、レシートの存在有無を世帯外へ公開しない。
+
+`PATCH /receipts/:id` は店舗電話番号・外税と、ID付きの既存明細 `items`、追加する `newItems`、削除する `deletedItemIds` を受け取る。指定しない明細は保持し、按分済み明細の金額・数量変更には合計が一致する `splits` を必要とする（不足時は409）。一括更新はトランザクションで行う。旧形式のIDなし既存明細は受け付けない。詳細は [ADR-024](../adr/ADR-024-receipt-edit-preserves-items.md) を参照。
 | `GET /product-classification/review-items` | `status` | カンマ区切りの `needs_review` / `unclassified` / `outside_initial_scope`。省略時は全状態 |
 | `GET /product-classification/review-items` | `categoryId` | 家計簿 Category による絞り込み（任意） |
 | `GET /product-classification/review-items` | `month` | `YYYY-MM` による期間絞り込み（任意） |

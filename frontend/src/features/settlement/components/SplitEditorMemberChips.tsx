@@ -1,3 +1,5 @@
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
@@ -17,7 +19,9 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
   inactiveMembers,
   onRemoveMember,
   onAddMember,
-}) => (
+}) => {
+  const { colors, styles } = useThemedStyles(createStyles);
+  return (
   <View style={styles.targetSection}>
     <View style={styles.targetHeader}>
       <Text style={styles.targetTitle}>👤 割り勘の対象者</Text>
@@ -33,6 +37,9 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
             <TouchableOpacity
               onPress={() => onRemoveMember(m.id)}
               style={styles.chipClose}
+              accessibilityRole="button"
+              accessibilityLabel={`${m.name}を割り勘の対象から外す`}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <Text style={styles.chipCloseText}>✕</Text>
             </TouchableOpacity>
@@ -44,12 +51,13 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
         <View style={styles.addMemberWrapper}>
           <Picker
             selectedValue=""
+            accessibilityLabel="割り勘の対象者を追加"
             onValueChange={(val) => {
               if (val) onAddMember(Number(val));
             }}
             style={styles.addPicker}
           >
-            <Picker.Item label="+ 人を追加" value="" color={theme.colors.primary} />
+            <Picker.Item label="+ 人を追加" value="" color={colors.link} />
             {inactiveMembers.map((am) => (
               <Picker.Item key={am.id} label={am.name} value={am.id} />
             ))}
@@ -58,15 +66,16 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
       )}
     </View>
   </View>
-);
+  );
+};
 
-const sem = theme.colors.semantic;
-
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const sem = colors.semantic;
+  return StyleSheet.create({
   targetSection: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: colors.border,
     padding: 15,
     paddingHorizontal: 20,
   },
@@ -76,7 +85,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  targetTitle: { fontSize: 15, fontWeight: 'bold', color: theme.colors.text.main },
+  targetTitle: { fontSize: 15, fontWeight: 'bold', color: colors.text.main },
   memberChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   chip: {
     flexDirection: 'row',
@@ -90,7 +99,7 @@ const styles = StyleSheet.create({
   },
   firstChip: { backgroundColor: sem.neutral.bg, borderColor: sem.neutral.border },
   chipText: { color: sem.info.text, fontWeight: 'bold', fontSize: 14 },
-  firstChipText: { color: theme.colors.text.muted },
+  firstChipText: { color: colors.text.muted },
   chipClose: {
     marginLeft: 8,
     backgroundColor: 'rgba(3,105,161,0.1)',
@@ -104,18 +113,19 @@ const styles = StyleSheet.create({
   addMemberWrapper: {
     height: 32,
     justifyContent: 'center',
-    backgroundColor: theme.colors.background,
+    backgroundColor: colors.background,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: colors.border,
     overflow: 'hidden',
   },
   addPicker: {
     height: 32,
     width: 120,
-    color: theme.colors.primary,
+    color: colors.link,
     fontSize: 14,
     fontWeight: 'bold',
     ...webPickerOutlineReset,
   },
 });
+};

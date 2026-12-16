@@ -33,5 +33,6 @@ export function useAdminStats() {
     stats,
     totalCost,
     errorMessage,
+    fetchStats,
   };
 }

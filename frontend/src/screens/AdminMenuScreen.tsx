@@ -1,7 +1,9 @@
+import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
+import { useThemedLayout } from '../hooks/useThemedLayout';
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { AppBackButton, AppListItem } from '../components/ui';
-import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
@@ -16,8 +18,6 @@ interface AdminMenuScreenProps {
   onGoToManualReceipt: () => void;
 }
 
-const adm = colors.semantic.admin;
-
 export const AdminMenuScreen: React.FC<AdminMenuScreenProps> = ({
   onBack,
   onGoToPromptEditor,
@@ -27,11 +27,13 @@ export const AdminMenuScreen: React.FC<AdminMenuScreenProps> = ({
   onGoToAiBudget,
   onGoToManualReceipt,
 }) => {
+  const { colors, styles } = useThemedStyles(createStyles);
+  const { screen } = useThemedLayout();
   return (
-    <View style={[screenLayout.container, styles.containerAdmin]}>
-      <View style={[screenLayout.header, styles.headerAdmin]}>
+    <View style={[screen.container, styles.containerAdmin]}>
+      <View style={[screen.header, styles.headerAdmin]}>
         <AppBackButton onPress={onBack} />
-        <Text style={screenLayout.headerTitle}>管理者メニュー</Text>
+        <Text style={screen.headerTitle}>管理者メニュー</Text>
         <View style={{ width: 60 }} />
       </View>
 
@@ -102,7 +104,9 @@ export const AdminMenuScreen: React.FC<AdminMenuScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const adm = colors.semantic.admin;
+  return StyleSheet.create({
   containerAdmin: { backgroundColor: adm.background },
   headerAdmin: { backgroundColor: adm.surface, borderBottomColor: adm.border },
   sectionTitle: {
@@ -121,3 +125,4 @@ const styles = StyleSheet.create({
     marginRight: 0,
   },
 });
+};

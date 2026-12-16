@@ -5,17 +5,21 @@ import { AppBackButton, AppModal, AppSelect } from '../components/ui';
 import { ReceiptDetailComponent } from '../components/ReceiptDetailComponent';
 import {
   StatsLatestReceiptPreview,
+  StatsLoadError,
+  StatsCategoryBreakdown,
   StatsPieChart,
   StatsParetoSection,
   ProductClassificationStatsSection,
   StatsSummaryCard,
   StatsTrendSection,
-  statsScreenStyles,
+  useStatsScreenStyles,
   useStatistics,
 } from '../features/stats';
-import { colors } from '../theme/colors';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { useThemedLayout } from '../hooks/useThemedLayout';
 
 interface StatisticsScreenProps {
   currentMemberId: number;
@@ -27,20 +31,22 @@ interface StatisticsScreenProps {
  */
 export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMemberId, onBack }) => {
   const stats = useStatistics(currentMemberId);
+  const statsScreenStyles = useStatsScreenStyles();
+  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { screen } = useThemedLayout();
+  const colors = useThemeColors();
 
   return (
-    <SafeAreaView style={screenLayout.container}>
-      <View style={screenLayout.header}>
-        <AppBackButton onPress={onBack} />
-        <Text style={screenLayout.headerTitle}>家計分析レポート</Text>
+    <SafeAreaView style={screen.container}>
+      <View style={screen.header}>
+        <AppBackButton onPress={() => guard(onBack)} />
+        <Text style={screen.headerTitle}>家計</Text>
         <View style={statsScreenStyles.headerSpacer} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={screenLayout.scrollContent}>
         <View style={statsScreenStyles.topInfo}>
-          <Text style={statsScreenStyles.headerSubtitle}>
-            {currentMemberId === 1 ? 'PERSONAL REPORT' : 'FAMILY REPORT'}
-          </Text>
+          <Text style={statsScreenStyles.headerSubtitle}>世帯の支出を確認できます</Text>
           <View
             style={[
               statsScreenStyles.monthPickerContainer,
@@ -51,44 +57,54 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
           >
             <AppSelect<string>
               selectedValue={stats.selectedMonth}
-              onValueChange={stats.setSelectedMonth}
+              onValueChange={(value) => { if (value !== stats.selectedMonth) guard(() => { stats.setMainModalVisible(false); stats.setSelectedMonth(value); }); }}
               options={stats.monthSelectOptions}
               includePlaceholder={false}
             />
           </View>
         </View>
 
-        {stats.loading && !stats.data ? (
+        {stats.loading || (stats.data && stats.data.month !== stats.selectedMonth) ? (
           <ActivityIndicator
             size="large"
-            color={colors.primary}
+            color={colors.link}
             style={statsScreenStyles.loadingIndicator}
           />
         ) : (
           <View style={stats.isWide ? statsScreenStyles.dashboardGrid : undefined}>
             <View style={stats.isWide ? statsScreenStyles.leftColumn : undefined}>
-              <StatsSummaryCard data={stats.data} />
+              {stats.data ? <StatsSummaryCard data={stats.data} previousTotal={stats.previousTotal} /> :
+                <StatsLoadError message="月の支出を取得できませんでした。" onRetry={() => void stats.fetchData()} />}
+              {stats.errors.previous && stats.data ? <StatsLoadError message="前月の支出を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : null}
 
-              <ProductClassificationStatsSection data={stats.productClassificationData} />
+              {stats.errors.classification ? <StatsLoadError message="商品分類の内訳を取得できませんでした。" onRetry={() => void stats.fetchData()} /> :
+                <ProductClassificationStatsSection data={stats.productClassificationData} />}
 
               <View style={cardStyles.section}>
                 <Text style={statsScreenStyles.sectionTitle}>支出内訳</Text>
-                <StatsPieChart chartData={stats.chartData} chartWidth={stats.chartWidth} />
+                {stats.errors.monthly ? <StatsLoadError message="支出内訳を取得できませんでした。" onRetry={() => void stats.fetchData()} /> :
+                  <>
+                    <StatsPieChart chartData={stats.chartData} chartWidth={stats.chartWidth} />
+                    {stats.data ? <StatsCategoryBreakdown items={stats.data.stats} /> : null}
+                  </>}
               </View>
 
               <View style={cardStyles.section}>
-                <Text style={statsScreenStyles.sectionTitle}>最新の解析レシート</Text>
-                <StatsLatestReceiptPreview
+                <Text style={statsScreenStyles.sectionTitle}>最近の買い物</Text>
+                {stats.errors.monthly ? <StatsLoadError message="最近の買い物を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : <StatsLatestReceiptPreview
                   receipt={stats.data?.latestReceipt}
                   imageSource={stats.latestReceiptImageSource}
                   onPress={() => stats.setMainModalVisible(true)}
-                />
+                />}
+                {stats.errors.categories ? <StatsLoadError message="カテゴリ一覧を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : null}
               </View>
             </View>
 
             <View style={stats.isWide ? statsScreenStyles.rightColumn : undefined}>
-              <StatsTrendSection trend={stats.advancedData?.trend} />
-              <StatsParetoSection pareto={stats.advancedData?.pareto} />
+              {stats.errors.advanced ? <StatsLoadError message="推移と費目別分析を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : <>
+                <StatsTrendSection trend={stats.advancedData?.trend} />
+                <StatsParetoSection pareto={stats.advancedData?.pareto} />
+              </>}
             </View>
           </View>
         )}
@@ -96,19 +112,22 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
 
       <AppModal
         visible={stats.isMainModalVisible}
-        onRequestClose={() => stats.setMainModalVisible(false)}
+        onRequestClose={() => guard(() => stats.setMainModalVisible(false))}
         variant="sheet"
         sheetPresentation={stats.isWide ? 'wide' : 'fullscreen'}
         title="解析レシート詳細"
       >
-        <ReceiptDetailComponent
-          receipt={stats.data?.latestReceipt}
-          categories={stats.allCategories}
-          onCategoryChange={stats.handleCategoryChange}
-          baseUrl={stats.BASE_URL}
-          fullWidth={true}
-          onSaveSuccess={stats.fetchData}
-        />
+        {stats.isMainModalVisible && (
+          <ReceiptDetailComponent
+            receipt={stats.data?.latestReceipt}
+            categories={stats.allCategories}
+            onCategoryChange={stats.handleCategoryChange}
+            baseUrl={stats.BASE_URL}
+            fullWidth={true}
+            onSaveSuccess={stats.fetchData}
+            onEditStateChange={onEditStateChange}
+          />
+        )}
       </AppModal>
     </SafeAreaView>
   );

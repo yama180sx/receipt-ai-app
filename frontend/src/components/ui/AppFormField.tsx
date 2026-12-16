@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleProp, Text, View, ViewStyle } from 'react-native';
 import { formStyles } from '../../theme/formStyles';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export interface AppFormFieldProps {
   label?: string;
@@ -15,10 +16,13 @@ export const AppFormField: React.FC<AppFormFieldProps> = ({
   error,
   children,
   style,
-}) => (
+}) => {
+  const c = useThemeColors();
+  return (
   <View style={[formStyles.field, style]}>
-    {label ? <Text style={formStyles.label}>{label}</Text> : null}
+    {label ? <Text style={[formStyles.label, { color: c.text.main }]}>{label}</Text> : null}
     {children}
-    {error ? <Text style={formStyles.errorText}>{error}</Text> : null}
+    {error ? <Text style={[formStyles.errorText, { color: c.semantic.deficit.text }]}>{error}</Text> : null}
   </View>
-);
+  );
+};

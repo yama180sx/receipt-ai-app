@@ -36,6 +36,8 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
 
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [listError, setListError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const [receipts, setReceipts] = useState<ReceiptDetail[]>([]);
   const [pagination, setPagination] = useState<ReceiptHistoryPaginationState>({
     items: [],
@@ -102,6 +104,8 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     try {
       setLoading(true);
       setLoadingMore(false);
+      setListError(false);
+      setLoadMoreError(false);
       if (clearSelection) {
         setReceipts([]);
         setPagination({ items: [], nextCursor: null, hasNext: false });
@@ -121,7 +125,7 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
       }
     } catch (err) {
       if (requestId === receiptRequestIdRef.current) {
-        showApiErrorAlert('エラー', err, '履歴の取得に失敗しました。');
+        setListError(true);
       }
     } finally {
       if (requestId === receiptRequestIdRef.current) setLoading(false);
@@ -135,6 +139,7 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     const requestId = ++receiptRequestIdRef.current;
     try {
       setLoadingMore(true);
+      setLoadMoreError(false);
       const res = requireHistoryResponse('/receipts', await receiptApi.listReceipts(getListParams(cursor)));
       if (requestId !== receiptRequestIdRef.current) return;
       const nextPage = appendReceiptHistoryPage(pagination, res.data);
@@ -142,7 +147,7 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
       setPagination(nextPage);
     } catch (err) {
       if (requestId === receiptRequestIdRef.current) {
-        showApiErrorAlert('エラー', err, '追加の履歴取得に失敗しました。');
+        setLoadMoreError(true);
       }
     } finally {
       if (requestId === receiptRequestIdRef.current) setLoadingMore(false);
@@ -186,6 +191,8 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     isWide,
     loading,
     loadingMore,
+    listError,
+    loadMoreError,
     receipts,
     hasNext: canLoadMore(pagination),
     categories,

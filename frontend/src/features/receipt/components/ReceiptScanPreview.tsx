@@ -1,19 +1,23 @@
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { View, Text, StyleSheet, ImageSourcePropType } from 'react-native';
 import { ReceiptImageViewer } from './ReceiptImageViewer';
-import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
 import { borderRadius } from '../../../theme/radii';
+import { AppButton } from '../../../components/ui';
 
-const c = colors;
-const s = colors.semantic.scan;
 
 type Props = {
   showDuplicate: boolean;
   imageSource: ImageSourcePropType | null;
+  imageLoading: boolean;
+  imageAvailable: boolean;
+  onRetryImage: () => void;
 };
 
-export function ReceiptScanPreview({ showDuplicate, imageSource }: Props) {
+export function ReceiptScanPreview({ showDuplicate, imageSource, imageLoading, imageAvailable, onRetryImage }: Props) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <>
       {showDuplicate ? (
@@ -32,12 +36,15 @@ export function ReceiptScanPreview({ showDuplicate, imageSource }: Props) {
             <Text style={styles.imageLabelText}>加工済みプレビュー</Text>
           </View>
         </View>
-      ) : null}
+      ) : <View style={styles.noImage}><Text style={styles.noImageText}>{imageLoading ? '画像を読み込み中…' : imageAvailable ? 'レシート画像を取得できませんでした。' : 'レシート画像がありません。'}</Text>{imageAvailable && !imageLoading ? <AppButton title="再読み込み" variant="outline" size="sm" onPress={onRetryImage} /> : null}</View>}
     </>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const c = colors;
+  const s = colors.semantic.scan;
+  return StyleSheet.create({
   duplicateBanner: {
     marginHorizontal: spacing.md,
     marginTop: spacing.md,
@@ -66,6 +73,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     position: 'relative',
   },
+  noImage: { minHeight: 72, margin: spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: borderRadius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  noImageText: { color: colors.text.muted, padding: spacing.md, textAlign: 'center' },
   receiptImage: { width: '100%', height: '100%' },
   imageLabel: {
     position: 'absolute',
@@ -78,3 +87,4 @@ const styles = StyleSheet.create({
   },
   imageLabelText: { color: c.text.inverse, fontSize: 10, fontWeight: 'bold' },
 });
+};

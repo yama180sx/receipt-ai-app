@@ -5,13 +5,14 @@ import { runInTransaction, type PrismaTx } from '../../utils/prismaTransaction';
 import type { ReceiptCreateItemInput } from '../../types/receipt';
 import type { TenantContext } from '../../utils/context';
 import {
-  createItemsInTx,
-  deleteItemsByReceiptIdInTx,
+  createReceiptItemInTx,
+  updateReceiptItemInTx,
+  deleteReceiptItemsInTx,
   findCategoryByIdInTx,
   findItemWithReceiptInTx,
   findReceiptById,
-  findReceiptByIdForTenantInTx,
-  findReceiptByIdInTx,
+  findReceiptForEditInTx,
+  lockReceiptForTenantInTx,
   updateItemCategoryInTx,
   updateReceiptInTx as patchReceiptInTx,
 } from '../../repositories/receiptRepository';
@@ -26,6 +27,9 @@ import {
 } from '../productClassification/productClassificationService';
 import { replaceProductClassificationCandidatesInTx } from '../../repositories/productClassificationRepository';
 import { resolveAdjustmentCategoryIdInTx } from './adjustmentCategoryService';
+import { normalizeReceiptStorePhoneNumber } from '../../utils/receiptStorePhoneNumber';
+import { calcItemLineTotal } from '../../utils/itemLineTotal';
+import { updateItemSplitsInTx } from '../settlement/itemSplitService';
 
 export type ManualReceiptInput = {
   date: string;
@@ -59,84 +63,118 @@ export async function createManualReceipt(ctx: TenantContext, input: ManualRecei
   return saveParsedReceipt(ctx.memberId, ctx.familyGroupId, payload, input.imagePath || '', false, []);
 }
 
+type ReceiptEditItem = {
+  id: number;
+  name: string;
+  price: number;
+  quantity: number;
+  categoryId?: number | null;
+  splits?: Array<{ familyMemberId: number; amount: number }>;
+};
+type NewReceiptItem = Omit<ReceiptEditItem, 'id' | 'splits'>;
+
 export type UpdateReceiptInput = {
   date?: string;
   storeName?: string;
-  items?: ReceiptCreateItemInput[];
+  storePhoneNumber?: string | null;
+  taxAmount?: number;
+  items?: ReceiptEditItem[];
+  newItems?: NewReceiptItem[];
+  deletedItemIds?: number[];
 };
 
-async function applyFullReceiptUpdateInTx(
-  tx: PrismaTx,
-  receiptId: number,
-  familyGroupId: number,
-  input: UpdateReceiptInput
-) {
-  const { date, storeName, items } = input;
-
-  const existing = await findReceiptByIdForTenantInTx(tx, receiptId, familyGroupId);
-
-  const itemList = items ?? [];
-  const calculatedTotal = itemList.reduce((sum, i) => {
-    return sum + Number(i.price || 0) * Number(i.quantity || 0);
-  }, 0);
-  const finalTotal = Math.round(calculatedTotal);
-  const parsedDate = date ? parseReceiptDate(date) : undefined;
-  if (date && !parsedDate) throw new AppError('購入日時を確認してください。', 400);
-
-  await patchReceiptInTx(tx, receiptId, {
-    date: parsedDate ?? undefined,
-    storeName: storeName || undefined,
-    normalizedStoreName: storeName ? getCleanText(storeName) : undefined,
-    totalAmount: finalTotal,
-  });
-
-  await deleteItemsByReceiptIdInTx(tx, receiptId);
-
-  if (itemList.length > 0) {
-    const classifiedItems = await Promise.all(
-      itemList.map(async (item) => {
-        const categoryId = await resolveAdjustmentCategoryIdInTx(tx, {
-          familyGroupId,
-          itemName: item.name,
-          price: parseFloat(String(item.price)) || 0,
-          categoryId: item.categoryId ? Number(item.categoryId) : null,
-        });
-        const { classification, candidates } = await classifyItemWithSimilarityCandidates(tx, {
-          familyGroupId,
-          itemName: item.name,
-          price: parseFloat(String(item.price)) || 0,
-          categoryId,
-        });
-        return {
-          receiptId,
-          name: item.name,
-          normalizedName: getCleanText(item.name),
-          price: parseFloat(String(item.price)) || 0,
-          quantity: parseFloat(String(item.quantity)) || 0,
-          ...classification,
-          productClassificationCandidates: toProductClassificationCandidateInputs(candidates),
-        };
-      })
-    );
-    await createItemsInTx(tx, classifiedItems);
+async function classifyEditedItem(tx: PrismaTx, familyGroupId: number, item: NewReceiptItem) {
+  if (item.categoryId != null && !await findCategoryByIdInTx(tx, item.categoryId, familyGroupId)) {
+    throw new AppError('CategoryNotFound', 404);
   }
-
-  return findReceiptByIdInTx(tx, receiptId);
+  const categoryId = await resolveAdjustmentCategoryIdInTx(tx, {
+    familyGroupId, itemName: item.name, price: item.price, categoryId: item.categoryId ?? null,
+  });
+  const { classification, candidates } = await classifyItemWithSimilarityCandidates(tx, {
+    familyGroupId, itemName: item.name, price: item.price, categoryId,
+  });
+  return { classification, candidates: toProductClassificationCandidateInputs(candidates) };
 }
 
-/** 保存済みレシートの完全編集 */
-export async function updateReceiptById(
-  receiptId: number,
-  familyGroupId: number,
-  input: UpdateReceiptInput
-) {
-  const updated = await runInTransaction((tx) =>
-    applyFullReceiptUpdateInTx(tx, receiptId, familyGroupId, input)
-  );
-  await applyProductClassificationAiToItems(
-    familyGroupId,
-    updated?.items.map((item) => item.id) ?? []
-  );
+async function applyFullReceiptUpdateInTx(tx: PrismaTx, receiptId: number, familyGroupId: number, input: UpdateReceiptInput) {
+  await lockReceiptForTenantInTx(tx, receiptId, familyGroupId);
+  const existing = await findReceiptForEditInTx(tx, receiptId, familyGroupId);
+  const parsedDate = input.date === undefined ? undefined : parseReceiptDate(input.date);
+  if (input.date !== undefined && !parsedDate) throw new AppError('購入日時を確認してください。', 400);
+  const phone = input.storePhoneNumber === undefined ? undefined : normalizeReceiptStorePhoneNumber(input.storePhoneNumber);
+  if (input.storePhoneNumber?.trim() && !phone) throw new AppError('店舗電話番号を確認してください。', 400);
+
+  const updates = input.items ?? [];
+  const deleted = input.deletedItemIds ?? [];
+  const newItems = input.newItems ?? [];
+  const updateIds = updates.map((item) => item.id);
+  if (new Set(updateIds).size !== updateIds.length || new Set(deleted).size !== deleted.length || deleted.some((id) => updateIds.includes(id))) {
+    throw new AppError('同じ明細を重複して変更できません。', 400);
+  }
+  const existingById = new Map(existing.items.map((item) => [item.id, item]));
+  if ([...updateIds, ...deleted].some((id) => !existingById.has(id))) throw new AppError('ItemNotFound', 404);
+
+  const changedForAi: number[] = [];
+  const updatedValues = new Map<number, ReceiptEditItem>();
+  for (const item of updates) {
+    const before = existingById.get(item.id)!;
+    const amountChanged = before.price !== item.price || before.quantity !== item.quantity;
+    if (amountChanged && before.splits.length > 0 && !item.splits?.length) {
+      throw new AppError('金額または数量を変更した明細の負担額を確認してください。', 409, undefined, 'SPLIT_CONFIRMATION_REQUIRED');
+    }
+    if (item.splits !== undefined) {
+      const sum = item.splits.reduce((total, split) => total + split.amount, 0);
+      if (!item.splits.length || calcItemLineTotal(item.price, item.quantity) < 0 || sum !== calcItemLineTotal(item.price, item.quantity)) {
+        throw new AppError('負担額の合計を明細金額に合わせてください。', 400);
+      }
+    }
+    const categoryId = item.categoryId === undefined ? before.categoryId : item.categoryId;
+    const basic = { name: item.name, normalizedName: getCleanText(item.name), price: item.price, quantity: item.quantity };
+    const needsClassification = before.name !== item.name || before.categoryId !== categoryId || (before.price < 0) !== (item.price < 0);
+    if (needsClassification) {
+      const { classification, candidates } = await classifyEditedItem(tx, familyGroupId, { ...item, categoryId });
+      await updateReceiptItemInTx(tx, item.id, receiptId, familyGroupId, { ...basic, ...classification });
+      await replaceProductClassificationCandidatesInTx(tx, item.id, candidates);
+      changedForAi.push(item.id);
+    } else {
+      await updateReceiptItemInTx(tx, item.id, receiptId, familyGroupId, basic);
+    }
+    if (item.splits !== undefined) await updateItemSplitsInTx(tx, item.id, familyGroupId, item.splits, receiptId);
+    updatedValues.set(item.id, item);
+  }
+  await deleteReceiptItemsInTx(tx, receiptId, familyGroupId, deleted);
+  for (const item of newItems) {
+    const { classification, candidates } = await classifyEditedItem(tx, familyGroupId, item);
+    const created = await createReceiptItemInTx(tx, {
+      receiptId, name: item.name, normalizedName: getCleanText(item.name), price: item.price, quantity: item.quantity,
+      ...classification, productClassificationCandidates: candidates,
+    });
+    changedForAi.push(created.id);
+  }
+
+  const amountChanged = updates.some((item) => {
+    const previous = existingById.get(item.id)!;
+    return previous.price !== item.price || previous.quantity !== item.quantity;
+  }) || deleted.length > 0 || newItems.length > 0 || (input.taxAmount !== undefined && input.taxAmount !== existing.taxAmount);
+  const remaining = existing.items.filter((item) => !deleted.includes(item.id)).map((item) => updatedValues.get(item.id) ?? item);
+  const total = amountChanged
+    ? Math.round([...remaining, ...newItems].reduce((sum, item) => sum + item.price * item.quantity, 0) + (input.taxAmount ?? existing.taxAmount))
+    : undefined;
+  await patchReceiptInTx(tx, receiptId, {
+    date: parsedDate ?? undefined,
+    storeName: input.storeName,
+    storePhoneNumber: phone,
+    normalizedStoreName: input.storeName === undefined ? undefined : getCleanText(input.storeName),
+    taxAmount: input.taxAmount,
+    totalAmount: total,
+  });
+  return changedForAi;
+}
+
+/** 保存済みレシートを、残す明細のID・按分・分類を維持しながら編集する。 */
+export async function updateReceiptById(receiptId: number, familyGroupId: number, input: UpdateReceiptInput) {
+  const changedForAi = await runInTransaction((tx) => applyFullReceiptUpdateInTx(tx, receiptId, familyGroupId, input));
+  if (changedForAi.length) await applyProductClassificationAiToItems(familyGroupId, changedForAi);
   return findReceiptById(receiptId);
 }
 

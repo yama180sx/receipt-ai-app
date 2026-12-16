@@ -1,17 +1,14 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   StyleSheet,
   Text,
   View,
-  Image,
   ActivityIndicator,
 } from 'react-native';
 import { AppBackButton, AppButton } from '../components/ui';
 import { BUTTON_LABELS } from '../constants/buttonLabels';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
-import { cardStyles } from '../theme/cardStyles';
-import { screenLayout } from '../theme/screenLayout';
 import { useIsWideLayout } from '../hooks/useIsWideLayout';
 import {
   useSplitEditor,
@@ -19,7 +16,11 @@ import {
   SplitEditorItemTable,
 } from '../features/settlement';
 import type { ReceiptForSplitEditor } from '../types/settlement';
-import { useReceiptImageSource } from '../utils/receiptImageSource';
+import { useReceiptImageSourceState } from '../utils/receiptImageSource';
+import { ReceiptImageViewer } from '../features/receipt';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 interface SplitEditorScreenProps {
   receipt: ReceiptForSplitEditor;
@@ -32,21 +33,38 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
 }) => {
   const isWide = useIsWideLayout();
   const editor = useSplitEditor(receipt, onBack);
-  const imageSource = useReceiptImageSource(receipt?.imagePath);
+  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { screen, cards } = useThemedLayout();
+  const c = useThemeColors();
+  const image = useReceiptImageSourceState(receipt.imagePath);
+
+  useEffect(() => {
+    onEditStateChange(editor.hasChanges, editor.saving);
+  }, [editor.hasChanges, editor.saving, onEditStateChange]);
 
   if (editor.loading) {
     return (
-      <View style={[screenLayout.container, styles.centerLoading]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[screen.container, styles.centerLoading]}>
+        <ActivityIndicator size="large" color={c.link} />
+      </View>
+    );
+  }
+
+  if (editor.loadError) {
+    return (
+      <View style={[screen.container, styles.centerLoading]}>
+        <Text style={[styles.loadErrorText, { color: c.text.main }]}>メンバー情報を取得できませんでした。</Text>
+        <AppButton title="再読み込み" onPress={() => void editor.retryLoad()} />
+        <AppButton title="戻る" variant="ghost" onPress={() => guard(onBack)} />
       </View>
     );
   }
 
   return (
-    <View style={screenLayout.container}>
-      <View style={[screenLayout.header, styles.headerSplit]}>
-        <AppBackButton onPress={onBack} />
-        <Text style={[screenLayout.headerTitle, styles.headerTitleSplit]}>割り勘エディタ</Text>
+    <View style={screen.container}>
+      <View style={[screen.header, styles.headerSplit, !isWide && styles.headerMobile]}>
+        <AppBackButton onPress={() => guard(onBack)} />
+        <Text style={[screen.headerTitle, styles.headerTitleSplit]}>割り勘エディタ</Text>
         <View style={styles.headerRight}>
           <AppButton
             title={BUTTON_LABELS.save}
@@ -66,26 +84,38 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
       />
 
       <View style={[styles.mainLayout, isWide ? styles.rowLayout : styles.colLayout]}>
-        <View style={[styles.imagePane, isWide && { width: 350 }]}>
-          <View style={[cardStyles.chartCard, styles.imageBox]}>
-            {imageSource ? (
-              <Image source={imageSource} style={styles.receiptImage} resizeMode="contain" />
+        <View style={[styles.imagePane, isWide ? styles.imagePaneWide : styles.imagePaneMobile]}>
+          <View style={[cards.chartCard, styles.imageBox]}>
+            {image.source ? (
+              <ReceiptImageViewer source={image.source} style={styles.receiptImage} />
             ) : (
-              <Text style={styles.noImageText}>画像がありません</Text>
+              <View style={styles.imageMessage}>
+                <Text style={[styles.noImageText, { color: c.text.muted }]}>
+                  {image.loading ? '画像を読み込み中…' : receipt.imagePath ? '画像を取得できませんでした' : '画像がありません'}
+                </Text>
+                {receipt.imagePath && !image.loading ? <AppButton title="再読み込み" variant="outline" size="sm" onPress={image.retry} /> : null}
+              </View>
             )}
           </View>
         </View>
 
-        <View style={[cardStyles.chartCard, styles.editorPane]}>
-          <View style={styles.editorToolbar}>
-            <Text style={styles.storeName}>{receipt.storeName || '店名不明'}</Text>
+        <View style={[cards.chartCard, styles.editorPane]}>
+          <View style={[styles.editorToolbar, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <Text style={[styles.storeName, { color: c.text.main }]}>{receipt.storeName || '店名不明'}</Text>
           </View>
+
+          {editor.hasNegativeItems ? (
+            <Text style={[styles.adjustmentNotice, { color: c.text.muted }]}>
+              値引きなど負額の明細は現在の負担を維持します。按分がない場合は支払者の負担です。均等割りは負額を除き、合計欄の直接入力はできません。
+            </Text>
+          ) : null}
 
           <SplitEditorItemTable
             receipt={receipt}
             activeMembers={editor.activeMembers}
             editSplits={editor.editSplits}
             receiptTotalAmount={editor.receiptTotalAmount}
+            hasNegativeItems={editor.hasNegativeItems}
             onAmountChange={editor.handleAmountChange}
             onPercentChange={editor.handlePercentChange}
             onSplitItemEqually={editor.splitItemEqually}
@@ -102,13 +132,17 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
 
 const styles = StyleSheet.create({
   centerLoading: { justifyContent: 'center', alignItems: 'center' },
+  loadErrorText: { color: colors.text.main, marginBottom: spacing.md },
   headerSplit: { padding: spacing.lg },
+  headerMobile: { padding: spacing.sm },
   headerTitleSplit: { fontSize: 20 },
-  headerRight: { minWidth: 100, alignItems: 'flex-end' },
+  headerRight: { minWidth: 72, alignItems: 'flex-end' },
   mainLayout: { flex: 1, padding: spacing.lg, gap: spacing.lg },
   rowLayout: { flexDirection: 'row' },
-  colLayout: { flexDirection: 'column' },
-  imagePane: { height: '100%', minHeight: 300 },
+  colLayout: { flexDirection: 'column', padding: spacing.sm, gap: spacing.sm },
+  imagePane: {},
+  imagePaneWide: { width: 350, height: '100%', minHeight: 300 },
+  imagePaneMobile: { height: 120 },
   imageBox: {
     flex: 1,
     minHeight: undefined,
@@ -116,6 +150,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   receiptImage: { width: '100%', height: '100%' },
+  imageMessage: { alignItems: 'center', gap: spacing.sm },
   noImageText: { color: colors.text.muted },
   editorPane: {
     flex: 1,
@@ -133,4 +168,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   storeName: { fontSize: 18, fontWeight: 'bold', color: colors.text.main },
+  adjustmentNotice: { color: colors.text.muted, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
 });

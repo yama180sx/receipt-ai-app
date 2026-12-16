@@ -30,6 +30,14 @@ describe('calcItemTotal contract (itemLineTotal-vectors.json)', () => {
 });
 
 describe('buildItemSplitSavePayload', () => {
+  it.each([3, 4, 5, 6])('%i人でも端数負担者を末尾に置き、金額を保持する', (count) => {
+    const members = Array.from({ length: count }, (_, index) => ({ id: index + 1 }));
+    const base = Math.floor(100 / count);
+    const amounts = Object.fromEntries(members.map((member, index) => [member.id, index === 0 ? 100 - base * (count - 1) : base]));
+    const payload = buildItemSplitSavePayload(members, amounts, 1);
+    expect(payload.at(-1)).toEqual({ familyMemberId: 1, amount: 100 - base * (count - 1) });
+    expect(payload.reduce((total, item) => total + (item.amount ?? 0), 0)).toBe(100);
+  });
   it('places remainder member at end for backend last-element rule', () => {
     const payload = buildItemSplitSavePayload(
       [{ id: 1 }, { id: 2 }, { id: 3 }],

@@ -20,7 +20,6 @@ export function useAppSession() {
   const [pendingSession, setPendingSession] = useState<StoredSession | null>(null);
   const [biometricLockActive, setBiometricLockActive] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
-  const [totpEnabled, setTotpEnabled] = useState(false);
   const [categories, setCategories] = useState<CategorySummary[]>([]);
 
   const applySession = useCallback((session: StoredSession) => {
@@ -64,7 +63,6 @@ export function useAppSession() {
     setPendingSession(null);
     setBiometricLockActive(false);
     setBiometricEnabled(false);
-    setTotpEnabled(false);
     setCategories([]);
   }, []);
 
@@ -168,7 +166,6 @@ export function useAppSession() {
       });
       setBiometricLockActive(false);
       setPendingSession(null);
-      setTotpEnabled(Boolean(result.member.totpEnabled));
       await fetchCategoriesForSession();
       await promptEnableBiometric();
     },
@@ -221,8 +218,6 @@ export function useAppSession() {
     pendingSession,
     biometricLockActive,
     biometricEnabled,
-    totpEnabled,
-    setTotpEnabled,
     categories,
     handleLoginSuccess,
     handleBiometricUnlock,

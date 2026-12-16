@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { theme } from '../theme';
 import { useDisplayMode } from '../contexts/DisplayModeContext';
 import type { DisplayLayoutMode } from '../services/displayModeService';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 const OPTIONS: { value: DisplayLayoutMode; label: string }[] = [
   { value: 'auto', label: '自動' },
@@ -12,20 +13,24 @@ const OPTIONS: { value: DisplayLayoutMode; label: string }[] = [
 
 export function DisplayModeSettings() {
   const { mode, setMode } = useDisplayMode();
+  const colors = useThemeColors();
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>表示</Text>
+      <Text style={[styles.label, { color: colors.text.muted }]}>表示幅</Text>
       <View style={styles.row}>
         {OPTIONS.map((opt) => {
           const active = mode === opt.value;
           return (
             <TouchableOpacity
               key={opt.value}
-              style={[styles.chip, active && styles.chipActive]}
+              style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }, active && styles.chipActive]}
               onPress={() => void setMode(opt.value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`表示幅: ${opt.label}`}
             >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+              <Text style={[styles.chipText, { color: colors.text.main }, active && styles.chipTextActive]}>
                 {opt.label}
               </Text>
             </TouchableOpacity>

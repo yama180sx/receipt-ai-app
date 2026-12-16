@@ -9,8 +9,8 @@ import {
   modalStyles,
 } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
-import { hasNegativeAmountSign } from '../../../utils/parsePositiveYenAmount';
 import type { TransferFormErrors } from '../utils/settlementTransferForm';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 
 interface MemberOption {
   label: string;
@@ -25,6 +25,7 @@ interface SettlementTransferModalProps {
   transferAmount: string;
   transferFieldErrors: TransferFormErrors;
   isSubmitting: boolean;
+  transferResultUnknown: boolean;
   onClose: () => void;
   onSubmit: () => void;
   onTransferFromChange: (value: number | null) => void;
@@ -41,18 +42,21 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
   transferAmount,
   transferFieldErrors,
   isSubmitting,
+  transferResultUnknown,
   onClose,
   onSubmit,
   onTransferFromChange,
   onTransferToChange,
   onTransferAmountChange,
   onClearFieldError,
-}) => (
+}) => {
+  const colors = useThemeColors();
+  return (
   <AppModal
     visible={visible}
     onRequestClose={onClose}
-    title="送金・受取の記録"
-    description="実際に現金やPayPay等で精算した金額を記録します。"
+    title="送金を記録"
+    description="実際に渡した金額を記録します。この操作では送金されません。"
     footer={
       <>
         <AppButton
@@ -60,19 +64,21 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
           onPress={onClose}
           variant="secondary"
           size="md"
+          disabled={isSubmitting}
         />
         <AppButton
           title={BUTTON_LABELS.save}
           onPress={onSubmit}
           loading={isSubmitting}
-          disabled={isSubmitting}
+          disabled={isSubmitting || transferResultUnknown}
           size="md"
           style={modalStyles.footerPrimaryButton}
         />
       </>
     }
   >
-    <AppFormField label="送金元 (払った人)" error={transferFieldErrors.from}>
+    {transferResultUnknown ? <Text style={{ color: colors.text.main }}>登録結果を確認できませんでした。画面を閉じて送金履歴を確認してください。</Text> : null}
+    <AppFormField label="送った人" error={transferFieldErrors.from}>
       <AppSelect<number | null>
         selectedValue={transferFrom}
         onValueChange={(v) => {
@@ -81,10 +87,11 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
         }}
         options={memberSelectOptions}
         error={Boolean(transferFieldErrors.from)}
+        disabled={isSubmitting}
       />
     </AppFormField>
 
-    <AppFormField label="送金先 (受け取った人)" error={transferFieldErrors.to}>
+    <AppFormField label="受け取った人" error={transferFieldErrors.to}>
       <AppSelect<number | null>
         selectedValue={transferTo}
         onValueChange={(v) => {
@@ -93,6 +100,7 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
         }}
         options={memberSelectOptions}
         error={Boolean(transferFieldErrors.to)}
+        disabled={isSubmitting}
       />
     </AppFormField>
 
@@ -100,6 +108,7 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
       <View
         style={[
           modalStyles.inputWithUnit,
+          { backgroundColor: colors.surface, borderColor: colors.border },
           transferFieldErrors.amount && modalStyles.selectWrapperError,
         ]}
       >
@@ -107,18 +116,17 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
           variant="inline"
           value={transferAmount}
           onChangeText={(v) => {
-            if (hasNegativeAmountSign(v)) {
-              return;
-            }
-            onTransferAmountChange(v.replace(/[^0-9]/g, ''));
+            onTransferAmountChange(v);
             if (transferFieldErrors.amount) onClearFieldError('amount');
           }}
           keyboardType="number-pad"
+          editable={!isSubmitting}
           placeholder="例: 5000"
           error={Boolean(transferFieldErrors.amount)}
         />
-        <Text style={modalStyles.unitSuffix}>円</Text>
+        <Text style={[modalStyles.unitSuffix, { color: colors.text.muted }]}>円</Text>
       </View>
     </AppFormField>
   </AppModal>
-);
+  );
+};

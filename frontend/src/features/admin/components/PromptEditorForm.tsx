@@ -4,7 +4,7 @@ import { AppButton, AppFormField, AppTextInput } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
 import { cardStyles } from '../../../theme/cardStyles';
 import type { PromptEditorFormState } from '../hooks/usePromptEditor';
-import { promptEditorStyles as styles } from '../styles/promptEditorStyles';
+import { usePromptEditorStyles } from '../styles/promptEditorStyles';
 
 type Props = {
   isCreatingNew: boolean;
@@ -25,7 +25,9 @@ export const PromptEditorForm: React.FC<Props> = ({
   onFieldChange,
   onCancel,
   onSave,
-}) => (
+}) => {
+  const styles = usePromptEditorStyles();
+  return (
   <View style={[cardStyles.listCard, styles.formContainer]}>
     <View style={styles.formHeader}>
       <Text style={styles.formTitle}>
@@ -74,6 +76,7 @@ export const PromptEditorForm: React.FC<Props> = ({
     />
     <AppButton title="下書きとして保存" onPress={() => onSave('draft')} disabled={isSaving} variant="outline" fullWidth />
     {!isCreatingNew ? <AppButton title="この版に上書き" onPress={() => onSave('overwrite')} disabled={isSaving} variant="outline" fullWidth /> : null}
-    {!isCreatingNew ? <Text>上書きすると、この版の変更前の内容は残りません。使用中の版への上書きはすぐに反映されます。</Text> : null}
+    {!isCreatingNew ? <Text style={styles.cardDesc}>上書きすると、この版の変更前の内容は残りません。使用中の版への上書きはすぐに反映されます。</Text> : null}
   </View>
-);
+  );
+};

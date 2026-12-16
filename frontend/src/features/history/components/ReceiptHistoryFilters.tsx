@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { AppSelect, AppTextInput } from '../../../components/ui';
 import type { AppSelectOption } from '../../../components/ui/AppSelect';
-import { receiptHistoryStyles as styles } from '../styles/receiptHistoryStyles';
+import { useReceiptHistoryStyles } from '../styles/receiptHistoryStyles';
 
 type ReceiptHistoryFiltersProps = {
   isWide: boolean;
@@ -27,6 +27,7 @@ export function ReceiptHistoryFilters({
   onMonthChange,
   onMemberChange,
 }: ReceiptHistoryFiltersProps) {
+  const styles = useReceiptHistoryStyles();
   return (
     <View style={[styles.filterContainer, isWide ? styles.filterContainerWide : styles.filterContainerMobile]}>
       <View style={[styles.filterSelectWrap, isWide && styles.filterSelectWrapWide]}>

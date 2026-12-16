@@ -1,17 +1,21 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { borderRadius } from '../../../theme/radii';
 import { screenLayout } from '../../../theme/screenLayout';
 import { spacing } from '../../../theme/spacing';
 import { typography } from '../../../theme/typography';
 
 /** Issue #100-9 (#433): ホーム画面の固有スタイル（screenLayout / cardStyles 準拠） */
-export const homeScreenStyles = StyleSheet.create({
-  container: screenLayout.container,
+const createHomeScreenStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
+  container: { ...screenLayout.container, backgroundColor: colors.background },
   scrollContent: {
     ...screenLayout.scrollContent,
     paddingBottom: 40,
   },
+  dashboardColumns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
+  dashboardMain: { flex: 1.35, minWidth: 0 },
+  dashboardAside: { flex: 0.9, minWidth: 0, marginTop: spacing.lg },
   header: {
     marginBottom: spacing.lg,
     marginTop: spacing.md,
@@ -32,14 +36,15 @@ export const homeScreenStyles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   summaryCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    padding: spacing.xl,
+    padding: spacing.lg,
     marginBottom: spacing.lg,
-    elevation: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   summaryLabel: {
-    color: 'rgba(255,255,255,0.8)',
+    color: colors.text.muted,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -49,31 +54,40 @@ export const homeScreenStyles = StyleSheet.create({
     marginTop: 5,
   },
   summarySymbol: {
-    color: colors.text.inverse,
+    color: colors.text.main,
     fontSize: 20,
     marginRight: spacing.xs,
     fontWeight: 'bold',
   },
   summaryAmount: {
-    color: colors.text.inverse,
+    color: colors.text.main,
     fontSize: 36,
     fontWeight: 'bold',
   },
   summaryDivider: {
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: colors.border,
     marginVertical: spacing.md,
   },
   summaryLinkButton: {
     alignSelf: 'flex-end',
     marginTop: spacing.xs,
     backgroundColor: 'transparent',
-    borderColor: 'rgba(255,255,255,0.7)',
+    borderColor: colors.border,
   },
   summaryLinkText: {
-    color: colors.text.inverse,
+    color: colors.link,
     fontSize: 14,
     fontWeight: '600',
+  },
+  summaryStatus: {
+    color: colors.text.muted,
+    fontSize: 14,
+    marginTop: spacing.md,
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.sm,
   },
   acceptanceBanner: {
     backgroundColor: colors.semantic.surplus.bg,
@@ -89,15 +103,14 @@ export const homeScreenStyles = StyleSheet.create({
     fontWeight: '600',
   },
   captureButton: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primary,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: spacing.lg,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.primary,
-    borderStyle: 'dashed',
   },
   captureButtonBody: {
     flex: 1,
@@ -106,25 +119,25 @@ export const homeScreenStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.primary,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
   },
   captureButtonText: {
     ...typography.h2,
-    color: colors.primary,
+    color: colors.text.inverse,
   },
   captureSubText: {
     fontSize: 12,
-    color: colors.text.muted,
+    color: colors.text.inverse,
     marginTop: spacing.xs,
   },
   captureCountBadge: {
     minWidth: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.primary,
+    backgroundColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
@@ -142,6 +155,7 @@ export const homeScreenStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  trayError: { gap: spacing.sm, marginBottom: spacing.sm, alignItems: 'flex-start' },
   traySectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -149,7 +163,7 @@ export const homeScreenStyles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   trayOpenLink: {
-    color: colors.primary,
+    color: colors.link,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -207,7 +221,7 @@ export const homeScreenStyles = StyleSheet.create({
   },
   amountText: {
     ...typography.h2,
-    color: colors.primary,
+    color: colors.link,
     fontWeight: 'bold',
   },
   dateText: {
@@ -225,3 +239,7 @@ export const homeScreenStyles = StyleSheet.create({
     backgroundColor: colors.semantic.icon.adminSettings,
   },
 });
+
+export function useHomeScreenStyles() {
+  return useThemedStyles(createHomeScreenStyles).styles;
+}

@@ -49,7 +49,7 @@ import { correctItemProductClassification } from '../services/productClassificat
 import { listProductClassificationCandidates } from '../services/productClassification/productClassificationCandidateService';
 import { mapProductClassificationCandidatesToSummary } from '../mappers/productClassificationMapper';
 import { listProductClassificationReviewItems } from '../services/productClassification/productClassificationReviewService';
-import { updateItemSplitsById } from '../services/settlement/itemSplitService';
+import { updateItemSplitsById, updateReceiptSplitsById } from '../services/settlement/itemSplitService';
 import {
   getMonthlyStats as fetchMonthlyStats,
   getAdvancedStats as fetchAdvancedStats,
@@ -257,13 +257,7 @@ export const createReceipt = asyncHandler(async (req, res) => {
 export const updateReceipt = asyncHandler(async (req, res) => {
   const { familyGroupId } = requireTenantContext();
   const id = getRouteParam(req, 'id');
-  const { date, storeName, items } = req.body;
-
-  const result = await updateReceiptById(Number(id), familyGroupId, {
-    date,
-    storeName,
-    items: items as ReceiptCreateItemInput[],
-  });
+  const result = await updateReceiptById(Number(id), familyGroupId, req.body);
 
   sendSuccess(res, mapReceiptToDetail(result)!);
 });
@@ -391,4 +385,11 @@ export const updateItemSplits = asyncHandler(async (req, res) => {
   );
 
   sendSuccess(res, mapItemSplitsUpdateResult(result));
+});
+
+export const updateReceiptSplits = asyncHandler(async (req, res) => {
+  const { familyGroupId } = requireTenantContext();
+  const receiptId = Number(getRouteParam(req, 'id'));
+  const result = await updateReceiptSplitsById(receiptId, familyGroupId, req.body.items);
+  sendSuccess(res, result);
 });

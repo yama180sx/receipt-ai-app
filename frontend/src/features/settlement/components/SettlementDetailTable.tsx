@@ -1,6 +1,9 @@
+import { useThemedLayout } from '../../../hooks/useThemedLayout';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { theme, tableStyles } from '../../../theme';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { theme } from '../../../theme';
 import type { SettlementMemberSummary } from '../../../types/settlement';
 
 interface SettlementDetailTableProps {
@@ -10,12 +13,13 @@ interface SettlementDetailTableProps {
 export const SettlementDetailTable: React.FC<SettlementDetailTableProps> = ({
   summaryData,
 }) => {
-  const sem = theme.colors.semantic;
-
-  return (
+  const { table: tableStyles } = useThemedLayout();
+  const { colors, styles } = useThemedStyles(createStyles);
+    return (
     <View style={styles.tableContainer}>
-      <Text style={styles.tableTitle}>📋 世帯内精算内訳（一覧）</Text>
-      <View style={tableStyles.wrapper}>
+      <Text style={styles.tableTitle}>精算の内訳</Text>
+      <ScrollView horizontal>
+      <View style={[tableStyles.wrapper, styles.tableWidth]}>
         <View style={[tableStyles.row, tableStyles.headerRow]}>
           <Text style={[tableStyles.cell, styles.cellName, tableStyles.headerText]}>
             メンバー名
@@ -73,7 +77,7 @@ export const SettlementDetailTable: React.FC<SettlementDetailTableProps> = ({
                   tableStyles.cell,
                   styles.cellAmount,
                   tableStyles.bodyText,
-                  { color: theme.colors.text.muted },
+                  { color: colors.text.muted },
                 ]}
               >
                 {offsetAmount >= 0 ? '+' : ''}
@@ -94,24 +98,27 @@ export const SettlementDetailTable: React.FC<SettlementDetailTableProps> = ({
           );
         })}
       </View>
+      </ScrollView>
     </View>
   );
 };
 
-const sem = theme.colors.semantic;
-
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const sem = colors.semantic;
+  return StyleSheet.create({
   tableContainer: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: colors.surface,
     padding: 20,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: colors.border,
   },
-  tableTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 15, color: theme.colors.text.main },
+  tableTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 15, color: colors.text.main },
+  tableWidth: { minWidth: 700 },
   cellName: { flex: 1.5, minWidth: 100 },
   cellAmount: { flex: 1, textAlign: 'right' },
   textSurplus: { color: sem.surplus.text },
   textDeficit: { color: sem.deficit.text },
-  textNeutral: { color: theme.colors.text.main },
+  textNeutral: { color: colors.text.main },
 });
+};

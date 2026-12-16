@@ -6,6 +6,21 @@ import type {
 
 export type SplitAmountsByItem = Record<number, Record<number, number>>;
 
+/** 負額の明細は現在の負担を保持し、按分更新の対象に含めない。 */
+export function getSplitEditableItems(items: ReceiptForSplitEditor['items']) {
+  return items.filter((item) => calcItemTotal(item) >= 0);
+}
+
+/** 負額の負担を画面上から見失わないよう、該当メンバーを対象者に残す。 */
+export function getNegativeItemMemberIds(receipt: ReceiptForSplitEditor): Set<number> {
+  const ids = new Set<number>();
+  receipt.items.filter((item) => calcItemTotal(item) < 0).forEach((item) => {
+    if (item.splits?.length) item.splits.forEach((split) => ids.add(split.familyMemberId));
+    else ids.add(receipt.memberId);
+  });
+  return ids;
+}
+
 /** 数字以外を除去し、0 以上の整数にパースする */
 export function parseNonNegativeInt(value: string, max?: number): number {
   const numericValue = value.replace(/[^0-9]/g, '');
@@ -149,6 +164,7 @@ export function applyCascadePercentToItems(
   const next = { ...editSplits };
   items.forEach((item) => {
     const itemTotal = calcItemTotal(item);
+    if (itemTotal < 0) return;
     const itemAmounts = { ...(next[item.id] ?? {}) };
     itemAmounts[memberId] = Math.round(itemTotal * (percent / 100));
     next[item.id] = applyRemainderToFirst(

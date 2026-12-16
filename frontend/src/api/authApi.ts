@@ -6,6 +6,7 @@ import type {
   LoginResponse,
   ResolvedFamily,
   TotpSetupInfo,
+  TotpStatus,
 } from './generated';
 import type { LoginResult } from '../types/auth';
 
@@ -21,6 +22,10 @@ function pendingClient(pendingToken: string) {
 
 /** 認証・TOTP API（/api/auth/*） */
 export const authApi = {
+  async getTotpStatus(): Promise<TotpStatus> {
+    const res = await apiClient.get<ApiSuccessResponse<TotpStatus>>('/auth/totp/status');
+    return res.data.data;
+  },
   async resolveFamily(inviteCode: string): Promise<ResolvedFamily> {
     const res = await apiClient.post<ApiSuccessResponse<ResolvedFamily>>('/auth/resolve-family', {
       inviteCode: inviteCode.trim(),

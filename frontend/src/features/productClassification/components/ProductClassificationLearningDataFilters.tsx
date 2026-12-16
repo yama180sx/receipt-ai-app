@@ -1,7 +1,8 @@
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { ProductClassificationLearningDataType } from '../../../api/generated';
-import { colors } from '../../../theme/colors';
 import { spacing } from '../../../theme/spacing';
 
 type Props = { value: ProductClassificationLearningDataType | 'all'; onChange: (value: ProductClassificationLearningDataType | 'all') => void };
@@ -11,13 +12,16 @@ const options: Array<{ label: string; value: ProductClassificationLearningDataTy
   { label: '確定履歴', value: 'history' },
 ];
 
-export const ProductClassificationLearningDataFilters: React.FC<Props> = ({ value, onChange }) => <View style={styles.row}>
+export const ProductClassificationLearningDataFilters: React.FC<Props> = ({ value, onChange }) => {
+  const { colors, styles } = useThemedStyles(createStyles);
+  return (<View style={styles.row}>
   {options.map((option) => <TouchableOpacity key={option.value} onPress={() => onChange(option.value)} style={[styles.chip, value === option.value && styles.active]}>
     <Text style={[styles.label, value === option.value && styles.activeLabel]}>{option.label}</Text>
   </TouchableOpacity>)}
-</View>;
+</View>);
+};
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6 },
   active: { backgroundColor: colors.primary, borderColor: colors.primary },

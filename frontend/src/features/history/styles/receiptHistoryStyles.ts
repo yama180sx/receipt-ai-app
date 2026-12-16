@@ -1,10 +1,11 @@
 import { Platform, StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { spacing } from '../../../theme/spacing';
 
-export const receiptHistoryStyles = StyleSheet.create({
-  mainWrapper: { flex: 1, width: '100%', alignSelf: 'stretch', paddingTop: Platform.OS === 'ios' ? 60 : 20 },
-  filterContainer: { paddingHorizontal: spacing.md, marginBottom: spacing.md, gap: 8 },
+const createReceiptHistoryStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
+  mainWrapper: { flex: 1, width: '100%', alignSelf: 'stretch', paddingTop: Platform.OS === 'ios' ? 44 : 0 },
+  filterContainer: { padding: spacing.md, gap: 8, backgroundColor: colors.surface },
   filterContainerMobile: { flexDirection: 'column' },
   filterContainerWide: { flexDirection: 'row', justifyContent: 'flex-start' },
   filterSelectWrap: { width: '100%', justifyContent: 'center' },
@@ -15,15 +16,14 @@ export const receiptHistoryStyles = StyleSheet.create({
   fullPane: { flex: 1 },
   detailPane: { flex: 1, height: '100%', backgroundColor: colors.background },
   list: { padding: spacing.md },
-  listCardExtra: { marginBottom: 10 },
+  listCardExtra: { marginBottom: 8, padding: spacing.md, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   activeCard: { borderColor: colors.primary, backgroundColor: colors.semantic.active.bg, elevation: 0 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  date: { fontSize: 12, color: colors.text.muted },
-  store: { fontWeight: '700', color: colors.text.main, flex: 1, marginLeft: 10, textAlign: 'right' },
-  cardBody: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  amount: { fontSize: 18, fontWeight: 'bold', color: colors.primary },
-  itemCountBadge: { backgroundColor: colors.background, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
-  itemCountText: { fontSize: 10, color: colors.secondary },
+  dayHeading: { fontSize: 13, fontWeight: '700', color: colors.text.muted, marginTop: spacing.sm, marginBottom: spacing.sm },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  storeInfo: { flex: 1, minWidth: 0 },
+  store: { fontSize: 15, fontWeight: '700', color: colors.text.main },
+  amount: { fontSize: 16, fontWeight: 'bold', color: colors.text.main },
+  itemCountText: { fontSize: 12, color: colors.text.muted, marginTop: spacing.xs },
   loadMoreContainer: { alignItems: 'center', paddingVertical: spacing.md },
   loadMoreButton: {
     minWidth: 160,
@@ -37,8 +37,14 @@ export const receiptHistoryStyles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   loadMoreButtonDisabled: { opacity: 0.6 },
-  loadMoreText: { color: colors.primary, fontWeight: '700' },
+  loadMoreText: { color: colors.link, fontWeight: '700' },
+  errorBox: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: spacing.md, gap: spacing.sm, alignItems: 'flex-start' },
+  errorText: { color: colors.semantic.deficit.text, marginBottom: spacing.sm },
   empty: { textAlign: 'center', marginTop: 50, color: colors.text.muted },
   centerLoading: { flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: 50 },
   emptyDetailWrapper: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });
+
+export function useReceiptHistoryStyles() {
+  return useThemedStyles(createReceiptHistoryStyles).styles;
+}
