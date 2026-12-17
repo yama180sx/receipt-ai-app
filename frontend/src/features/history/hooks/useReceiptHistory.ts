@@ -48,7 +48,7 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [selectedReceipt, setSelectedReceipt] = useState<ReceiptDetail | null>(null);
   const [selectedMonth, setSelectedMonth] = useState('');
-  const [selectedMember, setSelectedMember] = useState(currentMemberId.toString());
+  const [selectedMember, setSelectedMember] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const receiptRequestIdRef = useRef(0);
@@ -196,6 +196,7 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     receipts,
     hasNext: canLoadMore(pagination),
     categories,
+    members,
     selectedReceipt,
     setSelectedReceipt,
     selectedMonth,

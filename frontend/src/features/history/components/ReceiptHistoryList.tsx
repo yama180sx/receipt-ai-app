@@ -5,9 +5,12 @@ import { useThemeColors } from '../../../hooks/useThemeColors';
 import type { ReceiptDetail } from '../../../types/receipt';
 import { groupReceiptHistory } from '../utils/groupReceiptHistory';
 import { useReceiptHistoryStyles } from '../styles/receiptHistoryStyles';
+import type { FamilyMemberSummary } from '../../../types/settlement';
+import { receiptHistoryMeta } from '../utils/receiptHistoryMeta';
 
 type ReceiptHistoryListProps = {
   receipts: ReceiptDetail[];
+  members: FamilyMemberSummary[];
   selectedReceiptId?: number;
   isWide: boolean;
   loading: boolean;
@@ -22,6 +25,7 @@ type ReceiptHistoryListProps = {
 
 export function ReceiptHistoryList({
   receipts,
+  members,
   selectedReceiptId,
   isWide,
   loading,
@@ -66,7 +70,7 @@ export function ReceiptHistoryList({
                 <Text style={[styles.store, isSelected && isWide && { color: themeColors.link }]} numberOfLines={1}>
                   {item.storeName || '店名不明'}
                 </Text>
-                <Text style={styles.itemCountText}>{(item.items?.length || 0)} 点</Text>
+                <Text style={styles.itemCountText}>{receiptHistoryMeta(item.date, item.memberId, members, item.items?.length ?? 0)}</Text>
               </View>
               <Text style={styles.amount}>¥{displayAmount.toLocaleString()}</Text>
             </View>
