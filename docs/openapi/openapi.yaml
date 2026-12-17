@@ -2470,6 +2470,10 @@ components:
           type: string
         totalAmount:
           type: number
+        receiptCount:
+          type: integer
+          minimum: 0
+          description: 対象月の世帯内に保存されたレシート件数。
         stats:
           type: array
           items:

@@ -3,13 +3,13 @@ import { receiptWithItemsCategory } from './receiptIncludes';
 
 /** 月別合計（raw SQL） */
 export async function queryMonthlyReceiptTotal(familyGroupId: number, month: string) {
-  const totalRes = await prisma.$queryRaw<{ total: number | null }[]>`
-    SELECT SUM("totalAmount")::double precision as total
+  const totalRes = await prisma.$queryRaw<{ total: number | null; receipt_count: number }[]>`
+    SELECT SUM("totalAmount")::double precision as total, COUNT(*)::integer as receipt_count
     FROM "Receipt"
     WHERE "familyGroupId" = ${familyGroupId}
     AND TO_CHAR(date, 'YYYY-MM') = ${month}
   `;
-  return totalRes[0]?.total || 0;
+  return { totalAmount: totalRes[0]?.total ?? 0, receiptCount: totalRes[0]?.receipt_count ?? 0 };
 }
 
 export async function findMonthlyCategoryStatItems(familyGroupId: number, month: string) {

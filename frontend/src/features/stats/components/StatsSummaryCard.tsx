@@ -22,6 +22,7 @@ export const StatsSummaryCard: React.FC<Props> = ({ data, previousTotal }) => {
     <Text style={statsScreenStyles.totalValue}>
       ¥{Math.round(data.totalAmount).toLocaleString()}
     </Text>
+    {data.receiptCount !== null ? <Text style={statsScreenStyles.comparisonLabel}>レシート {data.receiptCount.toLocaleString()}件</Text> : null}
     <View style={statsScreenStyles.comparisonRow}>
       <Text style={statsScreenStyles.comparisonLabel}>前月比:</Text>
       {comparison ? <Text

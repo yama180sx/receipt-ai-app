@@ -3111,6 +3111,8 @@ export interface components {
         MonthlyStatsData: {
             month: string;
             totalAmount: number;
+            /** @description 対象月の世帯内に保存されたレシート件数。 */
+            receiptCount?: number;
             stats: components["schemas"]["CategoryStatRow"][];
             latestReceipt: components["schemas"]["ReceiptDetail"] | null;
         };

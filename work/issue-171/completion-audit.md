@@ -11,5 +11,6 @@
 | 履歴のフィルター・追加読み込み | `useReceiptHistory`、`ReceiptHistoryList`、`receiptHistoryPagination.test.ts` | 実装とページ切替の単体テストあり。実操作の回帰確認は別途必要 |
 | 再分類の履歴・世帯排他・再開 | PR #1010、ADR-025、`productClassification.integration.test.ts` | developにマージ済み。PostgreSQL結合テストと全CI成功 |
 | AI予算の今月の利用額と予算比 | `GlobalAiBudgetScreen`、`aiBudgetSummary` | 確定案にある表示が未実装と判明したため追加。利用額は記録済み分の概算で、予約額を含まない。サーバーが予算判定に使う月を返すAPI変更を含む |
+| 家計の件数 | `receiptStatsService`、`StatsSummaryCard` | 確定案の件数が未表示と判明し、対象月の保存済みレシート件数を集計して表示する変更を作業中。買い物の訪問回数とは断定できないため「レシート件数」と表記する |
 
 ホーム、家計、認証、管理者画面の全項目と画面サンプルとの一対一の照合はまだ行っていない。各画面の表示・文言の一致は、コード上の存在確認だけでは確定しない。
