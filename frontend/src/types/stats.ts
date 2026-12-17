@@ -31,6 +31,7 @@ export type MonthlyStatItem = {
 export type MonthlyStatsViewModel = {
   month: string;
   totalAmount: number;
+  receiptCount: number | null;
   prevTotal: number;
   diffAmount: number;
   diffPercentage: number;

@@ -9,7 +9,7 @@ import { allocateAdjustmentsToCategories } from './adjustmentCategoryAllocation'
 
 /** 月別統計 */
 export async function getMonthlyStats(familyGroupId: number, month: string) {
-  const totalAmount = await queryMonthlyReceiptTotal(familyGroupId, month);
+  const { totalAmount, receiptCount } = await queryMonthlyReceiptTotal(familyGroupId, month);
   const categoryStatItems = await findMonthlyCategoryStatItems(familyGroupId, month);
   const categoryStats = allocateAdjustmentsToCategories(categoryStatItems);
   const latestReceipt = await findLatestReceiptInMonth(familyGroupId, month);
@@ -17,6 +17,7 @@ export async function getMonthlyStats(familyGroupId: number, month: string) {
   return {
     month,
     totalAmount,
+    receiptCount,
     stats: categoryStats,
     latestReceipt,
   };

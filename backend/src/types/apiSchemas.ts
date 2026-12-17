@@ -269,6 +269,7 @@ export type CategoryStatRow = {
 export type MonthlyStatsData = {
   month: string;
   totalAmount: number;
+  receiptCount?: number;
   stats: CategoryStatRow[];
   latestReceipt: ReceiptDetail | null;
 };

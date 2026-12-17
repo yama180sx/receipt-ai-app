@@ -13,10 +13,10 @@ export function StandardProductClassificationRulesScreen({ onBack }: { onBack: (
   const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const rules = useStandardProductClassificationRules();
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   useEffect(() => onEditStateChange(rules.isDirty, rules.isSaving), [onEditStateChange, rules.isDirty, rules.isSaving]);
   return <View style={[screen.container, styles.container]}>
-    <View style={[screen.header, styles.header]}><AppBackButton onPress={() => guard(onBack)} /><Text style={screen.headerTitle}>標準分類ルール</Text><View style={styles.spacer} /></View>
+    <View style={[screen.header, styles.header]}><AppBackButton onPress={() => guardNavigation(onBack)} /><Text style={screen.headerTitle}>標準分類ルール</Text><View style={styles.spacer} /></View>
     <ScrollView contentContainerStyle={screenLayout.scrollContent}>
       {rules.loadError ? <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>ルールまたは商品種別を取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void rules.load()} disabled={rules.loading} /></View> : null}
       <View style={cardStyles.section}>

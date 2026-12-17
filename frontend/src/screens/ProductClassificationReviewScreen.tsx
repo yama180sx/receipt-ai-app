@@ -17,11 +17,11 @@ export default function ProductClassificationReviewScreen({ onBack }: Props) {
   const review = useProductClassificationReview();
   const { screen } = useThemedLayout();
   const c = useThemeColors();
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   useEffect(() => onEditStateChange(review.isCorrectionDirty, review.correctionLoading), [onEditStateChange, review.correctionLoading, review.isCorrectionDirty]);
   return <View style={screen.container}>
     <View style={screen.header}>
-      <AppBackButton onPress={() => guard(onBack)} />
+      <AppBackButton onPress={() => guardNavigation(onBack)} />
       <Text style={screen.headerTitle}>商品分類の確認</Text>
       <View style={styles.headerSpacer} />
     </View>

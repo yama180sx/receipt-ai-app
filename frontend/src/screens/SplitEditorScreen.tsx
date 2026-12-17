@@ -32,8 +32,8 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
   onBack,
 }) => {
   const isWide = useIsWideLayout();
-  const editor = useSplitEditor(receipt, onBack);
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard();
+  const editor = useSplitEditor(receipt, () => allowNavigationAfterSave(onBack));
   const { screen, cards } = useThemedLayout();
   const c = useThemeColors();
   const image = useReceiptImageSourceState(receipt.imagePath);
@@ -55,7 +55,7 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
       <View style={[screen.container, styles.centerLoading]}>
         <Text style={[styles.loadErrorText, { color: c.text.main }]}>メンバー情報を取得できませんでした。</Text>
         <AppButton title="再読み込み" onPress={() => void editor.retryLoad()} />
-        <AppButton title="戻る" variant="ghost" onPress={() => guard(onBack)} />
+        <AppButton title="戻る" variant="ghost" onPress={() => guardNavigation(onBack)} />
       </View>
     );
   }
@@ -63,7 +63,7 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
   return (
     <View style={screen.container}>
       <View style={[screen.header, styles.headerSplit, !isWide && styles.headerMobile]}>
-        <AppBackButton onPress={() => guard(onBack)} />
+        <AppBackButton onPress={() => guardNavigation(onBack)} />
         <Text style={[screen.headerTitle, styles.headerTitleSplit]}>負担を分ける</Text>
         <View style={styles.headerRight}>
           <AppButton

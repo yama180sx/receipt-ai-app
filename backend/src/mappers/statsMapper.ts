@@ -15,6 +15,7 @@ export type MonthlyCategoryStatDomain = {
 export type MonthlyStatsDomain = {
   month: string;
   totalAmount: number;
+  receiptCount: number;
   stats: MonthlyCategoryStatDomain[];
   latestReceipt: ReceiptWithItemsCategory | null;
 };
@@ -37,6 +38,7 @@ export function mapMonthlyStatsToApi(domain: MonthlyStatsDomain): MonthlyStatsDa
   return {
     month: domain.month,
     totalAmount: domain.totalAmount,
+    receiptCount: domain.receiptCount,
     stats: mapCategoryStatRows(domain.stats),
     latestReceipt: mapReceiptToDetail(domain.latestReceipt),
   };

@@ -11,6 +11,7 @@ describe('statsMapper', () => {
       {
         month: '2026-06',
         totalAmount: 12000,
+        receiptCount: 5,
         stats: [
           {
             categoryId: 1,
@@ -27,6 +28,7 @@ describe('statsMapper', () => {
     expect(result).toEqual({
       month: '2026-06',
       totalAmount: 12000,
+      receiptCount: 5,
       prevTotal: 0,
       diffAmount: 0,
       diffPercentage: 0,
@@ -63,6 +65,7 @@ describe('statsMapper', () => {
 
     expect(result?.month).toBe('2026-06');
     expect(result?.totalAmount).toBe(10000);
+    expect(result?.receiptCount).toBeNull();
     expect(result?.stats[0]?.categoryName).toBe('未分類');
   });
 

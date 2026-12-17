@@ -16,7 +16,7 @@ import { requireSuccessResponse } from './responseContract';
 
 /** 管理 API（/api/admin/*）— ADMIN + TOTP 必須 */
 export const adminApi = {
-  async getGlobalAiBudget(): Promise<ApiSuccessResponse<{ setting: GlobalAiBudgetSetting | null }>> {
+  async getGlobalAiBudget(): Promise<ApiSuccessResponse<{ setting: GlobalAiBudgetSetting | null; usage: AdminCostStatRow[]; currentMonth: string }>> {
     const res = await apiClient.get('/admin/ai-budget'); return requireSuccessResponse('/admin/ai-budget', res?.data);
   },
   async updateGlobalAiBudget(input: UpdateGlobalAiBudgetInput): Promise<ApiSuccessResponse<GlobalAiBudgetSetting>> {

@@ -15,6 +15,7 @@ type LegacyMonthlyStatsRow = {
   month?: string;
   total?: number | string;
   totalAmount?: number | string;
+  receiptCount?: number;
   prevTotal?: number | string;
   diffAmount?: number | string;
   diffPercentage?: number | string;
@@ -47,6 +48,7 @@ function mapMonthlyStatsDto(dto: MonthlyStatsData | LegacyMonthlyStatsRow): Mont
   return {
     month: dto.month ?? '',
     totalAmount: toNumber(dto.totalAmount ?? (legacy ? dto.total : undefined)),
+    receiptCount: typeof dto.receiptCount === 'number' && Number.isInteger(dto.receiptCount) && dto.receiptCount >= 0 ? dto.receiptCount : null,
     prevTotal: toNumber(legacy ? dto.prevTotal : undefined),
     diffAmount: toNumber(legacy ? dto.diffAmount : undefined),
     diffPercentage: toNumber(legacy ? dto.diffPercentage : undefined),
@@ -71,6 +73,7 @@ export function mapMonthlyStatsResponse(
       return {
         month: selectedMonth,
         totalAmount: 0,
+        receiptCount: null,
         prevTotal: 0,
         diffAmount: 0,
         diffPercentage: 0,

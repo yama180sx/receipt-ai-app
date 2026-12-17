@@ -22,7 +22,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
   const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const reclassification = useProductClassificationReclassification();
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   useEffect(() => onEditStateChange(reclassification.isDirty, reclassification.running), [onEditStateChange, reclassification.isDirty, reclassification.running]);
 
   const confirmRun = () => {
@@ -39,7 +39,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
   return (
     <View style={[screen.container, styles.container]}>
       <View style={[screen.header, styles.header]}>
-        <AppBackButton onPress={() => guard(onBack)} />
+        <AppBackButton onPress={() => guardNavigation(onBack)} />
         <Text style={screen.headerTitle}>既存明細の再分類</Text>
         <View style={styles.headerSpacer} />
       </View>
