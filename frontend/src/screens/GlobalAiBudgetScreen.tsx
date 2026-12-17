@@ -12,6 +12,7 @@ import { screenLayout } from '../theme/screenLayout';
 import { spacing } from '../theme/spacing';
 import { showConfirmDialog } from '../utils/confirmDialog';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { summarizeBudgetUsage } from '../features/admin';
 
 const defaultForm: UpdateGlobalAiBudgetInput = { isEnabled: false, monthlyBudgetJpy: 1000, warningPercent: 50, criticalPercent: 80, stopPercent: 100, notifyDiscord: true, notificationEmails: [], reason: '' };
 
@@ -29,7 +30,8 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState('');
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const [usageSummary, setUsageSummary] = useState<{ month: string; amount: number; budget: number | null; isEnabled: boolean; isStopped: boolean } | null>(null);
+  const { guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const currentSnapshot = useMemo(() => JSON.stringify({ form, emails }), [emails, form]);
   const isDirty = savedSnapshot !== '' && (currentSnapshot !== savedSnapshot || selectedCandidateId !== null || managerReason !== '');
   useEffect(() => onEditStateChange(isDirty, isSaving), [isDirty, isSaving, onEditStateChange]);
@@ -37,6 +39,12 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
     try {
       const [budget, history, managerList, candidateList] = await Promise.all([adminApi.getGlobalAiBudget(), adminApi.listGlobalAiBudgetNotificationDeliveries(), adminApi.listGlobalAiBudgetManagers(), adminApi.listGlobalAiBudgetManagerCandidates()]);
       const setting = budget.data.setting;
+      const month = budget.data.currentMonth;
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('Invalid AI budget month');
+      const amount = summarizeBudgetUsage(budget.data.usage, month);
+      const monthlyBudget = setting?.monthlyBudgetJpy == null ? null : Number(setting.monthlyBudgetJpy);
+      if (monthlyBudget !== null && !Number.isFinite(monthlyBudget)) throw new Error('Invalid AI budget');
+      setUsageSummary({ month, amount, budget: monthlyBudget, isEnabled: setting?.isEnabled ?? false, isStopped: setting?.isStopped ?? false });
       if (updateForm) {
         const nextForm = setting ? { ...defaultForm, ...setting, monthlyBudgetJpy: Number(setting.monthlyBudgetJpy ?? 1000), reason: '' } : defaultForm;
         const nextEmails = setting?.notificationEmails.join('\n') ?? '';
@@ -88,8 +96,21 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
     <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>設定を取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void load(true)} /></View>
   </View>;
   return <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={screenLayout.scrollContent}>
-    <View style={screen.header}><AppBackButton onPress={() => guard(onBack)} /><Text style={screen.headerTitle}>全体AI予算・通知管理</Text></View>
+    <View style={screen.header}><AppBackButton onPress={() => guardNavigation(onBack)} /><Text style={screen.headerTitle}>全体AI予算・通知管理</Text></View>
     {loadError ? <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>最新の情報を取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void load()} /></View> : null}
+    {usageSummary ? <View style={cardStyles.section}>
+      <Text style={styles.sectionTitle}>今月のAI利用額（概算）</Text>
+      <Text style={styles.usageAmount}>¥{usageSummary.amount.toFixed(2)}</Text>
+      <Text style={styles.description}>{usageSummary.month}（米国太平洋時間）{usageSummary.budget !== null ? ` ／ 月額予算 ¥${usageSummary.budget.toLocaleString()}` : ' ／ 予算未設定'}</Text>
+      {usageSummary.budget !== null && usageSummary.budget > 0 ? <>
+        <Text style={styles.description}>予算の {((usageSummary.amount / usageSummary.budget) * 100).toFixed(1)}%</Text>
+        <View style={styles.progressTrack} accessibilityRole="progressbar" accessibilityLabel="予算に対する利用額" accessibilityValue={{ min: 0, max: 100, now: Math.max(0, Math.min(100, (usageSummary.amount / usageSummary.budget) * 100)) }}>
+          <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, (usageSummary.amount / usageSummary.budget) * 100))}%` }]} />
+        </View>
+      </> : null}
+      <Text style={styles.description}>{usageSummary.isStopped ? '予算停止中' : usageSummary.isEnabled ? '予算停止機能：有効' : '予算停止機能：無効'}</Text>
+      <Text style={styles.description}>記録済み利用分の概算です。処理中の予約額は含みません。</Text>
+    </View> : null}
     <AppFormField label="月額予算（円）"><AppTextInput value={String(form.monthlyBudgetJpy)} keyboardType="numeric" onChangeText={(value) => number('monthlyBudgetJpy', value)} /></AppFormField>
     <AppFormField label="警告しきい値（%）"><AppTextInput value={String(form.warningPercent)} keyboardType="numeric" onChangeText={(value) => number('warningPercent', value)} /></AppFormField>
     <AppFormField label="重要しきい値（%）"><AppTextInput value={String(form.criticalPercent)} keyboardType="numeric" onChangeText={(value) => number('criticalPercent', value)} /></AppFormField>
@@ -123,6 +144,9 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
   const adm = colors.semantic.admin;
   return StyleSheet.create({
   sectionTitle: { color: colors.text.main, fontSize: 18, fontWeight: 'bold', marginBottom: spacing.xs },
+  usageAmount: { color: colors.text.main, fontSize: 28, fontWeight: 'bold', marginBottom: spacing.xs },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden', marginBottom: spacing.sm },
+  progressFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 4 },
   description: { color: colors.text.muted, lineHeight: 20, marginBottom: spacing.md },
   managerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: spacing.sm },
   managerName: { color: colors.text.main, fontWeight: 'bold' },

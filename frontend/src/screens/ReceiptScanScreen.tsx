@@ -33,8 +33,8 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
   onSuccess,
   onCancel,
 }) => {
-  const scan = useReceiptScan({ initialData, categories, onSuccess, onCancel });
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard();
+  const scan = useReceiptScan({ initialData, categories, onSuccess: () => allowNavigationAfterSave(onSuccess), onCancel });
   const { screen } = useThemedLayout();
   const c = useThemeColors();
   useEffect(() => onEditStateChange(scan.isDirty, scan.loading), [onEditStateChange, scan.isDirty, scan.loading]);
@@ -43,7 +43,7 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
     <SafeAreaView style={[screen.container, styles.containerScan, { backgroundColor: c.semantic.scan.background }]}>
       {scan.candidates && <DuplicateReceiptReview candidates={scan.candidates} currentImage={scan.imageSource} currentStore={scan.receiptData.storeName} currentPhone={scan.receiptData.storePhoneNumber ?? null} currentDate={scan.receiptData.purchaseDate} currentTotal={scan.totalOverride.trim() === '' ? scan.calculatedTotal : Number(scan.totalOverride)} onClose={scan.closeCandidates} onConfirm={scan.confirmCandidates} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ReceiptScanHeader onCancel={() => guard(onCancel)} scan={scan} />
+        <ReceiptScanHeader onCancel={() => guardNavigation(onCancel)} scan={scan} />
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           <ReceiptScanPreview showDuplicate={scan.showDuplicate} imageSource={scan.imageSource} imageLoading={scan.imageLoading} imageAvailable={scan.imageAvailable} onRetryImage={scan.retryImage} />
           <ReceiptScanForm scan={scan} />

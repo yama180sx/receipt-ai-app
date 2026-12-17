@@ -32,7 +32,7 @@ export const SettlementSummaryScreen: React.FC<SettlementSummaryScreenProps> = (
 }) => {
   const isWide = useIsWideLayout();
   const settlement = useSettlementSummary();
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const { screen } = useThemedLayout();
   const c = useThemeColors();
 
@@ -53,7 +53,7 @@ export const SettlementSummaryScreen: React.FC<SettlementSummaryScreenProps> = (
         isWide={isWide}
         selectedMonth={settlement.selectedMonth}
         months={settlement.months}
-        onBack={() => guard(onBack)}
+        onBack={() => guardNavigation(onBack)}
         onMonthChange={settlement.setSelectedMonth}
         onOpenTransferModal={settlement.openTransferModal}
         transferDisabled={settlement.loading || settlement.loadError || settlement.cancellingTransferId !== null}

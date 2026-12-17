@@ -15,8 +15,8 @@ type Props = { onBack: () => void; onDenied: () => void };
 
 export function ManualReceiptScreen({ onBack, onDenied }: Props) {
   const { currentUserRole } = useAppSessionContext();
-  const form = useManualReceipt(onBack);
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard();
+  const form = useManualReceipt(() => allowNavigationAfterSave(onBack));
   const { screen } = useThemedLayout();
   const c = useThemeColors();
   const isAdmin = currentUserRole === 'ADMIN';
@@ -37,7 +37,7 @@ export function ManualReceiptScreen({ onBack, onDenied }: Props) {
   return (
     <View style={screen.container}>
       <View style={screen.header}>
-        <AppBackButton onPress={() => guard(onBack)} />
+        <AppBackButton onPress={() => guardNavigation(onBack)} />
         <Text style={screen.headerTitle}>手動レシート登録</Text>
         <View style={styles.headerSpacer} />
       </View>

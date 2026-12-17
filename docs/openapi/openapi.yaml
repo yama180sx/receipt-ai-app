@@ -2853,7 +2853,12 @@ components:
 
     GlobalAiBudgetOverview:
       type: object
+      required: [setting, usage, currentMonth]
       properties:
+        currentMonth:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+          description: サーバーが米国太平洋時間で判定した予算対象月。
         setting:
           type: object
           nullable: true

@@ -631,6 +631,8 @@ memberId=1
 
 管理者向け `POST /api/admin/product-classification/reclassification-runs/{runId}/resume` は同じ世帯に属する保存済みの実行を再開する。対象と進捗が保存されていない旧形式の未完了実行は再開できず、他世帯の実行は404とする。完了済みの実行は結果を返す。
 
+`GET /api/admin/ai-budget` の `currentMonth` は、サーバーが米国太平洋時間で算出した予算対象月（YYYY-MM）。`usage` の同月の実績額を集計して画面に表示する。処理中の予約額は実績額に含まれない。
+
 再分類POSTは任意の `requestId` を受け付ける。同一世帯・同一実行者・同一条件のIDを再送した場合、未完了の実行は保存済みの位置から処理を続け、完了済みなら既存結果を返す。別の条件または実行者でのID再利用、同一世帯の別実行が未完了の場合は409で拒否する。IDなしの従来クライアントでは再送の重複防止は行わない。詳細は [ADR-025](../adr/ADR-025-reclassification-request-recovery.md) を参照。
 
 解析と DB 永続化は分離されている（Issue #49-8 / #71）。

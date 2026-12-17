@@ -20,14 +20,14 @@ interface HistoryScreenProps {
 export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEditor }: HistoryScreenProps) {
   const history = useReceiptHistory({ currentMemberId });
   const styles = useReceiptHistoryStyles();
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const { screen } = useThemedLayout();
 
   return (
     <View style={screen.container}>
       <View style={styles.mainWrapper}>
         <View style={screen.header}>
-          <AppBackButton onPress={() => guard(onBack)} />
+          <AppBackButton onPress={() => guardNavigation(onBack)} />
           <Text style={screen.headerTitle}>買い物履歴</Text>
           <View style={{ width: 40 }} />
         </View>

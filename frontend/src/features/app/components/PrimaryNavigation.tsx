@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
 import { colors } from '../../../theme/colors';
-import { guardUnsavedNavigation } from '../../../utils/unsavedChangesRegistry';
+import { guardRouteNavigation } from '../../../utils/unsavedChangesRegistry';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 
 const links = [
@@ -32,7 +32,7 @@ export function PrimaryNavigation({ sidebar = false }: { sidebar?: boolean }) {
             <TouchableOpacity
               key={link.path}
               style={[styles.item, sidebar && styles.sidebarItem, active && sidebar && styles.sidebarActive, active && sidebar && { backgroundColor: c.semantic.active.bg }, 'capture' in link && !sidebar && styles.captureItem]}
-              onPress={() => { if (active && !('capture' in link)) return; guardUnsavedNavigation(() => router.replace(link.path === '/capture' ? `/?capture=${Date.now()}` : link.path)); }}
+              onPress={() => { if (active && !('capture' in link)) return; guardRouteNavigation(() => router.replace(link.path === '/capture' ? `/?capture=${Date.now()}` : link.path)); }}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               accessibilityLabel={link.label}

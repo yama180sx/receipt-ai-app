@@ -3297,8 +3297,10 @@ export interface components {
             totpEnabled: boolean;
         };
         GlobalAiBudgetOverview: {
-            setting?: Record<string, never> | null;
-            usage?: components["schemas"]["AdminCostStatRow"][];
+            /** @description サーバーが米国太平洋時間で判定した予算対象月。 */
+            currentMonth: string;
+            setting: Record<string, never> | null;
+            usage: components["schemas"]["AdminCostStatRow"][];
         };
         HealthResponse: {
             status: string;

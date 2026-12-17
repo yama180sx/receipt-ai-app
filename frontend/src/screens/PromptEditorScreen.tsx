@@ -22,7 +22,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
   const styles = usePromptEditorStyles();
   const { screen } = useThemedLayout();
   const colors = useThemeColors();
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   useEffect(() => onEditStateChange(editor.isDirty, editor.isSaving), [editor.isDirty, editor.isSaving, onEditStateChange]);
 
   if (editor.isLoading && editor.templates.length === 0) {
@@ -37,7 +37,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
   return (
     <View style={[screen.container, styles.containerAdmin]}>
       <View style={[screen.header, styles.headerAdmin]}>
-        <AppBackButton onPress={() => guard(onBack)} />
+        <AppBackButton onPress={() => guardNavigation(onBack)} />
         <Text style={screen.headerTitle}>プロンプト管理</Text>
         <View style={{ width: 60 }} />
       </View>

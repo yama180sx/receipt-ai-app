@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Platform } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import { guardUnsavedNavigation, setUnsavedChangesFocused, setUnsavedChangesState, updateUnsavedChanges } from '../utils/unsavedChangesRegistry';
+import { useFocusEffect, usePreventRemove } from 'expo-router';
+import { guardRouteNavigation, guardUnsavedNavigation, setUnsavedChangesFocused, setUnsavedChangesNavigationRelease, setUnsavedChangesState, updateUnsavedChanges } from '../utils/unsavedChangesRegistry';
 
 /** 編集内容の破棄とWebでの離脱を確認する。 */
 export function useUnsavedChangesGuard() {
@@ -25,6 +25,31 @@ export function useUnsavedChangesGuard() {
     guardUnsavedNavigation(action);
   }, []);
 
+  const disablePrevention = usePreventRemove(Platform.OS === 'web' && (dirty || saving), ({ repeat }) => {
+    guardUnsavedNavigation(() => {
+      setDirty(false);
+      repeat();
+    });
+  });
+  useEffect(() => {
+    setUnsavedChangesNavigationRelease(id, () => {
+      if (Platform.OS === 'web') {
+        setDirty(false);
+        disablePrevention();
+      }
+    });
+  }, [id, disablePrevention]);
+
+  const guardNavigation = useCallback((action: () => void) => guardRouteNavigation(action), []);
+  const allowNavigationAfterSave = useCallback((action: () => void) => {
+    if (Platform.OS === 'web') {
+      setDirty(false);
+      setSaving(false);
+      disablePrevention();
+    }
+    action();
+  }, [disablePrevention]);
+
   useEffect(() => {
     if (Platform.OS !== 'web' || (!dirty && !saving)) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -35,5 +60,5 @@ export function useUnsavedChangesGuard() {
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [dirty, saving]);
 
-  return { guard, onEditStateChange };
+  return { guard, guardNavigation, allowNavigationAfterSave, onEditStateChange };
 }

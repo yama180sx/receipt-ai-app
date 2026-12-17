@@ -32,14 +32,14 @@ interface StatisticsScreenProps {
 export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMemberId, onBack }) => {
   const stats = useStatistics(currentMemberId);
   const statsScreenStyles = useStatsScreenStyles();
-  const { guard, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const { screen } = useThemedLayout();
   const colors = useThemeColors();
 
   return (
     <SafeAreaView style={screen.container}>
       <View style={screen.header}>
-        <AppBackButton onPress={() => guard(onBack)} />
+        <AppBackButton onPress={() => guardNavigation(onBack)} />
         <Text style={screen.headerTitle}>家計</Text>
         <View style={statsScreenStyles.headerSpacer} />
       </View>
