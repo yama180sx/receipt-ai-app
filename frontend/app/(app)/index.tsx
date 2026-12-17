@@ -50,7 +50,6 @@ export default function HomeRoute() {
           onGoToProductClassificationReview={() => router.push('/product-classification-review')}
           onGoToProductClassificationLearningData={() => router.push('/product-classification-learning-data')}
           currentMemberId={currentMemberId}
-          memberName={currentMemberName}
           userRole={currentUserRole}
         />
       </View>

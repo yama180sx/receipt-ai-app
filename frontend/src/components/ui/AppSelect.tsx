@@ -29,6 +29,7 @@ export interface AppSelectProps<T extends string | number | null = string | numb
   includePlaceholder?: boolean;
   error?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -47,9 +48,11 @@ export function AppSelect<T extends string | number | null = string | number | n
   includePlaceholder = true,
   error,
   disabled = false,
+  accessibilityLabel,
   style,
 }: AppSelectProps<T>) {
   const c = useThemeColors();
+  const [open, setOpen] = useState(false);
   const wrapperStyle = [
     modalStyles.selectWrapper,
     { backgroundColor: c.surface, borderColor: c.border },
@@ -89,6 +92,7 @@ export function AppSelect<T extends string | number | null = string | number | n
     return (
       <View style={wrapperStyle}>
         <select
+          aria-label={accessibilityLabel}
           disabled={disabled}
           value={webValue}
           onChange={(e) => {
@@ -115,8 +119,6 @@ export function AppSelect<T extends string | number | null = string | number | n
     );
   }
 
-  const [open, setOpen] = useState(false);
-
   return (
     <>
       <TouchableOpacity
@@ -124,6 +126,8 @@ export function AppSelect<T extends string | number | null = string | number | n
         onPress={() => setOpen(true)}
         activeOpacity={0.7}
         accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityValue={{ text: displayLabel }}
         accessibilityState={{ disabled }}
         disabled={disabled}
       >
@@ -142,6 +146,8 @@ export function AppSelect<T extends string | number | null = string | number | n
                 return (
                   <TouchableOpacity
                     key={`${index}-${String(opt.value)}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     style={[modalStyles.selectOptionRow, selected && modalStyles.selectOptionRowSelected, selected && { backgroundColor: c.semantic.active.bg }]}
                     onPress={() => {
                       onValueChange(opt.value);

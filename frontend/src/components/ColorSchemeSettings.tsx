@@ -29,6 +29,7 @@ export function ColorSchemeSettings() {
   };
   return <View style={{ gap: 8 }}>
     <Text style={{ color: c.text.main, fontWeight: '600' }}>画面の色</Text>
+    <Text style={{ color: c.text.muted }}>この端末に保存します。初期設定は端末に合わせます。</Text>
     {loadFailed ? <><Text style={{ color: c.semantic.deficit.text }}>保存済みの設定を読み込めませんでした。</Text><AppButton title="再読み込み" variant="outline" onPress={retryLoad} /></> : null}
     {options.map((option) => <AppButton key={option.value} title={`${hasLoadedPreference && preference === option.value ? '✓ ' : ''}${option.label}`} selected={hasLoadedPreference && preference === option.value} variant={hasLoadedPreference && preference === option.value ? 'primary' : 'outline'} disabled={!hasLoadedPreference || saving} onPress={() => void choose(option.value)} />)}
   </View>;

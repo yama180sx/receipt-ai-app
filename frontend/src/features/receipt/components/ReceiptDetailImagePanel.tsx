@@ -20,9 +20,9 @@ export const ReceiptDetailImagePanel: React.FC<Props> = ({ receipt, imageSource,
   useEffect(() => { setShowImage(false); }, [receipt.id]);
   return (
   <View style={isWide ? styles.wideImageColumn : styles.mobileImageArea}>
-    {!isWide && receipt.imagePath ? <AppButton title={showImage ? '画像を閉じる' : '画像を見る'} variant="secondary" onPress={() => setShowImage((current) => !current)} /> : null}
+    {!isWide && receipt.imagePath ? <AppButton title={showImage ? 'レシート画像を閉じる' : 'レシート画像を見る'} variant="secondary" onPress={() => setShowImage((current) => !current)} /> : null}
     {(isWide || showImage || !receipt.imagePath) ? (
-    <View style={[styles.imageWrapper, !isWide && styles.mobileImageWrapper]}>
+    <View style={[styles.imageWrapper, !isWide && styles.mobileImageWrapper, !receipt.imagePath && styles.noImageWrapper]}>
       {receipt.imagePath && imageSource ? (
         <ReceiptImageViewer source={imageSource} style={styles.receiptImage} />
       ) : (

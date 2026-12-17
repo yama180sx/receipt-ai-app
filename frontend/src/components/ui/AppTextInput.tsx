@@ -29,6 +29,7 @@ export interface AppTextInputProps
     | 'placeholderTextColor'
     | 'onFocus'
     | 'onBlur'
+    | 'accessibilityLabel'
   > {
   /** true またはメッセージ文字列でエラー枠を表示（メッセージは AppFormField 側を推奨） */
   error?: boolean | string;

@@ -108,10 +108,11 @@ const createHomeScreenStyles = (colors: ReturnType<typeof useThemeColors>) => St
     padding: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xs,
     borderWidth: 1,
     borderColor: colors.primary,
   },
+  captureHelper: { color: colors.text.muted, textAlign: 'center', fontSize: 12, marginBottom: spacing.lg },
   captureButtonBody: {
     flex: 1,
   },

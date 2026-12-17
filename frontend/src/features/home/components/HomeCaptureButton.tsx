@@ -35,7 +35,7 @@ export const HomeCaptureButton: React.FC<Props> = ({
         )}
       </View>
       <View style={homeScreenStyles.captureButtonBody}>
-        <Text style={homeScreenStyles.captureButtonText}>レシートを撮影・解析</Text>
+        <Text style={homeScreenStyles.captureButtonText}>今日の買い物を記録</Text>
         {pendingBadgeCount > 0 ? (
           <Text style={homeScreenStyles.captureSubText}>
             受付・解析中 {pendingBadgeCount} 件 — 続けて撮影できます
@@ -48,6 +48,7 @@ export const HomeCaptureButton: React.FC<Props> = ({
         </View>
       ) : null}
     </TouchableOpacity>
+    <Text style={homeScreenStyles.captureHelper}>撮影後、内容を確認して保存できます</Text>
   </>
   );
 };

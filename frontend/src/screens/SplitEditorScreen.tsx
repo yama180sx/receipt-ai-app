@@ -64,7 +64,7 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
     <View style={screen.container}>
       <View style={[screen.header, styles.headerSplit, !isWide && styles.headerMobile]}>
         <AppBackButton onPress={() => guard(onBack)} />
-        <Text style={[screen.headerTitle, styles.headerTitleSplit]}>割り勘エディタ</Text>
+        <Text style={[screen.headerTitle, styles.headerTitleSplit]}>負担を分ける</Text>
         <View style={styles.headerRight}>
           <AppButton
             title={BUTTON_LABELS.save}

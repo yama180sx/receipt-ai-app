@@ -34,10 +34,11 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
     return (
       <View style={[styles.header, { backgroundColor: c.surface, borderBottomColor: c.border }]}>
         <AppBackButton onPress={onBack} />
-        <Text style={[styles.headerTitle, { color: c.text.main }]}>精算</Text>
+        <Text style={[styles.headerTitle, { color: c.text.main }]}>立て替えの精算</Text>
         <View style={styles.headerRight}>
           <View style={styles.monthPickerContainerWide}>
             <AppSelect<string>
+              accessibilityLabel="精算する月"
               selectedValue={selectedMonth}
               onValueChange={onMonthChange}
               options={monthSelectOptions}
@@ -61,10 +62,11 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
     <View style={[styles.header, styles.headerMobile, { backgroundColor: c.surface, borderBottomColor: c.border }]}>
       <View style={styles.headerTopRow}>
         <AppBackButton onPress={onBack} />
-        <Text style={[styles.headerTitleMobile, { color: c.text.main }]}>精算</Text>
+        <Text style={[styles.headerTitleMobile, { color: c.text.main }]}>立て替えの精算</Text>
       </View>
       <View style={styles.monthPickerContainerMobile}>
         <AppSelect<string>
+          accessibilityLabel="精算する月"
           selectedValue={selectedMonth}
           onValueChange={onMonthChange}
           options={monthSelectOptions}

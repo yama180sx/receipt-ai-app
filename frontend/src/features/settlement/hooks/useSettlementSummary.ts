@@ -30,6 +30,8 @@ export function useSettlementSummary() {
   const [transferTo, setTransferTo] = useState<number | null>(null);
   const [transferAmount, setTransferAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const cancellingRef = useRef(false);
   const [transferResultUnknown, setTransferResultUnknown] = useState(false);
   const [transferFieldErrors, setTransferFieldErrors] = useState<TransferFormErrors>({});
 
@@ -106,7 +108,7 @@ export function useSettlementSummary() {
   }, [isSubmitting]);
 
   const handleTransferSubmit = useCallback(async () => {
-    if (isSubmitting || transferResultUnknown) return;
+    if (submittingRef.current || isSubmitting || transferResultUnknown) return;
     const errors = validateSettlementTransferForm({
       transferFrom,
       transferTo,
@@ -122,6 +124,7 @@ export function useSettlementSummary() {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const res = await statsApi.addSettlementTransfer({
@@ -149,6 +152,7 @@ export function useSettlementSummary() {
         showApiErrorAlert('登録できませんでした', err, '入力内容を確認してください。');
       }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }, [
@@ -163,12 +167,14 @@ export function useSettlementSummary() {
 
   const executeCancelTransfer = useCallback(
     async (transfer: SettlementTransfer) => {
+      if (cancellingRef.current) return;
       const fromName =
         memberNameById.get(transfer.fromMemberId) ??
         `ID:${transfer.fromMemberId}`;
       const toName =
         memberNameById.get(transfer.toMemberId) ?? `ID:${transfer.toMemberId}`;
 
+      cancellingRef.current = true;
       setCancellingTransferId(transfer.id);
       try {
         const res = await statsApi.deleteSettlementTransfer(transfer.id);
@@ -183,6 +189,7 @@ export function useSettlementSummary() {
           `${fromName} → ${toName} ¥${transfer.amount.toLocaleString()} の取消に失敗しました。`
         );
       } finally {
+        cancellingRef.current = false;
         setCancellingTransferId(null);
       }
     },

@@ -33,6 +33,7 @@ export function ReceiptHistoryFilters({
       <View style={[styles.filterSelectWrap, isWide && styles.filterSelectWrapWide]}>
         <AppTextInput
           value={searchQuery}
+          accessibilityLabel="店舗名・商品名で検索"
           onChangeText={onSearchQueryChange}
           placeholder="店舗名・商品名で検索"
           autoCapitalize="none"
@@ -42,6 +43,7 @@ export function ReceiptHistoryFilters({
       <View style={[styles.filterSelectWrap, isWide && styles.filterSelectWrapWide]}>
         <AppSelect<string>
           selectedValue={selectedMonth}
+          accessibilityLabel="購入月"
           onValueChange={onMonthChange}
           options={monthSelectOptions}
           placeholder="全期間"
@@ -51,6 +53,7 @@ export function ReceiptHistoryFilters({
       <View style={[styles.filterSelectWrap, isWide && styles.filterSelectWrapWide]}>
         <AppSelect<string>
           selectedValue={selectedMember}
+          accessibilityLabel="購入したメンバー"
           onValueChange={onMemberChange}
           options={memberSelectOptions}
           placeholder="世帯全体"

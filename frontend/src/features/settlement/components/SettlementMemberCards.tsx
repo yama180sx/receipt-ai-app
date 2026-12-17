@@ -42,6 +42,20 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
               )}
             </View>
 
+            {isSettled ? (
+              <Text style={[styles.balanceValue, { color: colors.text.muted }]}>¥0 (精算完了)</Text>
+            ) : (
+              <>
+                <Text style={styles.balanceLabel}>
+                  {isSurplus ? '他メンバーから受け取る残額' : isDeficit ? '他メンバーへ支払う残額' : '精算なし'}
+                </Text>
+                <Text style={[styles.balanceValue, isSurplus ? styles.textSurplus : isDeficit ? styles.textDeficit : styles.textNeutral]}>
+                  ¥{Math.abs(m.balance || 0).toLocaleString()}
+                </Text>
+              </>
+            )}
+
+            <View style={styles.cardDivider} />
             <View style={styles.statRow}>
               <Text style={styles.statLabel}>実際の立替支払額:</Text>
               <Text style={styles.statValue}>¥{m.totalPaid?.toLocaleString()}</Text>
@@ -66,35 +80,6 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
               </View>
             )}
 
-            <View style={styles.cardDivider} />
-
-            {isSettled ? (
-              <Text style={[styles.balanceValue, { color: colors.text.muted }]}>
-                ¥0 (精算完了)
-              </Text>
-            ) : (
-              <>
-                <Text style={styles.balanceLabel}>
-                  {isSurplus
-                    ? '他メンバーから受け取る残額'
-                    : isDeficit
-                      ? '他メンバーへ支払う残額'
-                      : '精算なし'}
-                </Text>
-                <Text
-                  style={[
-                    styles.balanceValue,
-                    isSurplus
-                      ? styles.textSurplus
-                      : isDeficit
-                        ? styles.textDeficit
-                        : styles.textNeutral,
-                  ]}
-                >
-                  ¥{Math.abs(m.balance || 0).toLocaleString()}
-                </Text>
-              </>
-            )}
           </View>
         );
       })}

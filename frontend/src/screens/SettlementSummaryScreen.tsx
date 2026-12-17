@@ -74,6 +74,7 @@ export const SettlementSummaryScreen: React.FC<SettlementSummaryScreenProps> = (
           style={styles.scrollContainer}
           contentContainerStyle={[screenLayout.scrollContent, styles.scrollContentSettlement]}
         >
+          <Text style={[styles.description, { color: c.text.muted }]}>レシートの支払額と品目ごとの負担分から計算しています。送金記録を追加すると、残額に反映されます。</Text>
           <SettlementMemberCards
             summaryData={settlement.summaryData}
             isWide={isWide}
@@ -116,4 +117,5 @@ const styles = StyleSheet.create({
   scrollContainer: { flex: 1 },
   scrollContentSettlement: { paddingBottom: 40 },
   loadErrorText: { color: colors.text.main, marginBottom: spacing.md },
+  description: { marginBottom: spacing.lg, lineHeight: 20 },
 });

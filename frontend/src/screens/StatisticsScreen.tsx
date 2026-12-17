@@ -56,6 +56,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
             ]}
           >
             <AppSelect<string>
+              accessibilityLabel="家計を確認する月"
               selectedValue={stats.selectedMonth}
               onValueChange={(value) => { if (value !== stats.selectedMonth) guard(() => { stats.setMainModalVisible(false); stats.setSelectedMonth(value); }); }}
               options={stats.monthSelectOptions}

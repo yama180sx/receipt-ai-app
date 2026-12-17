@@ -28,7 +28,7 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
       <View style={styles.mainWrapper}>
         <View style={screen.header}>
           <AppBackButton onPress={() => guard(onBack)} />
-          <Text style={screen.headerTitle}>レシート履歴</Text>
+          <Text style={screen.headerTitle}>買い物履歴</Text>
           <View style={{ width: 40 }} />
         </View>
 
