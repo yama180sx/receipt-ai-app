@@ -12,7 +12,7 @@
 | 再分類の履歴・世帯排他・再開 | PR #1010、ADR-025、`productClassification.integration.test.ts` | developにマージ済み。PostgreSQL結合テストと全CI成功 |
 | AI予算の今月の利用額と予算比 | `GlobalAiBudgetScreen`、`aiBudgetSummary` | PR #1011 でdevelopに反映。利用額は記録済み分の概算で、予約額を含まない。サーバーが予算判定に使う月を返すAPI変更を含む |
 | 家計の件数 | `receiptStatsService`、`StatsSummaryCard` | PR #1011 でdevelopに反映。買い物の訪問回数とは断定できないため「レシート件数」と表記する |
-| 月境界の整合 | `receiptStatsReadRepository`、`yearMonth.ts`、`receiptDateInput.ts` | 履歴・統計・表示で月境界の算出方法が異なる。DBとアプリのタイムゾーン設定に依存するため、月初の日本時間データで一致するか検証し、必要に応じて統一する |
+| 月境界の整合 | `receiptStatsReadRepository`、`yearMonth.ts`、`receiptDateInput.ts` | 履歴と月次集計の境界算出が異なることを確認し、月次合計・カテゴリ・最新・パレートを同じサーバーの月範囲に変更中。月次推移もサーバーのタイムゾーンに揃えた。日本時間の月初境界に対するPostgreSQL結合テストを追加し、CI実行が必要 |
 
 ホーム、家計、認証、管理者画面の全項目と画面サンプルとの一対一の照合はまだ行っていない。各画面の表示・文言の一致は、コード上の存在確認だけでは確定しない。
 

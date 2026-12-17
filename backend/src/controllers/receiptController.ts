@@ -57,7 +57,7 @@ import {
 import { SplitInput } from '../services/settlement/itemSplitAllocation';
 import { getCleanText } from '../utils/normalizer';
 import { decodeReceiptCursor, type ReceiptPaginationFilters } from '../utils/receiptPaginationCursor';
-import { normalizeYearMonth } from '../utils/yearMonth';
+import { getCurrentYearMonthLocal, normalizeYearMonth } from '../utils/yearMonth';
 import { assertReceiptImageCanBeAnalyzed } from '../services/receipt/receiptImagePreflightService';
 import { findDuplicateCandidates, parseReceiptDate } from '../services/duplicateReceiptService';
 
@@ -357,7 +357,7 @@ export const deleteReceipt = asyncHandler(async (req, res) => {
 
 export const getMonthlyStats = asyncHandler(async (req, res) => {
   const { familyGroupId } = requireTenantContext();
-  const month = (req.query.month as string) || new Date().toISOString().slice(0, 7);
+  const month = parseMonth(getOptionalQueryValue(req.query.month, 'InvalidMonth')) ?? getCurrentYearMonthLocal();
   const data = await fetchMonthlyStats(familyGroupId, month);
   sendSuccess(res, mapMonthlyStatsToApi(data));
 });

@@ -1767,6 +1767,13 @@ export interface paths {
                         };
                     };
                 };
+                /** @description 月の指定が不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
