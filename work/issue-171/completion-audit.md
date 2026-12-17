@@ -8,10 +8,11 @@
 | 未保存時の画面離脱 | `useUnsavedChangesGuard`、`unsavedChangesRegistry`、`app/(app)/_layout.tsx` | 共通ナビ・Android戻る・Webページ離脱に接続。ブラウザー内戻るはコード上の未対応を確認し、Expo Routerの削除防止に接続中。確認・保存中・保存後の画面遷移を実ブラウザーで検証する必要がある |
 | レシート編集の明細・分類・按分保持、電話番号・外税 | `receiptUpdateService.ts`、`receipt.integration.test.ts` | 実装とPostgreSQL CIテストあり。実機操作・競合時の確認は別途必要 |
 | 按分のレシート単位保存 | `receiptSplitsService`、`receipt.integration.test.ts` | 原子的な保存、他レシート拒否、途中失敗時の復元の結合テストあり。実機操作は別途必要 |
-| 履歴のフィルター・追加読み込み | `useReceiptHistory`、`ReceiptHistoryList`、`receiptHistoryPagination.test.ts` | 店舗・金額・日別表示とページ切替あり。サンプルにある時刻・支払者と初期の世帯全体表示を追加中。月間合計・全件数は検索とページングを含む定義の確認・実装が残る。実操作の回帰確認は別途必要 |
+| 履歴のフィルター・追加読み込み | `useReceiptHistory`、`ReceiptHistoryList`、`receiptHistoryPagination.test.ts` | 店舗・金額・日別表示とページ切替あり。時刻・支払者、初期の当月・世帯全体表示、絞り込み結果の全件数・合計を作業ブランチで追加。集計はカーソルを除く同じ検索条件を使う。PostgreSQL結合テスト・実操作の確認は別途必要 |
 | 再分類の履歴・世帯排他・再開 | PR #1010、ADR-025、`productClassification.integration.test.ts` | developにマージ済み。PostgreSQL結合テストと全CI成功 |
-| AI予算の今月の利用額と予算比 | `GlobalAiBudgetScreen`、`aiBudgetSummary` | 確定案にある表示が未実装と判明したため追加。利用額は記録済み分の概算で、予約額を含まない。サーバーが予算判定に使う月を返すAPI変更を含む |
-| 家計の件数 | `receiptStatsService`、`StatsSummaryCard` | 確定案の件数が未表示と判明し、対象月の保存済みレシート件数を集計して表示する変更を作業中。買い物の訪問回数とは断定できないため「レシート件数」と表記する |
+| AI予算の今月の利用額と予算比 | `GlobalAiBudgetScreen`、`aiBudgetSummary` | PR #1011 でdevelopに反映。利用額は記録済み分の概算で、予約額を含まない。サーバーが予算判定に使う月を返すAPI変更を含む |
+| 家計の件数 | `receiptStatsService`、`StatsSummaryCard` | PR #1011 でdevelopに反映。買い物の訪問回数とは断定できないため「レシート件数」と表記する |
+| 月境界の整合 | `receiptStatsReadRepository`、`yearMonth.ts`、`receiptDateInput.ts` | 履歴・統計・表示で月境界の算出方法が異なる。DBとアプリのタイムゾーン設定に依存するため、月初の日本時間データで一致するか検証し、必要に応じて統一する |
 
 ホーム、家計、認証、管理者画面の全項目と画面サンプルとの一対一の照合はまだ行っていない。各画面の表示・文言の一致は、コード上の存在確認だけでは確定しない。
 

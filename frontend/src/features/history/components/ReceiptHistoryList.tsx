@@ -11,6 +11,7 @@ import { receiptHistoryMeta } from '../utils/receiptHistoryMeta';
 type ReceiptHistoryListProps = {
   receipts: ReceiptDetail[];
   members: FamilyMemberSummary[];
+  summary?: { receiptCount: number; totalAmount: number };
   selectedReceiptId?: number;
   isWide: boolean;
   loading: boolean;
@@ -26,6 +27,7 @@ type ReceiptHistoryListProps = {
 export function ReceiptHistoryList({
   receipts,
   members,
+  summary,
   selectedReceiptId,
   isWide,
   loading,
@@ -82,6 +84,12 @@ export function ReceiptHistoryList({
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>履歴を取得できませんでした。</Text>
           <AppButton title="再読み込み" variant="outline" size="sm" onPress={onRetry} />
+        </View>
+      ) : summary ? (
+        <View style={styles.summary}>
+          <Text style={styles.summaryLabel}>絞り込み結果</Text>
+          <Text style={styles.summaryAmount}>¥{Math.round(summary.totalAmount).toLocaleString()}</Text>
+          <Text style={styles.summaryLabel}>レシート {summary.receiptCount.toLocaleString()}件</Text>
         </View>
       ) : undefined}
       ListEmptyComponent={!listError ? <Text style={styles.empty}>該当する履歴がありません</Text> : undefined}

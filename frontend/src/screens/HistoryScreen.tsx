@@ -49,6 +49,7 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
             <ReceiptHistoryList
               receipts={history.receipts}
               members={history.members}
+              summary={history.summary}
               selectedReceiptId={history.selectedReceipt?.id}
               isWide={history.isWide}
               loading={history.loading}

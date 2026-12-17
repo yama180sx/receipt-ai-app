@@ -319,6 +319,7 @@ describe.skipIf(!shouldRunDbIntegration())('Receipt API integration', () => {
       expect(first.status).toBe(200);
       expect(first.body.data.items).toHaveLength(20);
       expect(first.body.data.hasNext).toBe(true);
+      expect(first.body.data.summary).toEqual({ receiptCount: 21, totalAmount: 2310 });
       expect(typeof first.body.data.nextCursor).toBe('string');
 
       const second = await request(app)
@@ -330,8 +331,17 @@ describe.skipIf(!shouldRunDbIntegration())('Receipt API integration', () => {
       expect(second.body.data.items).toHaveLength(1);
       expect(second.body.data.hasNext).toBe(false);
       expect(second.body.data.nextCursor).toBeNull();
+      expect(second.body.data.summary).toEqual({ receiptCount: 21, totalAmount: 2310 });
       expect([...first.body.data.items, ...second.body.data.items].map((item: { id: number }) => item.id))
         .toEqual(receipts.sort((a, b) => b.date.getTime() - a.date.getTime() || b.id - a.id).map((item) => item.id));
+      const otherMember = await request(app).get('/api/receipts')
+        .query({ q: marker, memberId: 4 }).set('Authorization', `Bearer ${token}`);
+      expect(otherMember.status).toBe(200);
+      expect(otherMember.body.data.summary).toEqual({ receiptCount: 0, totalAmount: 0 });
+      const otherMonth = await request(app).get('/api/receipts')
+        .query({ q: marker, month: '2030-01' }).set('Authorization', `Bearer ${token}`);
+      expect(otherMonth.status).toBe(200);
+      expect(otherMonth.body.data.summary).toEqual({ receiptCount: 0, totalAmount: 0 });
     } finally {
       await prisma.receipt.deleteMany({ where: { id: { in: receipts.map((receipt) => receipt.id) } } });
     }

@@ -2957,6 +2957,11 @@ export interface components {
             items: components["schemas"]["ReceiptDetail"][];
             nextCursor: string | null;
             hasNext: boolean;
+            /** @description カーソルを除く検索条件に一致する世帯内の全件集計。 */
+            summary?: {
+                receiptCount: number;
+                totalAmount: number;
+            };
         };
         ManualReceiptRequest: {
             date: string;

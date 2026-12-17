@@ -2142,6 +2142,13 @@ components:
           nullable: true
         hasNext:
           type: boolean
+        summary:
+          type: object
+          description: カーソルを除く検索条件に一致する世帯内の全件集計。
+          required: [receiptCount, totalAmount]
+          properties:
+            receiptCount: { type: integer, minimum: 0 }
+            totalAmount: { type: number }
 
     ManualReceiptRequest:
       type: object

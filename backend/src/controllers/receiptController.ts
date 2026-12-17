@@ -326,6 +326,7 @@ export const getReceipts = asyncHandler(async (req, res) => {
   });
   sendSuccess(res, {
     items: mapReceiptList(page.receipts),
+    summary: page.summary,
     nextCursor: page.nextCursor,
     hasNext: page.hasNext,
   });
