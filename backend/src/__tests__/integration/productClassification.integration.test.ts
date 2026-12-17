@@ -7,6 +7,8 @@ import { createApp } from '../../app';
 import { prisma } from '../../utils/prismaClient';
 import { getCleanText } from '../../utils/normalizer';
 import { classifyItemByExactMatch } from '../../services/productClassification/productClassificationService';
+import { advanceReclassificationRunInTx, lockReclassificationRunInTx } from '../../repositories/productClassificationRepository';
+import { runInTransaction } from '../../utils/prismaTransaction';
 import {
   ensureTestMemberPassword,
   getTenantBItemId,
@@ -103,6 +105,30 @@ describe.skipIf(!shouldRunDbIntegration())('Product classification regression (#
       expect(saved.completedAt).not.toBeNull();
     } finally {
       await prisma.productClassificationReclassificationRun.deleteMany({ where: { id: { in: [own.id, ...(otherId ? [otherId] : [])] } } });
+    }
+  });
+
+  it('rolls back progress on failure and restricts resume to administrators', async () => {
+    await ensureTestMemberPassword(2);
+    const userToken = await loginAsTestMember(app, 2);
+    const run = await prisma.productClassificationReclassificationRun.create({ data: {
+      familyGroupId, actorMemberId: memberId, targetStatuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+      status: ProductClassificationReclassificationRunStatus.COMPLETED, recoveryEnabled: true,
+      targetItemIds: [12345], selectedCount: 1,
+    } });
+    try {
+      await expect(runInTransaction(async (tx) => {
+        await lockReclassificationRunInTx(tx, run.id, familyGroupId);
+        await advanceReclassificationRunInTx(tx, run.id, 'updated', true);
+        throw new Error('simulate crash before commit');
+      })).rejects.toThrow('simulate crash before commit');
+      const saved = await prisma.productClassificationReclassificationRun.findUniqueOrThrow({ where: { id: run.id } });
+      expect(saved).toMatchObject({ nextItemIndex: 0, updatedCount: 0, completedAt: null });
+      const response = await request(app).post(`/api/admin/product-classification/reclassification-runs/${run.id}/resume`)
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(response.status).toBe(403);
+    } finally {
+      await prisma.productClassificationReclassificationRun.delete({ where: { id: run.id } });
     }
   });
 
