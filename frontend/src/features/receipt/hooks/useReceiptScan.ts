@@ -124,11 +124,11 @@ export function useReceiptScan({
       showAlert('購入日時を確認してください', '実在する日付を YYYY-MM-DD または YYYY-MM-DD HH:mm の形式で入力してください。');
       return;
     }
-    if (receiptData.items.some((item) => !item.name.trim() || !Number.isFinite(Number(item.price)) || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0)) {
+    if (receiptData.items.some((item) => !item.name.trim() || !String(item.price).trim() || !String(item.quantity).trim() || !Number.isFinite(Number(item.price)) || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0)) {
       showAlert('明細を確認してください', '商品名、単価、数量を確認してください。');
       return;
     }
-    if (!Number.isFinite(Number(receiptData.taxAmount)) || Number(receiptData.taxAmount) < 0) {
+    if (!String(receiptData.taxAmount).trim() || !Number.isFinite(Number(receiptData.taxAmount)) || Number(receiptData.taxAmount) < 0) {
       showAlert('外税を確認してください', '0円以上の外税を入力してください。');
       return;
     }

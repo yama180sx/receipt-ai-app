@@ -16,6 +16,7 @@ import { borderRadius } from '../theme/radii';
 import { shadows } from '../theme/shadows';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
+import { MonthlyAmountBars } from '../components/MonthlyAmountBars';
 
 interface AdminStatsScreenProps {
   onBack: () => void;
@@ -56,6 +57,11 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onBack }) =>
               <Text style={styles.summaryAmount}>¥{stats.totalCost.toFixed(2)}</Text>
               <Text style={styles.summaryNote}>※サーバーで計算した概算額です。</Text>
             </View>
+
+            {stats.monthlyCosts.length ? <View style={[cardStyles.section, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: spacing.md }]}>
+              <Text style={[styles.errorTitle, { color: colors.text.main }]}>月ごとの利用額（概算）</Text>
+              <MonthlyAmountBars entries={stats.monthlyCosts} decimals={2} />
+            </View> : null}
 
             <View style={cardStyles.section}>
               <View style={tableStyles.wrapper}>

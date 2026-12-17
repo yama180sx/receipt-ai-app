@@ -4,6 +4,7 @@ import { useThemeColors } from '../../../hooks/useThemeColors';
 import { cardStyles } from '../../../theme/cardStyles';
 import type { ParetoStatItem, TrendStatItem } from '../../../types/stats';
 import { useStatsScreenStyles } from '../styles/statsScreenStyles';
+import { MonthlyAmountBars } from '../../../components/MonthlyAmountBars';
 
 type TrendProps = {
   trend: TrendStatItem[] | undefined;
@@ -17,6 +18,7 @@ export const StatsTrendSection: React.FC<TrendProps> = ({ trend }) => {
     <Text style={statsScreenStyles.sectionTitle}>月次推移（登録のある直近6か月）</Text>
     <View style={statsScreenStyles.statsCard}>
       {!trend?.length ? <Text style={statsScreenStyles.noDataText}>月次推移のデータがありません</Text> : null}
+      {trend?.length ? <MonthlyAmountBars entries={trend.map((item) => ({ month: item.period, amount: item.total }))} /> : null}
       {trend?.map((t, i) => {
         const diff = t.prevTotal != null ? t.total - t.prevTotal : 0;
         return (
@@ -50,7 +52,7 @@ export const StatsParetoSection: React.FC<ParetoProps> = ({ pareto }) => {
   const colors = useThemeColors();
   return (
   <View style={cardStyles.section}>
-    <Text style={statsScreenStyles.sectionTitle}>費目別分析（今月・UTC基準）</Text>
+    <Text style={statsScreenStyles.sectionTitle}>費目別分析（今月）</Text>
     <View style={statsScreenStyles.statsCard}>
       {!pareto?.length ? <Text style={statsScreenStyles.noDataText}>費目別分析のデータがありません</Text> : null}
       {pareto?.map((p, i) => (

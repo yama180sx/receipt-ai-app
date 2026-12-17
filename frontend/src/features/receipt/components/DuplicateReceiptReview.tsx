@@ -6,6 +6,7 @@ import { useThemeColors } from '../../../hooks/useThemeColors';
 import { AppButton } from '../../../components/ui';
 import { formatReceiptDateTimeDisplay } from '../utils/receiptDateInput';
 import { ReceiptImageViewer } from './ReceiptImageViewer';
+import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 
 type Props = { candidates: DuplicateCandidate[]; currentImage: ImageSourcePropType | null; currentStore: string; currentPhone: string | null; currentDate: string; currentTotal: number; onClose: () => void; onConfirm: () => void };
 
@@ -20,6 +21,7 @@ function CandidateImage({ path }: { path: string | null }) {
 export function DuplicateReceiptReview({ candidates, currentImage, currentStore, currentPhone, currentDate, currentTotal, onClose, onConfirm }: Props) {
   const colors = useThemeColors();
   const styles = createStyles(colors);
+  const isWide = useIsWideLayout();
   const [index, setIndex] = useState(0);
   const [currentY, setCurrentY] = useState(0);
   const [seen, setSeen] = useState<number[]>([]);
@@ -35,19 +37,23 @@ export function DuplicateReceiptReview({ candidates, currentImage, currentStore,
         <Text style={styles.reason}>候補になった理由: {reasonLabels.join('・') || '照合理由を確認できません'}</Text>
         <Text style={styles.bodyText}>候補 {index + 1} / {candidates.length}　{candidate.storeName}　{candidate.totalAmount}円</Text>
         <Text style={styles.bodyText}>登録済み店舗電話番号: {candidate.storePhoneNumber || '未取得'}</Text>
-        <Text style={styles.bodyText}>登録日時: {formatReceiptDateTimeDisplay(candidate.date) || '日付不明'}</Text>
+        <Text style={styles.bodyText}>購入日時: {formatReceiptDateTimeDisplay(candidate.date) || '日付不明'}</Text>
         <Text style={styles.bodyText}>今回: {currentStore}　{currentDate}　{currentTotal}円</Text>
         <Text style={styles.bodyText}>今回の店舗電話番号: {currentPhone || '未取得'}</Text>
-        <View style={styles.row}>
+        {!isWide ? <View style={styles.row}>
           <AppButton title="前の画像へ" variant="ghost" size="sm" onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
           <AppButton title="今回の画像へ" variant="ghost" size="sm" onPress={() => scroll.current?.scrollTo({ y: currentY, animated: true })} />
-        </View>
+        </View> : null}
         <ScrollView ref={scroll}>
+          <View style={isWide ? styles.imageRow : undefined}>
+          <View style={isWide ? styles.imageColumn : undefined}>
           <Text style={styles.bodyText}>前のレシート（タップで拡大）</Text>
           <CandidateImage key={candidate.id} path={candidate.imagePath} />
-          <View onLayout={(event) => setCurrentY(event.nativeEvent.layout.y)}>
+          </View>
+          <View style={isWide ? styles.imageColumn : undefined} onLayout={(event) => setCurrentY(event.nativeEvent.layout.y)}>
             <Text style={styles.bodyText}>今回のレシート（タップで拡大）</Text>
             {currentImage ? <ReceiptImageViewer source={currentImage} style={styles.image} /> : <Text style={styles.bodyText}>画像を表示できません</Text>}
+          </View>
           </View>
         </ScrollView>
         {index === candidates.length - 1 && reviewed.length !== candidates.length ? <Text style={styles.bodyText}>すべての候補を確認してください（確認済み {reviewed.length} / {candidates.length}）。</Text> : null}
@@ -68,4 +74,6 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   reason: { fontWeight: '700', color: colors.semantic.info.text, marginBottom: 4 },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, paddingVertical: 8 },
   image: { width: '100%', height: 350, backgroundColor: colors.semantic.neutral.bg },
+  imageRow: { flexDirection: 'row', gap: 16 },
+  imageColumn: { flex: 1, minWidth: 0 },
 });

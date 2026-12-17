@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { adminApi, type PromptTemplate } from '../../../api';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
@@ -34,6 +34,8 @@ export function usePromptEditor() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isMutating, setIsMutating] = useState(false);
+  const mutationRef = useRef(false);
 
   const isFormVisible = editingTemplate !== null || isCreatingNew;
   const isDirty = useMemo(() => isFormVisible && JSON.stringify(form) !== JSON.stringify(savedForm), [form, isFormVisible, savedForm]);
@@ -57,11 +59,15 @@ export function usePromptEditor() {
 
   const handleActivate = useCallback(
     async (id: number) => {
+      if (mutationRef.current) return;
+      mutationRef.current = true; setIsMutating(true);
       try {
         await adminApi.activatePrompt(id);
         await fetchPrompts();
       } catch (err: unknown) {
         showAlert('エラー', getApiErrorMessage(err, 'デフォルトの切り替えに失敗しました。'));
+      } finally {
+        mutationRef.current = false; setIsMutating(false);
       }
     },
     [fetchPrompts]
@@ -70,11 +76,15 @@ export function usePromptEditor() {
   const handleDelete = useCallback(
     (id: number) => {
       const executeDelete = async () => {
+        if (mutationRef.current) return;
+        mutationRef.current = true; setIsMutating(true);
         try {
           await adminApi.deletePrompt(id);
           await fetchPrompts();
         } catch (err: unknown) {
           showAlert('エラー', getApiErrorMessage(err, '削除に失敗しました。'));
+        } finally {
+          mutationRef.current = false; setIsMutating(false);
         }
       };
 
@@ -190,7 +200,9 @@ export function usePromptEditor() {
     form,
     isLoading,
     isSaving,
+    isMutating,
     error,
+    fetchPrompts,
     isFormVisible,
     isDirty,
     isCreatingNew,

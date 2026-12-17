@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { AppBackButton, AppModal } from '../components/ui';
+import { AppBackButton, AppButton, AppModal } from '../components/ui';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { ReceiptDetailComponent } from '../components/ReceiptDetailComponent';
 import { ReceiptHistoryFilters, ReceiptHistoryList, useReceiptHistory } from '../features/history';
 import { useReceiptHistoryStyles } from '../features/history/styles/receiptHistoryStyles';
@@ -11,17 +12,19 @@ import { useThemedLayout } from '../hooks/useThemedLayout';
 interface HistoryScreenProps {
   onBack: () => void;
   currentMemberId: number;
+  initialReceiptId?: number;
   onGoToSplitEditor?: (receipt: ReceiptForSplitEditor) => void;
 }
 
 /**
  * [Issue #67 / #64 / #100-14] 履歴一覧画面 — Hook + UI の薄型 Screen
  */
-export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEditor }: HistoryScreenProps) {
-  const history = useReceiptHistory({ currentMemberId });
+export default function HistoryScreen({ onBack, currentMemberId, initialReceiptId, onGoToSplitEditor }: HistoryScreenProps) {
+  const history = useReceiptHistory({ currentMemberId, initialReceiptId });
   const styles = useReceiptHistoryStyles();
   const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const { screen } = useThemedLayout();
+  const colors = useThemeColors();
 
   return (
     <View style={screen.container}>
@@ -43,6 +46,8 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
           onMonthChange={(value) => { if (value !== history.selectedMonth) guard(() => { history.setSelectedReceipt(null); history.setSelectedMonth(value); }); }}
           onMemberChange={(value) => { if (value !== history.selectedMember) guard(() => { history.setSelectedReceipt(null); history.setSelectedMember(value); }); }}
         />
+        {history.categoryError ? <View><Text style={{ color: colors.text.main }}>カテゴリを取得できませんでした。</Text><AppButton title="カテゴリを再読み込み" onPress={() => void history.fetchCategories()} variant="outline" size="sm" /></View> : null}
+        {history.memberError ? <View><Text style={{ color: colors.text.main }}>メンバーを取得できませんでした。</Text><AppButton title="メンバーを再読み込み" onPress={() => void history.fetchMembers()} variant="outline" size="sm" /></View> : null}
 
         <View style={history.isWide ? styles.mainContentWide : styles.mainContentMobile}>
           <View style={history.isWide ? styles.masterPane : styles.fullPane}>
@@ -71,6 +76,7 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
                 <ReceiptDetailComponent
                   receipt={history.selectedReceipt}
                   categories={history.categories}
+                  familyMembers={history.members}
                   onCategoryChange={history.handleCategoryChange}
                   baseUrl={history.baseUrl}
                   fullWidth={false}
@@ -99,6 +105,7 @@ export default function HistoryScreen({ onBack, currentMemberId, onGoToSplitEdit
             <ReceiptDetailComponent
               receipt={history.selectedReceipt}
               categories={history.categories}
+              familyMembers={history.members}
               onCategoryChange={history.handleCategoryChange}
               baseUrl={history.baseUrl}
               fullWidth={true}

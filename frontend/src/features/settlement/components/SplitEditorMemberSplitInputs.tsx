@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, TextInput } from 'react-native';
-import { webTextInputOutlineNone } from '../../../utils/webPlatformStyles';
 import { useSplitEditorItemTableStyles } from '../styles/splitEditorItemTableStyles';
 
 type Props = {
@@ -33,7 +32,6 @@ export const SplitEditorMemberSplitInputs: React.FC<Props> = ({
     styles.inputBox,
     (isFirst || disabled) && styles.disabledInputBox,
     isTotal && styles.totalInputBox,
-    webTextInputOutlineNone,
   ];
   const unitStyle = isTotal ? [styles.unitText, styles.totalUnitText] : styles.unitText;
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { categoryApi, receiptApi } from '../../../api';
 import type { ProductClassificationCorrectionScope } from '../../../api/receiptApi';
 import type {
@@ -11,6 +11,7 @@ import type {
 import { showApiErrorAlert } from '../../../utils/apiError';
 import { getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
 import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
+import { countReviewStatuses } from '../utils/reviewCounts';
 
 const statusOptions: Array<{ label: string; value: ProductTypeStatus }> = [
   { label: '要確認', value: 'needs_review' },
@@ -33,6 +34,7 @@ export function useProductClassificationReview() {
   const [correctionProductTypeId, setCorrectionProductTypeId] = useState<number | null>(null);
   const [correctionScope, setCorrectionScope] = useState<ProductClassificationCorrectionScope>('item_only');
   const [correctionLoading, setCorrectionLoading] = useState(false);
+  const requestId = useRef(0);
   const isCorrectionDirty = Boolean(correctionItem && (
     correctionProductTypeId !== correctionItem.productTypeId || correctionScope !== 'item_only'
   ));
@@ -44,25 +46,29 @@ export function useProductClassificationReview() {
   );
 
   const fetchItems = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     try {
       const res = await receiptApi.listProductClassificationReviewItems({
-        statuses,
+        statuses: statusOptions.map((option) => option.value),
         ...(categoryId ? { categoryId } : {}),
         ...(month ? { month } : {}),
       });
+      if (id !== requestId.current) return;
       if (res.success) setItems(res.data);
       setLoadError(false);
     } catch (error: unknown) {
+      if (id !== requestId.current) return;
       setLoadError(true);
       showApiErrorAlert('エラー', error, '分類確認一覧の取得に失敗しました。');
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, [statuses, categoryId, month]);
+  }, [categoryId, month]);
 
   useEffect(() => {
     void fetchItems();
+    return () => { requestId.current++; };
   }, [fetchItems]);
 
   const fetchCategories = useCallback(async () => {
@@ -85,6 +91,9 @@ export function useProductClassificationReview() {
       return current.length > 1 ? current.filter((value) => value !== status) : current;
     });
   }, []);
+
+  const statusCounts = useMemo(() => countReviewStatuses(items, statusOptions.map(({ value }) => value)), [items]);
+  const visibleItems = useMemo(() => items.filter((entry) => statuses.includes(entry.item.productTypeStatus)), [items, statuses]);
 
   const openCorrection = useCallback(async (item: ReceiptItemDetail) => {
     setCorrectionItem(item);
@@ -122,7 +131,7 @@ export function useProductClassificationReview() {
   }, [correctionItem, correctionProductTypeId, correctionScope, fetchItems]);
 
   return {
-    loading, loadError, categoryError, fetchCategories, items, statuses, categoryId, month, statusOptions, categoryOptions, monthOptions,
+    loading, loadError, categoryError, fetchCategories, items: visibleItems, statusCounts, statuses, categoryId, month, statusOptions, categoryOptions, monthOptions,
     setCategoryId, setMonth, toggleStatus, fetchItems,
     productTypes, correctionItem, correctionProductTypeId, correctionScope, correctionLoading, isCorrectionDirty,
     setCorrectionProductTypeId, setCorrectionScope, openCorrection, closeCorrection, saveCorrection,

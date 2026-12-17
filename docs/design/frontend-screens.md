@@ -226,7 +226,7 @@ SafeAreaProvider
 
 履歴一覧は購入日を日本時間の日付ごとに表示し、初回取得と追加読み込みの失敗をそれぞれ再試行できる。詳細からの按分入口はスマートフォンにも表示する。按分画面は狭い画面で画像をコンパクトにし、明細表を横スクロールできる。画面内の戻る操作とWebのページ離脱では未保存変更の破棄を確認する。
 
-家計画面は選択月とその前月の月次統計を取得して増減を算出する。前月が0円以下なら割合は表示しない。月次、前月、商品分類、高度統計、カテゴリ取得の失敗を区別し、再取得できる。カテゴリの割合は正額カテゴリの合計が分母で、0円・負額カテゴリは割合の対象外。高度統計APIのパレートは選択月ではなくUTC基準の現在月、推移は登録がある直近6か月であるため、それぞれ画面に対象を明示する。画像のないレシートも詳細を開ける。
+家計画面は選択月とその前月の月次統計を取得して増減を算出する。前月が0円以下なら割合は表示しない。月次、前月、商品分類、高度統計、カテゴリ取得の失敗を区別し、再取得できる。カテゴリの割合は正額カテゴリの合計が分母で、0円・負額カテゴリは割合の対象外。高度統計APIのパレートは選択月ではなくサーバーのタイムゾーンにおける現在月、推移は登録がある直近6か月であるため、それぞれ画面に対象を明示する。画像のないレシートも詳細を開ける。
 
 確認トレイとホームの受付プレビューは、一覧の取得中・取得失敗・0件を区別する。取得失敗時は保持中の一覧を表示しつつ最新でない可能性を案内し、再読み込みできる。受付、再実行、破棄の後は進行中の一覧取得が終わってから再取得する。再実行の可否や無料枠回復時刻は既存のジョブ情報に従う。
 
@@ -252,7 +252,7 @@ sequenceDiagram
 
   U->>H: 履歴を開く
   U->>H: レシートを選択
-  H->>D: 詳細ペイン表示（wide のみ）
+  H->>D: 詳細表示（wideはペイン、狭い画面はモーダル）
   U->>D: 「➗ 割り勘」タップ
   D->>S: onGoToSplitEditor(receipt)
   S->>API: GET /family-groups/members
@@ -272,7 +272,7 @@ sequenceDiagram
 
 負額の明細は現在の負担を維持して表示し、按分更新から除外する。按分がない負額明細は支払者の負担となる。均等割りは負額を除いて適用し、負額を含む場合は合計欄の直接入力を無効にする。
 
-**モバイル制限（Issue #81）:** 狭い画面（`useIsWideLayout()` = false）では `ReceiptDetailComponent` の「➗ 割り勘」ボタンを非表示とする。UI から `split_editor` へ入る導線は **wide レイアウト（768px+）が前提**。
+レシートの支払者情報がある場合、狭い画面でも詳細から按分画面へ進める。
 
 ### 5.2 精算フロー
 
@@ -283,7 +283,7 @@ sequenceDiagram
   participant Set as SettlementSummaryScreen
   participant API as Backend API
 
-  U->>Home: 精算サマリー（wide 600px+ のみ）
+  U->>Home: 精算サマリー
   Home->>Set: onGoToSettlement
   Set->>API: GET /stats/settlement?month=YYYY-MM
   API-->>Set: メンバー別 balance / 内訳
@@ -300,7 +300,7 @@ sequenceDiagram
 | 送金履歴 | `transferList[]` | `SettlementTransfer` の CRUD |
 | 精算済バッジ | `balance ≈ 0` | — |
 
-**モバイル制限:** ホームの「精算サマリー」リンクは `useIsWideHomeMenu()`（600px 閾値）で非表示。`/settlement` ルートは存在するが、**通常 UI からの導線は wide のみ**。
+ホームの「精算サマリー」は狭い画面でも表示する。
 
 ### 5.3 issue-87 との整合
 
@@ -406,7 +406,7 @@ Issue #82〜#85 で共通化された UI 部品。`frontend/src/components/ui/in
 |--------|----------|------|
 | `useResponsive` | `hooks/useResponsive.ts` | `isWideScreen`, `isDesktop`（1024px+） |
 | `useIsWideLayout` | `hooks/useIsWideLayout.ts` | デフォルト breakpoint **768px**（`BREAKPOINTS.TABLET`） |
-| `useIsWideHomeMenu` | `hooks/useIsWideLayout.ts` | ホーム精算メニュー用 **600px** |
+| `useIsWideHomeMenu` | `hooks/useIsWideLayout.ts` | 従来のホーム用 **600px** 判定。現在の精算入口の表示には使用しない |
 | `resolveIsWideLayout` | `utils/displayLayout.ts` | Web のみ `DisplayModeContext` の `auto` / `mobile` / `web` を反映 |
 
 ### 8.3 DisplayMode（Web のみ）
@@ -425,12 +425,12 @@ Native は常に幅ベース判定。永続化は `displayModeService`（AsyncSt
 
 | 画面 | Wide（768px+ 等） | Narrow / Mobile |
 |------|-------------------|-----------------|
-| **Home** | 精算サマリーグリッド表示（600px+） | 精算メニュー非表示 |
+| **Home** | 精算サマリーを表示 | 精算サマリーを表示 |
 | **History** | 左 350px 一覧 + 右詳細ペイン | 一覧 + 詳細は `AppModal`（sheet） |
 | **Statistics** | 2 カラム系レイアウト | 1 カラム + モーダル詳細 |
 | **SplitEditor** | 画像左 + テーブル右（row） | 縦積み（column） |
 | **Settlement** | ヘッダー横並び（月選択 + 送金ボタン） | ヘッダー縦積み |
-| **ReceiptDetail** | 「➗ 割り勘」ボタン表示 | 割り勘ボタン非表示 |
+| **ReceiptDetail** | 支払者情報があれば按分ボタンを表示 | 支払者情報があれば按分ボタンを表示 |
 
 ### 8.5 Platform 分岐のその他
 

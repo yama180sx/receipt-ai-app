@@ -17,7 +17,7 @@ import type { ProductClassificationStatsData } from '../../../api/generated';
 import { showAlert } from '../../../utils/alertMessage';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { getCurrentYearMonth, getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
-import { useReceiptImageSource } from '../../../utils/receiptImageSource';
+import { useReceiptImageSourceState } from '../../../utils/receiptImageSource';
 import { previousYearMonth } from '../utils/monthComparison';
 
 export type StatsChartSlice = {
@@ -46,7 +46,7 @@ export function useStatistics(currentMemberId: number) {
 
   const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
   const BASE_URL = API_URL.replace(/\/api\/?$/, '');
-  const latestReceiptImageSource = useReceiptImageSource(data?.latestReceipt?.imagePath);
+  const latestReceiptImage = useReceiptImageSourceState(data?.latestReceipt?.imagePath);
 
   const monthOptions = useMemo(() => getRecentYearMonths(12), []);
   const monthSelectOptions = useMonthSelectOptions(monthOptions, isWide);
@@ -125,7 +125,7 @@ export function useStatistics(currentMemberId: number) {
     setMainModalVisible,
     chartData,
     chartWidth,
-    latestReceiptImageSource,
+    latestReceiptImage,
     BASE_URL,
     isWide,
     fetchData,

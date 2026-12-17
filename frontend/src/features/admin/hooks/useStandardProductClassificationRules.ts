@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { adminApi, receiptApi, type ProductTypeSummary, type StandardProductClassificationRule } from '../../../api';
 import { showApiErrorAlert } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
@@ -21,6 +21,7 @@ export function useStandardProductClassificationRules() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [savedForm, setSavedForm] = useState({ keyword: '', productTypeId: null as number | null, priority: '100', reason: '' });
 
   const load = useCallback(async () => {
@@ -48,6 +49,7 @@ export function useStandardProductClassificationRules() {
     } catch (error) { showApiErrorAlert('プレビューに失敗しました', error); }
   }, [keyword]);
   const create = useCallback(async () => {
+    if (savingRef.current) return;
     const parsedPriority = Number(priority);
     const normalizedKeyword = getNormalizedKeyword(keyword);
     if (!normalizedKeyword) {
@@ -70,7 +72,7 @@ export function useStandardProductClassificationRules() {
       showAlert('入力エラー', '変更理由を入力してください。');
       return;
     }
-    setIsSaving(true);
+    savingRef.current = true; setIsSaving(true);
     try {
       if (editingId) await adminApi.updateStandardProductClassificationRule(editingId, { keyword, productTypeId, priority: parsedPriority, reason });
       else await adminApi.createStandardProductClassificationRule({ keyword, productTypeId, priority: parsedPriority, reason });
@@ -78,16 +80,20 @@ export function useStandardProductClassificationRules() {
       setSavedForm({ keyword: '', productTypeId, priority, reason: '' });
       await load();
     } catch (error) { showApiErrorAlert('標準ルールの登録に失敗しました', error); }
-    finally { setIsSaving(false); }
+    finally { savingRef.current = false; setIsSaving(false); }
   }, [editingId, keyword, load, priority, productTypeId, reason]);
   const beginEdit = useCallback((rule: StandardProductClassificationRule) => {
     setEditingId(rule.id); setKeyword(rule.keyword); setProductTypeId(rule.productType.id); setPriority(String(rule.priority)); setReason(rule.lastChangeReason);
     setSavedForm({ keyword: rule.keyword, productTypeId: rule.productType.id, priority: String(rule.priority), reason: rule.lastChangeReason });
   }, []);
   const deactivate = useCallback(async (id: number) => {
-    try { await adminApi.deactivateStandardProductClassificationRule(id, '管理画面から無効化'); await load(); }
+    if (savingRef.current) return;
+    if (!reason.trim()) { showAlert('変更理由を入力してください', '無効化の理由を変更理由欄に入力してください。'); return; }
+    savingRef.current = true; setIsSaving(true);
+    try { await adminApi.deactivateStandardProductClassificationRule(id, reason.trim()); await load(); }
     catch (error) { showApiErrorAlert('標準ルールの無効化に失敗しました', error); }
-  }, [load]);
+    finally { savingRef.current = false; setIsSaving(false); }
+  }, [load, reason]);
 
   return { rules, keyword, setKeyword, productTypeId, setProductTypeId, priority, setPriority, reason, setReason, previewText, preview, create, deactivate, beginEdit, editingId, productTypeOptions, loading, loadError, load, isDirty, isSaving };
 }

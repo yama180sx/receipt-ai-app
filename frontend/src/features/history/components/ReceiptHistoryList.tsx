@@ -54,7 +54,7 @@ export function ReceiptHistoryList({
       sections={groupReceiptHistory(receipts)}
       keyExtractor={(item) => item.id.toString()}
       stickySectionHeadersEnabled={false}
-      renderSectionHeader={({ section }) => <Text style={styles.dayHeading}>{section.title}</Text>}
+      renderSectionHeader={({ section }) => <Text style={styles.dayHeading}>{section.title}（表示中 {section.data.length}件）</Text>}
       renderItem={({ item }) => {
         const isSelected = selectedReceiptId === item.id;
         const displayAmount = Math.round(item.totalAmount || 0);

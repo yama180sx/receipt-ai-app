@@ -15,6 +15,7 @@ import {
 
 type UseReceiptHistoryOptions = {
   currentMemberId: number;
+  initialReceiptId?: number;
 };
 
 /**
@@ -31,13 +32,15 @@ function requireHistoryResponse<T>(
   return response;
 }
 
-export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions) {
+export function useReceiptHistory({ currentMemberId, initialReceiptId }: UseReceiptHistoryOptions) {
   const isWide = useIsWideLayout();
 
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [listError, setListError] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const [categoryError, setCategoryError] = useState(false);
+  const [memberError, setMemberError] = useState(false);
   const [receipts, setReceipts] = useState<ReceiptDetail[]>([]);
   const [pagination, setPagination] = useState<ReceiptHistoryPaginationState>({
     items: [],
@@ -47,11 +50,12 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [selectedReceipt, setSelectedReceipt] = useState<ReceiptDetail | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
+  const [selectedMonth, setSelectedMonth] = useState(() => initialReceiptId ? '' : getCurrentYearMonth());
   const [selectedMember, setSelectedMember] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const receiptRequestIdRef = useRef(0);
+  const pendingReceiptId = useRef(initialReceiptId);
 
   const months = useMemo(() => getRecentYearMonths(6), []);
   const monthSelectOptions = useMonthSelectOptions(months, isWide);
@@ -78,7 +82,9 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     try {
       const { data } = requireHistoryResponse('/categories', await categoryApi.listCategories());
       setCategories(data);
+      setCategoryError(false);
     } catch (err) {
+      setCategoryError(true);
       showApiErrorAlert('エラー', err, 'カテゴリーの取得に失敗しました。');
     }
   }, []);
@@ -87,7 +93,9 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     try {
       const { data } = requireHistoryResponse('/family-groups/members', await receiptApi.getFamilyMembers());
       setMembers(data);
+      setMemberError(false);
     } catch (err) {
+      setMemberError(true);
       showApiErrorAlert('エラー', err, '世帯メンバーの取得に失敗しました。');
     }
   }, []);
@@ -113,13 +121,16 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
       }
       const res = requireHistoryResponse('/receipts', await receiptApi.listReceipts(getListParams()));
       if (requestId !== receiptRequestIdRef.current) return;
+      const targetId = pendingReceiptId.current ?? (!clearSelection ? selectedReceipt?.id : undefined);
+      const target = targetId ? (res.data.items.find((item) => item.id === targetId) ?? (await receiptApi.getReceipt(targetId)).data) : null;
+      if (requestId !== receiptRequestIdRef.current) return;
+      pendingReceiptId.current = undefined;
       const nextPage = replaceReceiptHistoryPage(res.data);
       setReceipts(nextPage.items);
       setPagination(nextPage);
 
-      if (!clearSelection && selectedReceipt) {
-        const updated = nextPage.items.find((r: ReceiptDetail) => r.id === selectedReceipt.id);
-        if (updated) setSelectedReceipt(updated);
+      if (target) {
+        setSelectedReceipt(target);
       } else if (isWide && nextPage.items.length > 0) {
         setSelectedReceipt(nextPage.items[0]);
       }
@@ -193,6 +204,10 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     loadingMore,
     listError,
     loadMoreError,
+    categoryError,
+    memberError,
+    fetchCategories,
+    fetchMembers,
     receipts,
     summary: pagination.summary,
     hasNext: canLoadMore(pagination),

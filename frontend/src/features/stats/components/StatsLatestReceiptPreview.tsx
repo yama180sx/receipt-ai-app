@@ -1,17 +1,23 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Text, TouchableOpacity, View } from 'react-native';
 import type { ReceiptDetail } from '../../../api/generated';
 import type { ReceiptImageSource } from '../../../utils/receiptImageSource';
 import { useStatsScreenStyles } from '../styles/statsScreenStyles';
+import { AppButton } from '../../../components/ui';
 
 type Props = {
   receipt: ReceiptDetail | null | undefined;
   imageSource: ReceiptImageSource | null | undefined;
+  imageLoading: boolean;
+  onRetryImage: () => void;
   onPress: () => void;
 };
 
-export const StatsLatestReceiptPreview: React.FC<Props> = ({ receipt, imageSource, onPress }) => {
+export const StatsLatestReceiptPreview: React.FC<Props> = ({ receipt, imageSource, imageLoading, onRetryImage, onPress }) => {
   const statsScreenStyles = useStatsScreenStyles();
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => { setImageFailed(false); }, [receipt?.id, imageSource]);
+  const failed = Boolean(receipt?.imagePath) && !imageLoading && (!imageSource || imageFailed);
   if (!receipt) {
     return (
       <View style={statsScreenStyles.noImageBox}>
@@ -21,14 +27,15 @@ export const StatsLatestReceiptPreview: React.FC<Props> = ({ receipt, imageSourc
   }
 
   return (
+    <View>
     <TouchableOpacity style={statsScreenStyles.receiptPreviewCard} onPress={onPress} accessibilityRole="button">
-      {imageSource ? <Image source={imageSource} style={statsScreenStyles.receiptImage} resizeMode="cover" /> : null}
+      {imageSource && !imageFailed ? <Image source={imageSource} style={statsScreenStyles.receiptImage} resizeMode="cover" onError={() => setImageFailed(true)} /> : null}
       <View style={statsScreenStyles.receiptInfoOverlay}>
         <View style={statsScreenStyles.receiptInfoMain}>
           <Text style={statsScreenStyles.receiptStoreName} numberOfLines={1}>
             {receipt.storeName || '店名不明'}
           </Text>
-          {!imageSource ? <Text style={statsScreenStyles.taxSubText}>画像なし</Text> : null}
+          {!imageSource || imageFailed ? <Text style={statsScreenStyles.taxSubText}>{imageLoading ? '画像を読み込み中…' : receipt.imagePath ? '画像を取得できませんでした' : '画像なし'}</Text> : null}
           {receipt.taxAmount ? (
             <Text style={statsScreenStyles.taxSubText}>
               外税 ¥{receipt.taxAmount.toLocaleString()}
@@ -40,5 +47,7 @@ export const StatsLatestReceiptPreview: React.FC<Props> = ({ receipt, imageSourc
         </Text>
       </View>
     </TouchableOpacity>
+    {failed ? <AppButton title="画像を再読み込み" variant="outline" size="sm" onPress={() => { setImageFailed(false); onRetryImage(); }} /> : null}
+    </View>
   );
 };

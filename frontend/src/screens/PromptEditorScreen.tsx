@@ -50,6 +50,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
         {editor.error ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{editor.error}</Text>
+            {!editor.isFormVisible ? <AppButton title="再読み込み" variant="outline" onPress={() => void editor.fetchPrompts()} /> : null}
           </View>
         ) : null}
 
@@ -65,6 +66,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
         ) : (
           <PromptEditorList
             templates={editor.templates}
+            disabled={editor.isMutating}
             onCreate={editor.openCreateForm}
             onEdit={editor.openEditForm}
             onActivate={(id) => void editor.handleActivate(id)}

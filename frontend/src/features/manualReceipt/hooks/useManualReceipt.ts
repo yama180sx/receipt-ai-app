@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { receiptApi } from '../../../api/receiptApi';
 import { showAlert } from '../../../utils/alertMessage';
+import { getApiErrorMessage } from '../../../utils/apiError';
+import { isValidReceiptDate } from '../../receipt/utils/receiptReviewButton';
 import type { FamilyMemberSummary } from '../../../api/generated';
 import { useAppSessionContext } from '../../app/contexts/AppSessionContext';
 
@@ -13,30 +15,34 @@ export type ManualReceiptItem = {
 };
 
 const emptyItem = (): ManualReceiptItem => ({ name: '', price: '', quantity: '1', categoryId: null });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
 
 export function useManualReceipt(onSaved: () => void) {
   const { currentMemberId, categories } = useAppSessionContext();
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [memberId, setMemberId] = useState<number | null>(currentMemberId);
   const [storeName, setStoreName] = useState('');
-  const [date, setDate] = useState(today);
+  const initialDate = useRef(today()).current;
+  const [date, setDate] = useState(initialDate);
   const [items, setItems] = useState<ManualReceiptItem[]>([emptyItem()]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [memberLoadError, setMemberLoadError] = useState(false);
+  const savingRef = useRef(false);
 
-  useEffect(() => {
-    void (async () => {
+  const loadMembers = useCallback(async () => {
+      setIsLoading(true);
       try {
         const response = await receiptApi.getFamilyMembers();
         if (response.success) setMembers(response.data);
+        setMemberLoadError(false);
       } catch {
-        showAlert('メンバー取得エラー', '世帯メンバーを取得できませんでした。画面を開き直してください。');
+        setMemberLoadError(true);
       } finally {
         setIsLoading(false);
       }
-    })();
   }, []);
+  useEffect(() => { void loadMembers(); }, [loadMembers]);
 
   const categoryOptions = useMemo(
     () => categories.map((category) => ({ label: category.name, value: category.id })),
@@ -47,10 +53,10 @@ export function useManualReceipt(onSaved: () => void) {
     [items]
   );
   const isDirty = useMemo(() => (
-    memberId !== currentMemberId || storeName !== '' || date !== today() ||
+    memberId !== currentMemberId || storeName !== '' || date !== initialDate ||
     items.length !== 1 || items[0]?.name !== '' || items[0]?.price !== '' ||
     items[0]?.quantity !== '1' || items[0]?.categoryId !== null
-  ), [currentMemberId, date, items, memberId, storeName]);
+  ), [currentMemberId, date, initialDate, items, memberId, storeName]);
 
   const updateItem = useCallback((index: number, key: keyof ManualReceiptItem, value: string | number | null) => {
     setItems((current) => current.map((item, itemIndex) => (
@@ -63,11 +69,12 @@ export function useManualReceipt(onSaved: () => void) {
   }, []);
 
   const save = useCallback(async () => {
-    if (!memberId || !storeName.trim() || !date.trim() || items.some((item) => !item.name.trim() || Number(item.price) < 0 || Number(item.quantity) <= 0)) {
+    if (savingRef.current || memberLoadError) return;
+    if (!memberId || !storeName.trim() || !isValidReceiptDate(date.trim()) || items.some((item) => !item.name.trim() || !item.price.trim() || !item.quantity.trim() || !Number.isFinite(Number(item.price)) || !Number.isFinite(Number(item.quantity)) || Number(item.price) < 0 || Number(item.quantity) <= 0)) {
       showAlert('入力内容を確認', '登録先、店舗名、購入日、商品名、金額、数量を入力してください。');
       return;
     }
-    setIsSaving(true);
+    savingRef.current = true; setIsSaving(true);
     try {
       await receiptApi.createManualReceipt({
         memberId,
@@ -79,12 +86,12 @@ export function useManualReceipt(onSaved: () => void) {
       });
       showAlert('登録しました', '手入力のレシートを保存しました。履歴で登録先メンバーを選ぶと確認できます。');
       onSaved();
-    } catch {
-      // axios interceptor/画面側の共通エラー処理が詳細を通知する。
+    } catch (error) {
+      showAlert('登録できませんでした', getApiErrorMessage(error, '入力内容を残しました。通信を確認してもう一度お試しください。'));
     } finally {
-      setIsSaving(false);
+      savingRef.current = false; setIsSaving(false);
     }
-  }, [date, items, memberId, onSaved, storeName]);
+  }, [date, items, memberId, memberLoadError, onSaved, storeName]);
 
-  return { members, memberId, setMemberId, storeName, setStoreName, date, setDate, items, isLoading, isSaving, isDirty, total, categoryOptions, updateItem, addItem, removeItem, save };
+  return { members, memberId, setMemberId, storeName, setStoreName, date, setDate, items, isLoading, isSaving, isDirty, total, categoryOptions, updateItem, addItem, removeItem, save, memberLoadError, loadMembers };
 }

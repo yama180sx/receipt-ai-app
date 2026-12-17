@@ -94,7 +94,9 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
                 <Text style={statsScreenStyles.sectionTitle}>最近の買い物</Text>
                 {stats.errors.monthly ? <StatsLoadError message="最近の買い物を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : <StatsLatestReceiptPreview
                   receipt={stats.data?.latestReceipt}
-                  imageSource={stats.latestReceiptImageSource}
+                  imageSource={stats.latestReceiptImage.source}
+                  imageLoading={stats.latestReceiptImage.loading}
+                  onRetryImage={stats.latestReceiptImage.retry}
                   onPress={() => stats.setMainModalVisible(true)}
                 />}
                 {stats.errors.categories ? <StatsLoadError message="カテゴリ一覧を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : null}

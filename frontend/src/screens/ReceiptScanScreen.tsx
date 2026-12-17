@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ReceiptScanForm,
@@ -14,6 +14,7 @@ import { DuplicateReceiptReview } from '../features/receipt/components/Duplicate
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 import { useThemeColors } from '../hooks/useThemeColors';
+import { useIsWideLayout } from '../hooks/useIsWideLayout';
 
 const s = colors.semantic.scan;
 
@@ -37,6 +38,7 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
   const scan = useReceiptScan({ initialData, categories, onSuccess: () => allowNavigationAfterSave(onSuccess), onCancel });
   const { screen } = useThemedLayout();
   const c = useThemeColors();
+  const isWide = useIsWideLayout();
   useEffect(() => onEditStateChange(scan.isDirty, scan.loading), [onEditStateChange, scan.isDirty, scan.loading]);
 
   return (
@@ -44,11 +46,19 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
       {scan.candidates && <DuplicateReceiptReview candidates={scan.candidates} currentImage={scan.imageSource} currentStore={scan.receiptData.storeName} currentPhone={scan.receiptData.storePhoneNumber ?? null} currentDate={scan.receiptData.purchaseDate} currentTotal={scan.totalOverride.trim() === '' ? scan.calculatedTotal : Number(scan.totalOverride)} onClose={scan.closeCandidates} onConfirm={scan.confirmCandidates} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ReceiptScanHeader onCancel={() => guardNavigation(onCancel)} scan={scan} />
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {isWide ? <View style={[styles.content, styles.contentWide]}>
+        <ScrollView style={styles.previewWide} showsVerticalScrollIndicator={false}>
           <ReceiptScanPreview showDuplicate={scan.showDuplicate} imageSource={scan.imageSource} imageLoading={scan.imageLoading} imageAvailable={scan.imageAvailable} onRetryImage={scan.retryImage} />
+        </ScrollView>
+        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <ReceiptScanForm scan={scan} />
           <ReceiptScanItemList scan={scan} />
         </ScrollView>
+        </View> : <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <ReceiptScanPreview showDuplicate={scan.showDuplicate} imageSource={scan.imageSource} imageLoading={scan.imageLoading} imageAvailable={scan.imageAvailable} onRetryImage={scan.retryImage} />
+          <ReceiptScanForm scan={scan} />
+          <ReceiptScanItemList scan={scan} />
+        </ScrollView>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -57,4 +67,7 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
 const styles = StyleSheet.create({
   containerScan: { backgroundColor: s.background },
   scrollView: { flex: 1 },
+  content: { flex: 1 },
+  contentWide: { flexDirection: 'row' },
+  previewWide: { flex: 1, maxWidth: 500 },
 });

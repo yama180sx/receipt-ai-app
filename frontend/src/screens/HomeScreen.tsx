@@ -19,6 +19,7 @@ import { useIsWideLayout } from '../hooks/useIsWideLayout';
 interface HomeScreenProps {
   onAnalysisReady: (data: ReceiptScanInitialData) => void;
   onGoToHistory: () => void;
+  onGoToReceipt: (receiptId: number) => void;
   onGoToStats: () => void;
   onGoToReceiptTray: () => void;
   onGoToSettlement?: () => void;
@@ -34,6 +35,7 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onAnalysisReady: _onAnalysisReady,
   onGoToHistory,
+  onGoToReceipt,
   onGoToStats,
   onGoToReceiptTray,
   onGoToSettlement,
@@ -47,7 +49,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const homeScreenStyles = useHomeScreenStyles();
   const isWide = useIsWideLayout({ breakpoint: 1050 });
   const tray = useReceiptTray();
-  const { latestReceipt, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh } = useHomeDashboard(currentMemberId);
+  const { latestReceipts, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh } = useHomeDashboard();
   const upload = useReceiptUpload({
     currentMemberId,
     onUploadAccepted: () => tray.refresh({ afterCurrent: true }),
@@ -70,9 +72,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     loading={loading}
     latestError={latestError}
     onRetry={() => void refresh()}
-    latestReceipt={latestReceipt}
+    latestReceipts={latestReceipts}
     onGoToReceiptTray={onGoToReceiptTray}
     onGoToHistory={onGoToHistory}
+    onGoToReceipt={onGoToReceipt}
     onGoToStats={onGoToStats}
     onGoToSettlement={onGoToSettlement}
     onGoToAdminMenu={onGoToAdminMenu}

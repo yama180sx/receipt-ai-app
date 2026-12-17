@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import type { CategorySummary, ReceiptDetail } from '../../../types/receipt';
 import type { ReceiptForSplitEditor } from '../../../types/settlement';
@@ -9,6 +9,9 @@ import { ReceiptDetailImagePanel } from './ReceiptDetailImagePanel';
 import { ReceiptDetailItemList } from './ReceiptDetailItemList';
 import { ProductClassificationCorrectionModal } from '../../../components/ProductClassificationCorrectionModal';
 import { useReceiptDetailStyles } from '../styles/receiptDetailStyles';
+import { AppButton } from '../../../components/ui';
+import { receiptApi } from '../../../api';
+import type { FamilyMemberSummary } from '../../../api/generated';
 
 export interface ReceiptDetailComponentProps {
   receipt: ReceiptDetail | null | undefined;
@@ -19,6 +22,7 @@ export interface ReceiptDetailComponentProps {
   onSaveSuccess?: () => void;
   onGoToSplitEditor?: (receipt: ReceiptForSplitEditor) => void;
   onEditStateChange?: (hasChanges: boolean, isSaving: boolean) => void;
+  familyMembers?: FamilyMemberSummary[];
 }
 
 /** Issue #100-12 (#436): レシート詳細 — 表示・編集の orchestrator */
@@ -31,13 +35,23 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
   onSaveSuccess,
   onGoToSplitEditor,
   onEditStateChange,
+  familyMembers,
 }) => {
   const styles = useReceiptDetailStyles();
   const detail = useReceiptDetail({ receipt, categories, fullWidth, onSaveSuccess });
+  const [compareImage, setCompareImage] = useState(false);
+  const [loadedMembers, setLoadedMembers] = useState<FamilyMemberSummary[]>([]);
+  useEffect(() => {
+    if (familyMembers || !receipt?.memberId) return;
+    let active = true;
+    void receiptApi.getFamilyMembers().then((response) => { if (active) setLoadedMembers(response.data); }).catch(() => { if (active) setLoadedMembers([]); });
+    return () => { active = false; };
+  }, [familyMembers, receipt?.memberId]);
+  useEffect(() => { setCompareImage(false); }, [receipt?.id]);
 
   useEffect(() => {
-    onEditStateChange?.(detail.hasChanges, detail.isEditing && detail.loading);
-  }, [onEditStateChange, detail.hasChanges, detail.isEditing, detail.loading]);
+    onEditStateChange?.(detail.hasChanges || detail.correctionDirty, (detail.isEditing && detail.loading) || detail.correctionLoading);
+  }, [onEditStateChange, detail.hasChanges, detail.isEditing, detail.loading, detail.correctionDirty, detail.correctionLoading]);
   useEffect(() => () => onEditStateChange?.(false, false), [onEditStateChange]);
 
   if (!detail.receipt || !detail.editData) {
@@ -55,7 +69,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
       contentContainerStyle={{ flexGrow: 1 }}
     >
       <View style={detail.isWide ? styles.wideContentWrapper : styles.mobileContentWrapper}>
-        {detail.isWide && detail.isEditing ? <ReceiptDetailImagePanel
+        {detail.isWide && (detail.isEditing || compareImage) ? <ReceiptDetailImagePanel
           receipt={detail.receipt}
           imageSource={detail.imageSourceWithCache}
           loading={detail.imageLoading}
@@ -80,12 +94,14 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             onSave={() => void detail.handleSave()}
             onGoToSplitEditor={onGoToSplitEditor}
           />
+          {!detail.isEditing && detail.isWide && detail.receipt.imagePath ? <AppButton title={compareImage ? '画像と明細の比較を閉じる' : '画像と明細を見比べる'} variant="outline" size="sm" onPress={() => setCompareImage((value) => !value)} /> : null}
 
           <ReceiptDetailHeader
             isEditing={detail.isEditing}
             receipt={detail.receipt}
             editData={detail.editData}
             displayTotal={detail.displayTotal}
+            payerName={(familyMembers ?? loadedMembers).find((member) => member.id === detail.receipt?.memberId)?.name}
             onUpdateField={detail.updateEditField}
           />
 
@@ -107,7 +123,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             onSplitDraftChange={detail.updateSplitDraft}
             onConfirmSplits={detail.confirmSplits}
           />
-          {!detail.isEditing ? <ReceiptDetailImagePanel
+          {!detail.isEditing && !(detail.isWide && compareImage) ? <ReceiptDetailImagePanel
             receipt={detail.receipt}
             imageSource={detail.imageSourceWithCache}
             loading={detail.imageLoading}

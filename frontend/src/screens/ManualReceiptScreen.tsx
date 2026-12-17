@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AppBackButton } from '../components/ui';
+import { AppBackButton, AppButton } from '../components/ui';
 import { useAppSessionContext } from '../features/app/contexts/AppSessionContext';
 import { ManualReceiptForm, useManualReceipt } from '../features/manualReceipt';
 import { colors } from '../theme/colors';
@@ -43,6 +43,7 @@ export function ManualReceiptScreen({ onBack, onDenied }: Props) {
       </View>
       <ScrollView contentContainerStyle={screenLayout.scrollContent} keyboardShouldPersistTaps="handled">
         <Text style={[styles.description, { color: c.text.muted }]}>AI解析を使わず、選択した世帯メンバーのレシートを手入力で登録します。</Text>
+        {form.memberLoadError ? <View style={screenLayout.scrollContent}><Text style={{ color: c.text.main }}>メンバーを取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void form.loadMembers()} /></View> : null}
         <ManualReceiptForm form={form} />
       </ScrollView>
     </View>

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
 import { colors } from '../../../theme/colors';
@@ -19,8 +19,16 @@ export function PrimaryNavigation({ sidebar = false }: { sidebar?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const c = useThemeColors();
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    setKeyboardVisible(Keyboard.isVisible());
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const visibleLinks = links;
-  if (pathname.startsWith('/scan/') || pathname.includes('/split')) return null;
+  if (pathname.startsWith('/scan/') || pathname.includes('/split') || (!sidebar && keyboardVisible)) return null;
 
   return (
     <SafeAreaView edges={sidebar ? [] : ['bottom']} style={[styles.safe, sidebar && styles.sidebar, { backgroundColor: c.surface, borderColor: c.border }]}>
