@@ -363,6 +363,9 @@ export async function findItemForProductClassificationReclassificationInTx(
   itemId: number,
   familyGroupId: number
 ) {
+  // Lock before reading classification so a concurrent manual correction cannot
+  // be overwritten using a stale status read.
+  await tx.$queryRaw`SELECT i.id FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE i.id = ${itemId} AND r."familyGroupId" = ${familyGroupId} FOR UPDATE OF i`;
   return tx.item.findFirst({
     where: { id: itemId, receipt: { familyGroupId } },
     include: {
@@ -385,18 +388,72 @@ export async function createProductClassificationReclassificationRun(
   input: {
     familyGroupId: number;
     actorMemberId: number;
+    requestId?: string;
     targetStatuses: ProductTypeStatus[];
     startDate?: Date;
     endDate?: Date;
     limit: number;
     selectedCount: number;
+    targetItemIds: number[];
   }
 ) {
   return prisma.productClassificationReclassificationRun.create({
     data: {
       ...input,
+      recoveryEnabled: true,
       status: ProductClassificationReclassificationRunStatus.COMPLETED,
     },
+    include: { itemAudits: { orderBy: { id: 'asc' } } },
+  });
+}
+
+export async function lockReclassificationRunInTx(tx: PrismaTx, runId: number, familyGroupId: number) {
+  await tx.$queryRaw`SELECT id FROM "ProductClassificationReclassificationRun" WHERE id = ${runId} AND "familyGroupId" = ${familyGroupId} FOR UPDATE`;
+  return tx.productClassificationReclassificationRun.findFirst({ where: { id: runId, familyGroupId } });
+}
+
+export async function advanceReclassificationRunInTx(
+  tx: PrismaTx, runId: number, outcome: 'updated' | 'unchanged', isLast: boolean,
+) {
+  return tx.productClassificationReclassificationRun.update({
+    where: { id: runId },
+    data: {
+      nextItemIndex: { increment: 1 },
+      ...(outcome === 'updated' ? { updatedCount: { increment: 1 } } : { unchangedCount: { increment: 1 } }),
+      ...(isLast ? { completedAt: new Date(), status: ProductClassificationReclassificationRunStatus.COMPLETED } : {}),
+    },
+    include: { itemAudits: { orderBy: { id: 'asc' } } },
+  });
+}
+
+export async function finishEmptyReclassificationRunInTx(tx: PrismaTx, runId: number) {
+  return tx.productClassificationReclassificationRun.update({
+    where: { id: runId },
+    data: { completedAt: new Date(), status: ProductClassificationReclassificationRunStatus.COMPLETED },
+    include: { itemAudits: { orderBy: { id: 'asc' } } },
+  });
+}
+
+export async function getReclassificationRun(familyGroupId: number, runId: number) {
+  return prisma.productClassificationReclassificationRun.findFirst({
+    where: { id: runId, familyGroupId },
+    include: { itemAudits: { orderBy: { id: 'asc' } } },
+  });
+}
+
+export async function listProductClassificationReclassificationRuns(familyGroupId: number) {
+  return prisma.productClassificationReclassificationRun.findMany({
+    where: { familyGroupId },
+    orderBy: { id: 'desc' },
+    take: 10,
+    include: { itemAudits: { orderBy: { id: 'asc' } } },
+  });
+}
+
+export async function findProductClassificationReclassificationRunByRequest(familyGroupId: number, requestId: string) {
+  return prisma.productClassificationReclassificationRun.findFirst({
+    where: { familyGroupId, requestId },
+    include: { itemAudits: { orderBy: { id: 'asc' } } },
   });
 }
 

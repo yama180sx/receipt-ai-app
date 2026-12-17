@@ -1,39 +1,43 @@
 import {
   ProductClassificationReclassificationItemOutcome,
-  ProductClassificationReclassificationRunStatus,
   ProductTypeStatus,
 } from '#prisma';
 import { runInTransaction, type PrismaTx } from '../../utils/prismaTransaction';
 import { updateItemCategoryInTx } from '../../repositories/receiptRepository';
 import {
-  completeProductClassificationReclassificationRun,
   createProductClassificationReclassificationItemAuditInTx,
   createProductClassificationReclassificationRun,
   findItemForProductClassificationReclassificationInTx,
   findItemsForProductClassificationReclassification,
+  findProductClassificationReclassificationRunByRequest,
+  listProductClassificationReclassificationRuns,
+  lockReclassificationRunInTx,
+  advanceReclassificationRunInTx,
+  finishEmptyReclassificationRunInTx,
+  getReclassificationRun,
   replaceProductClassificationCandidatesInTx,
 } from '../../repositories/productClassificationRepository';
 import {
   classifyItemWithSimilarityCandidates,
   toProductClassificationCandidateInputs,
 } from './productClassificationService';
+import { AppError } from '../../utils/appError';
 
 const reclassifiableStatuses = new Set<ProductTypeStatus>([
   ProductTypeStatus.UNCLASSIFIED,
   ProductTypeStatus.NEEDS_REVIEW,
 ]);
 
+export async function listReclassificationRuns(familyGroupId: number) {
+  return listProductClassificationReclassificationRuns(familyGroupId);
+}
+
 export type ProductClassificationReclassificationInput = {
+  requestId?: string;
   statuses: ProductTypeStatus[];
   startDate?: Date;
   endDate?: Date;
   limit: number;
-};
-
-type ReclassificationCounts = {
-  updatedCount: number;
-  unchangedCount: number;
-  failedCount: number;
 };
 
 function classificationChanged(
@@ -124,38 +128,9 @@ async function reclassifyItemInTx(
   return 'updated';
 }
 
-async function recordFailedItem(
-  runId: number,
-  itemId: number,
-  familyGroupId: number,
-  error: unknown
-) {
-  const message = error instanceof Error ? error.message.slice(0, 500) : 'Reclassification failed';
-  await runInTransaction(async (tx) => {
-    const item = await findItemForProductClassificationReclassificationInTx(tx, itemId, familyGroupId);
-    if (!item) return;
-    await createProductClassificationReclassificationItemAuditInTx(tx, {
-      runId,
-      itemId,
-      outcome: ProductClassificationReclassificationItemOutcome.FAILED,
-      previousCategoryId: item.categoryId,
-      nextCategoryId: item.categoryId,
-      previousStandardCategoryId: item.standardCategoryId,
-      nextStandardCategoryId: item.standardCategoryId,
-      previousProductTypeId: item.productTypeId,
-      nextProductTypeId: item.productTypeId,
-      previousProductTypeStatus: item.productTypeStatus,
-      nextProductTypeStatus: item.productTypeStatus,
-      previousClassificationSource: item.classificationSource,
-      nextClassificationSource: item.classificationSource,
-      errorMessage: message,
-    });
-  });
-}
-
 /**
  * 未確定の既存明細だけを、通常取込と同じ完全一致・類似候補の規則で再評価する。
- * 明細ごとにトランザクションを分け、1件の失敗で他の再分類結果を失わない。
+ * 明細ごとに結果と進捗を確定し、失敗時は同じ明細から再開する。
  */
 export async function reclassifyProductClassificationItems(
   familyGroupId: number,
@@ -163,45 +138,76 @@ export async function reclassifyProductClassificationItems(
   input: ProductClassificationReclassificationInput
 ) {
   const statuses = input.statuses.filter((status) => reclassifiableStatuses.has(status));
-  const targets = await findItemsForProductClassificationReclassification({
+  const previous = async () => {
+    if (!input.requestId) return null;
+    const run = await findProductClassificationReclassificationRunByRequest(familyGroupId, input.requestId);
+    if (!run) return null;
+    const sameDate = (a: Date | null, b: Date | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+    if (run.actorMemberId !== actorMemberId || run.limit !== input.limit ||
+        !sameDate(run.startDate, input.startDate) || !sameDate(run.endDate, input.endDate) ||
+        run.targetStatuses.length !== statuses.length || !statuses.every((s) => run.targetStatuses.includes(s))) {
+      throw new AppError('同じ実行IDを異なる条件で使用できません。', 409);
+    }
+    return run;
+  };
+  const existing = await previous();
+  if (existing?.completedAt || (existing && !existing.recoveryEnabled)) return existing;
+  const targets = existing ? [] : await findItemsForProductClassificationReclassification({
     familyGroupId,
     statuses,
     startDate: input.startDate,
     endDate: input.endDate,
     limit: input.limit,
   });
-  const run = await createProductClassificationReclassificationRun({
+  let run = existing;
+  try {
+    if (!run) {
+    run = await createProductClassificationReclassificationRun({
     familyGroupId,
     actorMemberId,
+    requestId: input.requestId,
     targetStatuses: statuses,
     startDate: input.startDate,
     endDate: input.endDate,
     limit: input.limit,
     selectedCount: targets.length,
-  });
-  const counts: ReclassificationCounts = { updatedCount: 0, unchangedCount: 0, failedCount: 0 };
-
-  for (const target of targets) {
-    try {
-      const outcome = await runInTransaction((tx) =>
-        reclassifyItemInTx(tx, run.id, target.id, familyGroupId)
-      );
-      if (outcome === 'updated') counts.updatedCount += 1;
-      else counts.unchangedCount += 1;
-    } catch (error) {
-      counts.failedCount += 1;
-      try {
-        await recordFailedItem(run.id, target.id, familyGroupId, error);
-      } catch {
-        // 元の失敗を隠さず、runのfailedCountで確認できるようにする。
-      }
+    targetItemIds: targets.map((target) => target.id),
+    });
+    }
+  } catch (error: unknown) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+      const duplicate = await previous();
+      if (duplicate?.completedAt || (duplicate && !duplicate.recoveryEnabled)) return duplicate;
+      if (duplicate) run = duplicate;
+      else throw new AppError('この世帯では再分類が実行中です。実行履歴を確認してください。', 409);
+    } else {
+      throw error;
     }
   }
+  if (!run) throw new AppError('再分類の実行を取得できません。', 500);
+  return resumeReclassificationRun(familyGroupId, run.id);
+}
 
-  return completeProductClassificationReclassificationRun(run.id, {
-    ...counts,
-    status: counts.failedCount > 0
-      ? ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE
-      : ProductClassificationReclassificationRunStatus.COMPLETED,
-  });
+/** 世帯管理者が保存済みの実行を、明細位置を保って再開する。 */
+export async function resumeReclassificationRun(familyGroupId: number, runId: number) {
+  for (;;) {
+    const finished = await runInTransaction(async (tx) => {
+      const current = await lockReclassificationRunInTx(tx, runId, familyGroupId);
+      if (!current) throw new AppError('再分類の実行が見つかりません。', 404);
+      if (current.completedAt) return true;
+      if (!current.recoveryEnabled) throw new AppError('この実行は自動再開に対応していません。', 409);
+      if (current.nextItemIndex >= current.targetItemIds.length) {
+        await finishEmptyReclassificationRunInTx(tx, runId);
+        return true;
+      }
+      const outcome = await reclassifyItemInTx(tx, runId, current.targetItemIds[current.nextItemIndex], familyGroupId);
+      const last = current.nextItemIndex + 1 === current.targetItemIds.length;
+      await advanceReclassificationRunInTx(tx, runId, outcome, last);
+      return last;
+    });
+    if (finished) break;
+  }
+  const completed = await getReclassificationRun(familyGroupId, runId);
+  if (!completed) throw new AppError('再分類の実行が見つかりません。', 404);
+  return completed;
 }

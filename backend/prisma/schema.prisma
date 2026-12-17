@@ -567,6 +567,10 @@ model ProductClassificationLearningDataAudit {
 model ProductClassificationReclassificationRun {
   id             Int                                              @id @default(autoincrement())
   familyGroupId  Int
+  requestId      String?
+  recoveryEnabled Boolean                                         @default(false)
+  targetItemIds  Int[]                                            @default([])
+  nextItemIndex  Int                                              @default(0)
   familyGroup    FamilyGroup                                      @relation(fields: [familyGroupId], references: [id], onDelete: Cascade)
   actorMemberId  Int
   actorMember    FamilyMember                                     @relation(fields: [actorMemberId], references: [id], onDelete: Restrict)
@@ -584,6 +588,7 @@ model ProductClassificationReclassificationRun {
   itemAudits     ProductClassificationReclassificationItemAudit[]
 
   @@index([familyGroupId, createdAt])
+  @@unique([familyGroupId, requestId])
   @@index([actorMemberId])
 }
 

@@ -144,6 +144,25 @@ paths:
                         $ref: '#/components/schemas/ProductClassificationLearningData'
 
   /admin/product-classification/reclassification-runs:
+    get:
+      tags: [product-classification]
+      summary: 世帯内の再分類実行履歴を取得（管理者）
+      description: 新しい順に最大10件を返す。completedAtがnullの場合は処理中または途中で中断された可能性がある。
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductClassificationReclassificationRun'
     post:
       tags: [product-classification]
       summary: 世帯内の既存明細を再分類（管理者）
@@ -158,6 +177,30 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateProductClassificationReclassificationRunRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProductClassificationReclassificationRun'
+
+  /admin/product-classification/reclassification-runs/{runId}/resume:
+    post:
+      tags: [product-classification]
+      summary: 世帯内の再分類実行を再開（管理者）
+      description: 保存済みの対象と進捗から再開する。完了済みなら結果を返す。旧形式の実行は再開できない。
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
       responses:
         '200':
           description: OK
@@ -1888,6 +1931,11 @@ components:
     CreateProductClassificationReclassificationRunRequest:
       type: object
       properties:
+        requestId:
+          type: string
+          minLength: 16
+          maxLength: 128
+          description: 再送時に同一の実行を識別するクライアント生成ID。同じIDを別の条件で再利用しない。
         statuses:
           type: array
           description: 対象にする未確定状態。省略時は unclassified と needs_review。
@@ -1941,10 +1989,15 @@ components:
 
     ProductClassificationReclassificationRun:
       type: object
-      required: [id, statuses, limit, selectedCount, updatedCount, unchangedCount, failedCount, status, createdAt, completedAt, itemAudits]
+      required: [id, statuses, limit, selectedCount, updatedCount, unchangedCount, failedCount, status, createdAt, completedAt, itemAudits, recoveryEnabled]
       properties:
         id:
           type: integer
+        recoveryEnabled:
+          type: boolean
+        requestId:
+          type: string
+          nullable: true
         statuses:
           type: array
           items:

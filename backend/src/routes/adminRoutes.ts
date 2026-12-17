@@ -4,6 +4,8 @@ import { isAdmin } from '../middleware/authMiddleware';
 import { requireGlobalAiBudgetManager } from '../middleware/globalAiBudgetManagerMiddleware';
 import {
   createProductClassificationReclassificationRun,
+  getProductClassificationReclassificationRuns,
+  resumeProductClassificationReclassificationRun,
   createStandardProductClassificationRules,
   deactivateStandardProductClassificationRules,
   getStandardProductClassificationRules,
@@ -41,6 +43,8 @@ router.patch('/prompts/:id/activate', adminController.activatePrompt); // 切り
 router.delete('/prompts/:id', adminController.deletePrompt);         // 削除
 
 // [Issue #114-5] 既存データを書き換える操作は管理者に限定する。
+router.get('/product-classification/reclassification-runs', getProductClassificationReclassificationRuns);
+router.post('/product-classification/reclassification-runs/:runId/resume', resumeProductClassificationReclassificationRun);
 router.post(
   '/product-classification/reclassification-runs',
   validate(productClassificationReclassificationSchema),

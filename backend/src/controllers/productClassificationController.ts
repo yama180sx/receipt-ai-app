@@ -5,7 +5,7 @@ import { AppError } from '../utils/appError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { sendSuccess } from '../utils/sendApiResponse';
 import { mapProductClassificationLearningData } from '../mappers/productClassificationMapper';
-import { reclassifyProductClassificationItems } from '../services/productClassification/productClassificationReclassificationService';
+import { listReclassificationRuns, reclassifyProductClassificationItems, resumeReclassificationRun } from '../services/productClassification/productClassificationReclassificationService';
 import {
   createStandardProductClassificationRule,
   deactivateStandardProductClassificationRule,
@@ -32,11 +32,11 @@ export const deactivateProductClassificationLearningData = asyncHandler(async (r
   ])[0]);
 });
 
-export const createProductClassificationReclassificationRun = asyncHandler(async (req, res) => {
-  const { familyGroupId, memberId } = requireTenantContext();
-  const run = await reclassifyProductClassificationItems(familyGroupId, memberId, req.body);
-  sendSuccess(res, {
+function mapReclassificationRun(run: Awaited<ReturnType<typeof reclassifyProductClassificationItems>>) {
+  return {
     id: run.id,
+    recoveryEnabled: run.recoveryEnabled,
+    requestId: run.requestId,
     statuses: run.targetStatuses.map((status) => status.toLowerCase()),
     startDate: run.startDate,
     endDate: run.endDate,
@@ -60,7 +60,26 @@ export const createProductClassificationReclassificationRun = asyncHandler(async
       errorMessage: audit.errorMessage,
       createdAt: audit.createdAt,
     })),
-  });
+  };
+}
+
+export const getProductClassificationReclassificationRuns = asyncHandler(async (_req, res) => {
+  const { familyGroupId } = requireTenantContext();
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, (await listReclassificationRuns(familyGroupId)).map(mapReclassificationRun));
+});
+
+export const createProductClassificationReclassificationRun = asyncHandler(async (req, res) => {
+  const { familyGroupId, memberId } = requireTenantContext();
+  const run = await reclassifyProductClassificationItems(familyGroupId, memberId, req.body);
+  sendSuccess(res, mapReclassificationRun(run));
+});
+
+export const resumeProductClassificationReclassificationRun = asyncHandler(async (req, res) => {
+  const { familyGroupId } = requireTenantContext();
+  const runId = Number(getRouteParam(req, 'runId'));
+  if (!Number.isSafeInteger(runId) || runId < 1) throw new AppError('InvalidReclassificationRunId', 400);
+  sendSuccess(res, mapReclassificationRun(await resumeReclassificationRun(familyGroupId, runId)));
 });
 
 function mapStandardRule(rule: Awaited<ReturnType<typeof createStandardProductClassificationRule>>) {
