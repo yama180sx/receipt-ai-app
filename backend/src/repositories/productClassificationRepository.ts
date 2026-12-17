@@ -413,14 +413,14 @@ export async function lockReclassificationRunInTx(tx: PrismaTx, runId: number, f
 }
 
 export async function advanceReclassificationRunInTx(
-  tx: PrismaTx, runId: number, outcome: 'updated' | 'unchanged', isLast: boolean,
+  tx: PrismaTx, runId: number, outcome: 'updated' | 'unchanged' | 'failed', isLast: boolean, hadFailures = false,
 ) {
   return tx.productClassificationReclassificationRun.update({
     where: { id: runId },
     data: {
       nextItemIndex: { increment: 1 },
-      ...(outcome === 'updated' ? { updatedCount: { increment: 1 } } : { unchangedCount: { increment: 1 } }),
-      ...(isLast ? { completedAt: new Date(), status: ProductClassificationReclassificationRunStatus.COMPLETED } : {}),
+      ...(outcome === 'updated' ? { updatedCount: { increment: 1 } } : outcome === 'failed' ? { failedCount: { increment: 1 } } : { unchangedCount: { increment: 1 } }),
+      ...(isLast ? { completedAt: new Date(), status: hadFailures || outcome === 'failed' ? ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE : ProductClassificationReclassificationRunStatus.COMPLETED } : {}),
     },
     include: { itemAudits: { orderBy: { id: 'asc' } } },
   });

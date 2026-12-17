@@ -191,7 +191,10 @@ export async function reclassifyProductClassificationItems(
 /** 世帯管理者が保存済みの実行を、明細位置を保って再開する。 */
 export async function resumeReclassificationRun(familyGroupId: number, runId: number) {
   for (;;) {
-    const finished = await runInTransaction(async (tx) => {
+    let attempted: { index: number; itemId: number } | undefined;
+    let finished: boolean;
+    try {
+      finished = await runInTransaction(async (tx) => {
       const current = await lockReclassificationRunInTx(tx, runId, familyGroupId);
       if (!current) throw new AppError('再分類の実行が見つかりません。', 404);
       if (current.completedAt) return true;
@@ -200,11 +203,37 @@ export async function resumeReclassificationRun(familyGroupId: number, runId: nu
         await finishEmptyReclassificationRunInTx(tx, runId);
         return true;
       }
-      const outcome = await reclassifyItemInTx(tx, runId, current.targetItemIds[current.nextItemIndex], familyGroupId);
+      attempted = { index: current.nextItemIndex, itemId: current.targetItemIds[current.nextItemIndex] };
+      const outcome = await reclassifyItemInTx(tx, runId, attempted.itemId, familyGroupId);
       const last = current.nextItemIndex + 1 === current.targetItemIds.length;
-      await advanceReclassificationRunInTx(tx, runId, outcome, last);
+      await advanceReclassificationRunInTx(tx, runId, outcome, last, current.failedCount > 0);
       return last;
-    });
+      });
+    } catch (error: unknown) {
+      if (!attempted) throw error;
+      const failed = attempted;
+      finished = await runInTransaction(async (tx) => {
+        const current = await lockReclassificationRunInTx(tx, runId, familyGroupId);
+        if (!current) throw new AppError('再分類の実行が見つかりません。', 404);
+        if (current.completedAt) return true;
+        if (current.nextItemIndex !== failed.index) return false;
+        const item = await findItemForProductClassificationReclassificationInTx(tx, failed.itemId, familyGroupId);
+        if (item) {
+          await createProductClassificationReclassificationItemAuditInTx(tx, {
+            runId, itemId: item.id, outcome: ProductClassificationReclassificationItemOutcome.FAILED,
+            previousCategoryId: item.categoryId, nextCategoryId: item.categoryId,
+            previousStandardCategoryId: item.standardCategoryId, nextStandardCategoryId: item.standardCategoryId,
+            previousProductTypeId: item.productTypeId, nextProductTypeId: item.productTypeId,
+            previousProductTypeStatus: item.productTypeStatus, nextProductTypeStatus: item.productTypeStatus,
+            previousClassificationSource: item.classificationSource, nextClassificationSource: item.classificationSource,
+            errorMessage: error instanceof Error ? error.message.slice(0, 500) : 'Reclassification failed',
+          });
+        }
+        const last = current.nextItemIndex + 1 === current.targetItemIds.length;
+        await advanceReclassificationRunInTx(tx, runId, 'failed', last, true);
+        return last;
+      });
+    }
     if (finished) break;
   }
   const completed = await getReclassificationRun(familyGroupId, runId);

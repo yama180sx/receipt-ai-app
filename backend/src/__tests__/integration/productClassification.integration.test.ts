@@ -127,6 +127,12 @@ describe.skipIf(!shouldRunDbIntegration())('Product classification regression (#
       const response = await request(app).post(`/api/admin/product-classification/reclassification-runs/${run.id}/resume`)
         .set('Authorization', `Bearer ${userToken}`);
       expect(response.status).toBe(403);
+      await runInTransaction(async (tx) => {
+        await lockReclassificationRunInTx(tx, run.id, familyGroupId);
+        await advanceReclassificationRunInTx(tx, run.id, 'failed', true);
+      });
+      const failed = await prisma.productClassificationReclassificationRun.findUniqueOrThrow({ where: { id: run.id } });
+      expect(failed).toMatchObject({ nextItemIndex: 1, failedCount: 1, status: ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE });
     } finally {
       await prisma.productClassificationReclassificationRun.delete({ where: { id: run.id } });
     }

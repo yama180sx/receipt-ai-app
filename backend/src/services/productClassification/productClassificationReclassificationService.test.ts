@@ -61,7 +61,7 @@ describe('reclassifyProductClassificationItems', () => {
     repositoryMocks.createProductClassificationReclassificationRun.mockResolvedValue({ id: 71 });
     repositoryMocks.lockReclassificationRunInTx.mockResolvedValue({ id: 71, recoveryEnabled: true, completedAt: null, nextItemIndex: 0, targetItemIds: [10] });
     repositoryMocks.advanceReclassificationRunInTx.mockImplementation(async (_tx, _id, outcome) => {
-      repositoryMocks.getReclassificationRun.mockResolvedValue({ updatedCount: outcome === 'updated' ? 1 : 0, unchangedCount: outcome === 'unchanged' ? 1 : 0, failedCount: 0, status: ProductClassificationReclassificationRunStatus.COMPLETED });
+      repositoryMocks.getReclassificationRun.mockResolvedValue({ updatedCount: outcome === 'updated' ? 1 : 0, unchangedCount: outcome === 'unchanged' ? 1 : 0, failedCount: outcome === 'failed' ? 1 : 0, status: outcome === 'failed' ? ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE : ProductClassificationReclassificationRunStatus.COMPLETED });
     });
     repositoryMocks.findItemForProductClassificationReclassificationInTx.mockResolvedValue(item());
     repositoryMocks.completeProductClassificationReclassificationRun.mockImplementation(
@@ -196,15 +196,16 @@ describe('reclassifyProductClassificationItems', () => {
     expect(result).toMatchObject({ updatedCount: 0, unchangedCount: 1, failedCount: 0 });
   });
 
-  it('leaves the current item pending when its transaction fails', async () => {
+  it('records an item failure and advances without repeating the item', async () => {
     repositoryMocks.findItemForProductClassificationReclassificationInTx
       .mockRejectedValueOnce(new Error('database timeout'))
       .mockResolvedValueOnce(item());
 
-    await expect(reclassifyProductClassificationItems(1, 1, {
+    const result = await reclassifyProductClassificationItems(1, 1, {
       statuses: [ProductTypeStatus.UNCLASSIFIED],
       limit: 100,
-    })).rejects.toThrow('database timeout');
-    expect(repositoryMocks.advanceReclassificationRunInTx).not.toHaveBeenCalled();
+    });
+    expect(repositoryMocks.createProductClassificationReclassificationItemAuditInTx).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome: ProductClassificationReclassificationItemOutcome.FAILED }));
+    expect(result).toMatchObject({ failedCount: 1, status: ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE });
   });
 });
