@@ -71,10 +71,28 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
           <AppFormField label="最大件数（1〜500）" error={reclassification.validationError ?? undefined}>
             <AppTextInput value={reclassification.limit} onChangeText={reclassification.setLimit} keyboardType="number-pad" />
           </AppFormField>
-          <AppButton title="再分類を実行" variant="dangerFilled" fullWidth loading={reclassification.running} onPress={confirmRun} />
+          {reclassification.storageError ? <Text style={styles.noticeText}>実行情報を保存できません。アプリを再起動してからお試しください。</Text> : null}
+          {reclassification.pending ? <Text style={styles.noticeText}>前回の実行結果を確認中です。再送時は前回の条件を使用し、別の実行を開始しません。</Text> : null}
+          <AppButton title={reclassification.pending ? '前回の実行を確認' : '再分類を実行'} variant="dangerFilled" fullWidth loading={reclassification.running} disabled={!reclassification.storageReady || reclassification.storageError} onPress={confirmRun} />
         </View>
 
         {reclassification.result ? <ResultView result={reclassification.result} /> : null}
+        <View style={cardStyles.section}>
+          <Text style={styles.resultTitle}>最近の実行履歴</Text>
+          <Text style={styles.noticeText}>結果が不明な場合は、再実行する前に履歴を更新して確認してください。</Text>
+          <AppButton title="履歴を更新" variant="secondary" loading={reclassification.historyLoading} onPress={() => void reclassification.loadHistory()} />
+          {reclassification.historyError ? <Text style={styles.noticeText}>履歴を取得できませんでした。更新して再試行してください。</Text> : null}
+          {!reclassification.historyError && !reclassification.historyLoading && reclassification.history.length === 0 ? <Text style={styles.noticeText}>実行履歴はありません。</Text> : null}
+          {reclassification.history.map((run) => (
+            <View key={run.id}>
+              <ResultView result={run} />
+              {!run.completedAt && run.recoveryEnabled ? <AppButton title="この実行を再開" variant="secondary" loading={reclassification.running} onPress={() => showConfirmDialog('再分類を再開', '保存された対象の残りを処理します。', [
+                { text: 'キャンセル', style: 'cancel' },
+                { text: '再開', onPress: () => void reclassification.resume(run.id) },
+              ])} /> : null}
+            </View>
+          ))}
+        </View>
       </ScrollView>
     </View>
   );
@@ -86,7 +104,9 @@ function ResultView({ result }: { result: ReturnType<typeof useProductClassifica
   return (
     <View style={cardStyles.section}>
       <Text style={styles.resultTitle}>実行結果 #{result.id}</Text>
-      <Text style={styles.resultStatus}>{result.status === 'completed' ? '完了' : '一部失敗'}</Text>
+      <Text style={styles.resultStatus}>{!result.completedAt ? '処理中、または途中で中断された可能性があります' : result.status === 'completed' ? '完了' : '一部失敗'}</Text>
+      <Text style={styles.count}>開始日時 {new Date(result.createdAt).toLocaleString()}</Text>
+      {!result.completedAt ? <Text style={styles.noticeText}>完了前の件数は確定していません。時間をおいて履歴を更新してください。</Text> : null}
       <View style={styles.counts}>
         <Text style={styles.count}>対象 {result.selectedCount}件</Text>
         <Text style={styles.count}>更新 {result.updatedCount}件</Text>
@@ -103,7 +123,7 @@ function ResultView({ result }: { result: ReturnType<typeof useProductClassifica
             </Text>
           ))}
         </View>
-      ) : <Text style={styles.emptyAudit}>更新・失敗はありませんでした。</Text>}
+      ) : result.completedAt ? <Text style={styles.emptyAudit}>更新・失敗はありませんでした。</Text> : null}
     </View>
   );
 }

@@ -75,6 +75,7 @@ const reclassificationStatusMap = {
 
 export const productClassificationReclassificationSchema = z
   .object({
+    requestId: z.string().min(16).max(128).regex(/^[a-zA-Z0-9_-]+$/).optional(),
     statuses: z.array(z.enum(['unclassified', 'needs_review'])).min(1).max(2).optional(),
     startDate: z.coerce.date().optional(),
     endDate: z.coerce.date().optional(),

@@ -185,7 +185,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * 世帯内の再分類実行履歴を取得（管理者）
+         * @description 新しい順に最大10件を返す。completedAtがnullの場合は処理中または途中で中断された可能性がある。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: components["schemas"]["ProductClassificationReclassificationRun"][];
+                        };
+                    };
+                };
+            };
+        };
         put?: never;
         /**
          * 世帯内の既存明細を再分類（管理者）
@@ -204,6 +229,49 @@ export interface paths {
                     "application/json": components["schemas"]["CreateProductClassificationReclassificationRunRequest"];
                 };
             };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: components["schemas"]["ProductClassificationReclassificationRun"];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/product-classification/reclassification-runs/{runId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 世帯内の再分類実行を再開（管理者）
+         * @description 保存済みの対象と進捗から再開する。完了済みなら結果を返す。旧形式の実行は再開できない。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -2804,6 +2872,8 @@ export interface components {
         /** @enum {string} */
         ProductClassificationReclassificationItemOutcome: "updated" | "unchanged" | "failed";
         CreateProductClassificationReclassificationRunRequest: {
+            /** @description 再送時に同一の実行を識別するクライアント生成ID。同じIDを別の条件で再利用しない。 */
+            requestId?: string;
             /** @description 対象にする未確定状態。省略時は unclassified と needs_review。 */
             statuses?: ("unclassified" | "needs_review")[];
             /** Format: date-time */
@@ -2827,6 +2897,8 @@ export interface components {
         };
         ProductClassificationReclassificationRun: {
             id: number;
+            recoveryEnabled: boolean;
+            requestId?: string | null;
             statuses: ("unclassified" | "needs_review")[];
             /** Format: date-time */
             startDate?: string | null;

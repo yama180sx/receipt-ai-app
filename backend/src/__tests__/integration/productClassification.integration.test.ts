@@ -1,17 +1,20 @@
 import '../../test/mockReceiptQueue';
 
-import { ClassificationCorrectionScope, ClassificationSource, ProductTypeStatus } from '#prisma';
+import { ClassificationCorrectionScope, ClassificationSource, ProductTypeStatus, ProductClassificationReclassificationRunStatus } from '#prisma';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app';
 import { prisma } from '../../utils/prismaClient';
 import { getCleanText } from '../../utils/normalizer';
 import { classifyItemByExactMatch } from '../../services/productClassification/productClassificationService';
+import { advanceReclassificationRunInTx, lockReclassificationRunInTx } from '../../repositories/productClassificationRepository';
+import { runInTransaction } from '../../utils/prismaTransaction';
 import {
   ensureTestMemberPassword,
   getTenantBItemId,
   loginAsTestMember,
   shouldRunDbIntegration,
+  TENANT_B_ADMIN_MEMBER_ID,
 } from './helpers/integrationHelpers';
 
 const app = createApp();
@@ -45,6 +48,94 @@ async function productTypeIdByCode(code: string) {
 describe.skipIf(!shouldRunDbIntegration())('Product classification regression (#110-3)', () => {
   beforeAll(async () => {
     await ensureTestMemberPassword(memberId);
+  });
+
+  it('returns only the admin household history and preserves incomplete status', async () => {
+    const token = await loginAsTestMember(app, memberId);
+    const own = await prisma.productClassificationReclassificationRun.create({ data: {
+      familyGroupId, actorMemberId: memberId, targetStatuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+      status: ProductClassificationReclassificationRunStatus.COMPLETED,
+    } });
+    const other = await prisma.productClassificationReclassificationRun.create({ data: {
+      familyGroupId: 2, actorMemberId: TENANT_B_ADMIN_MEMBER_ID, targetStatuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+      status: ProductClassificationReclassificationRunStatus.COMPLETED,
+    } });
+    try {
+      const response = await request(app).get('/api/admin/product-classification/reclassification-runs')
+        .set('Authorization', `Bearer ${token}`);
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toContain('no-store');
+      expect(response.body.data).toEqual(expect.arrayContaining([expect.objectContaining({ id: own.id, completedAt: null })]));
+      expect(response.body.data.some((run: { id: number }) => run.id === other.id)).toBe(false);
+    } finally {
+      await prisma.productClassificationReclassificationRun.deleteMany({ where: { id: { in: [own.id, other.id] } } });
+    }
+  });
+
+  it('serializes active runs per household and resumes one saved run only once', async () => {
+    const token = await loginAsTestMember(app, memberId);
+    const item = await createTestItem('再分類再開テスト商品');
+    const own = await prisma.productClassificationReclassificationRun.create({ data: {
+      familyGroupId, actorMemberId: memberId, targetStatuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+      status: ProductClassificationReclassificationRunStatus.COMPLETED, recoveryEnabled: true,
+      targetItemIds: [item.id, item.id], nextItemIndex: 1, selectedCount: 2, unchangedCount: 1,
+    } });
+    let otherId: number | undefined;
+    try {
+      await expect(prisma.productClassificationReclassificationRun.create({ data: {
+        familyGroupId, actorMemberId: memberId, targetStatuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+        status: ProductClassificationReclassificationRunStatus.COMPLETED, recoveryEnabled: true,
+      } })).rejects.toThrow();
+      const other = await prisma.productClassificationReclassificationRun.create({ data: {
+        familyGroupId: 2, actorMemberId: TENANT_B_ADMIN_MEMBER_ID, targetStatuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+        status: ProductClassificationReclassificationRunStatus.COMPLETED, recoveryEnabled: true,
+      } });
+      otherId = other.id;
+      const endpoint = `/api/admin/product-classification/reclassification-runs/${own.id}/resume`;
+      const [first, second, outside] = await Promise.all([
+        request(app).post(endpoint).set('Authorization', `Bearer ${token}`),
+        request(app).post(endpoint).set('Authorization', `Bearer ${token}`),
+        request(app).post(`/api/admin/product-classification/reclassification-runs/${other.id}/resume`).set('Authorization', `Bearer ${token}`),
+      ]);
+      expect([first.status, second.status]).toEqual([200, 200]);
+      expect(outside.status).toBe(404);
+      const saved = await prisma.productClassificationReclassificationRun.findUniqueOrThrow({ where: { id: own.id } });
+      expect(saved.nextItemIndex).toBe(2);
+      expect(saved.updatedCount + saved.unchangedCount).toBe(2);
+      expect(saved.completedAt).not.toBeNull();
+    } finally {
+      await prisma.productClassificationReclassificationRun.deleteMany({ where: { id: { in: [own.id, ...(otherId ? [otherId] : [])] } } });
+    }
+  });
+
+  it('rolls back progress on failure and restricts resume to administrators', async () => {
+    await ensureTestMemberPassword(2);
+    const userToken = await loginAsTestMember(app, 2);
+    const run = await prisma.productClassificationReclassificationRun.create({ data: {
+      familyGroupId, actorMemberId: memberId, targetStatuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+      status: ProductClassificationReclassificationRunStatus.COMPLETED, recoveryEnabled: true,
+      targetItemIds: [12345], selectedCount: 1,
+    } });
+    try {
+      await expect(runInTransaction(async (tx) => {
+        await lockReclassificationRunInTx(tx, run.id, familyGroupId);
+        await advanceReclassificationRunInTx(tx, run.id, 'updated', true);
+        throw new Error('simulate crash before commit');
+      })).rejects.toThrow('simulate crash before commit');
+      const saved = await prisma.productClassificationReclassificationRun.findUniqueOrThrow({ where: { id: run.id } });
+      expect(saved).toMatchObject({ nextItemIndex: 0, updatedCount: 0, completedAt: null });
+      const response = await request(app).post(`/api/admin/product-classification/reclassification-runs/${run.id}/resume`)
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(response.status).toBe(403);
+      await runInTransaction(async (tx) => {
+        await lockReclassificationRunInTx(tx, run.id, familyGroupId);
+        await advanceReclassificationRunInTx(tx, run.id, 'failed', true);
+      });
+      const failed = await prisma.productClassificationReclassificationRun.findUniqueOrThrow({ where: { id: run.id } });
+      expect(failed).toMatchObject({ nextItemIndex: 1, failedCount: 1, status: ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE });
+    } finally {
+      await prisma.productClassificationReclassificationRun.delete({ where: { id: run.id } });
+    }
   });
 
   afterEach(async () => {

@@ -73,6 +73,13 @@ export const adminApi = {
     return res.data;
   },
 
+  async listProductClassificationReclassificationRuns(): Promise<ApiSuccessResponse<ProductClassificationReclassificationRun[]>> {
+    const res = await apiClient.get('/admin/product-classification/reclassification-runs');
+    return requireSuccessResponse<ProductClassificationReclassificationRun[]>(
+      '/admin/product-classification/reclassification-runs', res.data
+    );
+  },
+
   async createProductClassificationReclassificationRun(
     input: CreateProductClassificationReclassificationRunRequest
   ): Promise<ApiSuccessResponse<ProductClassificationReclassificationRun>> {
@@ -81,6 +88,12 @@ export const adminApi = {
       '/admin/product-classification/reclassification-runs',
       res?.data
     );
+  },
+
+  async resumeProductClassificationReclassificationRun(runId: number): Promise<ApiSuccessResponse<ProductClassificationReclassificationRun>> {
+    const path = `/admin/product-classification/reclassification-runs/${runId}/resume`;
+    const res = await apiClient.post(path);
+    return requireSuccessResponse<ProductClassificationReclassificationRun>(path, res.data);
   },
 
   async listStandardProductClassificationRules(includeInactive = true): Promise<ApiSuccessResponse<StandardProductClassificationRule[]>> {
