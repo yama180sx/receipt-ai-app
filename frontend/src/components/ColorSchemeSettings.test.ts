@@ -21,7 +21,7 @@ vi.mock('./ui', () => ({
 }));
 vi.mock('../contexts/ColorSchemeContext', () => ({ useColorSchemePreference: () => context }));
 vi.mock('../hooks/useThemeColors', () => ({
-  useThemeColors: () => ({ text: { main: '#17202d' }, semantic: { deficit: { text: '#b91c1c' } } }),
+  useThemeColors: () => ({ text: { main: '#17202d', muted: '#526274' }, semantic: { deficit: { text: '#b91c1c' } } }),
 }));
 vi.mock('../utils/alertMessage', () => ({ showAlert: vi.fn() }));
 

@@ -17,9 +17,11 @@ import { RouteLoadState } from '../components/RouteLoadState';
 
 type Props = {
   onBack: () => void;
+  memberName?: string | null;
+  familyName?: string | null;
 };
 
-export function TotpSettingsScreen({ onBack }: Props) {
+export function TotpSettingsScreen({ onBack, memberName, familyName }: Props) {
   const { colors, styles } = useThemedStyles(createStyles);
   const { screen, cards } = useThemedLayout();
   const totp = useTotpSettings();
@@ -70,6 +72,13 @@ export function TotpSettingsScreen({ onBack }: Props) {
           <AppButton title="セットアップを開始" onPress={totp.handleStartEnable} loading={totp.loading} disabled={totp.loading} fullWidth />
         </>
       )}
+      {memberName || familyName ? <View style={styles.accountSection}>
+        <Text style={styles.statusTitle}>アカウントの確認</Text>
+        <View style={[cards.listCard, styles.statusCard]}>
+          {familyName ? <Text style={styles.accountText}>ログインする世帯　{familyName}</Text> : null}
+          {memberName ? <Text style={styles.accountText}>ログインメンバー　{memberName}</Text> : null}
+        </View>
+      </View> : null}
       </ScrollView>}
     </View>
   );
@@ -84,6 +93,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
   subtitle: { fontSize: 15, color: colors.text.muted, marginBottom: spacing.lg },
   statusCard: { gap: spacing.sm },
   statusTitle: { fontSize: 17, fontWeight: '700', color: colors.text.main },
+  accountSection: { gap: spacing.sm, marginTop: spacing.lg },
+  accountText: { color: colors.text.main, lineHeight: 22 },
   secretBox: { marginBottom: spacing.md },
   secret: {
     fontFamily: 'monospace',

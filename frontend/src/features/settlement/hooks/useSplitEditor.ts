@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { receiptApi } from '../../../api/receiptApi';
 import { showApiErrorAlert } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
@@ -36,6 +36,7 @@ export function useSplitEditor(
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [initialState, setInitialState] = useState('');
   const [editSplits, setEditSplits] = useState<
     Record<number, Record<number, number>>
@@ -202,6 +203,7 @@ export function useSplitEditor(
   }, [receipt.items, splitItemEqually]);
 
   const handleSave = useCallback(async () => {
+    if (savingRef.current) return;
     if (activeMembers.length === 0) {
       showAlert('エラー', '対象者を1人以上選択してください。');
       return;
@@ -214,6 +216,7 @@ export function useSplitEditor(
     }
 
     const saveRemainderMemberId = activeMembers[0].id;
+    savingRef.current = true;
     setSaving(true);
     try {
       const items = editableItems.map((item) => {
@@ -231,6 +234,7 @@ export function useSplitEditor(
     } catch (err) {
       showApiErrorAlert('エラー', err, '保存に失敗しました。');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }, [activeMembers, editSplits, onBack, receipt.items]);

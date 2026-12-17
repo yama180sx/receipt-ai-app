@@ -55,7 +55,7 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
   <AppModal
     visible={visible}
     onRequestClose={onClose}
-    title="送金を記録"
+    title="精算した送金を記録"
     description="実際に渡した金額を記録します。この操作では送金されません。"
     footer={
       <>
@@ -67,7 +67,7 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
           disabled={isSubmitting}
         />
         <AppButton
-          title={BUTTON_LABELS.save}
+          title="この内容を記録"
           onPress={onSubmit}
           loading={isSubmitting}
           disabled={isSubmitting || transferResultUnknown}
@@ -80,6 +80,7 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
     {transferResultUnknown ? <Text style={{ color: colors.text.main }}>登録結果を確認できませんでした。画面を閉じて送金履歴を確認してください。</Text> : null}
     <AppFormField label="送った人" error={transferFieldErrors.from}>
       <AppSelect<number | null>
+        accessibilityLabel="送った人"
         selectedValue={transferFrom}
         onValueChange={(v) => {
           onTransferFromChange(v);
@@ -93,6 +94,7 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
 
     <AppFormField label="受け取った人" error={transferFieldErrors.to}>
       <AppSelect<number | null>
+        accessibilityLabel="受け取った人"
         selectedValue={transferTo}
         onValueChange={(v) => {
           onTransferToChange(v);
@@ -113,6 +115,7 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
         ]}
       >
         <AppTextInput
+          accessibilityLabel="送金額"
           variant="inline"
           value={transferAmount}
           onChangeText={(v) => {

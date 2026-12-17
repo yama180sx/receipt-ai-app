@@ -26,7 +26,6 @@ interface HomeScreenProps {
   onGoToProductClassificationReview: () => void;
   onGoToProductClassificationLearningData: () => void;
   currentMemberId: number;
-  memberName?: string | null;
   userRole?: string | null;
   captureRequest?: string;
 }
@@ -42,7 +41,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onGoToProductClassificationReview,
   onGoToProductClassificationLearningData,
   currentMemberId,
-  memberName,
   userRole,
   captureRequest,
 }) => {
@@ -89,7 +87,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <View style={isWide ? homeScreenStyles.dashboardColumns : undefined}>
           <View style={isWide ? homeScreenStyles.dashboardMain : undefined}>
           <HomeDashboardCard
-            memberName={memberName}
             monthlyTotal={monthlyTotal}
             previousTotal={previousTotal}
             loading={loading}

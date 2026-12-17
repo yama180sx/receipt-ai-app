@@ -24,7 +24,7 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 |------|------|
 | エントリポイント | `frontend/app/_layout.tsx`（ルートレイアウト） |
 | 認証ゲート | `(app)/_layout.tsx` — 未ログイン時 `/login` へ Redirect |
-| 画面数 | 16 ルート（`app/` 配下） |
+| 画面定義 | `frontend/app/` 配下のルート一覧を参照 |
 | 状態管理 | `AppSessionProvider` + `ReceiptTrayProvider` + `features/*/hooks` |
 | API 接続 | `src/api/*` → `apiClient.ts`（Hook 経由。Screen 直 import 禁止 #100-14） |
 | 永続化 | AsyncStorage（セッション・画面復元） |
@@ -45,6 +45,7 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 | `/product-classification-learning-data` | `ProductClassificationLearningDataScreen` | `useProductClassificationLearningData` | `/` |
 | `/stats` | `StatisticsScreen` | `useStatistics` | `/` |
 | `/tray` | `ReceiptTrayScreen` | `ReceiptTrayContext` | `/` |
+| `/other` | `OtherScreen` | — | `/` |
 | `/scan/[jobId]` | `ReceiptScanScreen` | `useReceiptScan` | query `returnTo`（`home` / `tray`） |
 | `/history/[receiptId]/split` | `SplitEditorScreen` | `useSplitEditor` | `/history` |
 | `/settlement` | `SettlementSummaryScreen` | `useSettlementSummary` | `/` |
@@ -54,7 +55,8 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 | `/admin/stats` | `AdminStatsScreen` | — | `/admin` |
 | `/admin/product-classification-reclassification` | `ProductClassificationReclassificationScreen` | `useProductClassificationReclassification` | `/admin` |
 | `/admin/product-classification-rules` | `StandardProductClassificationRulesScreen` | `useStandardProductClassificationRules` | `/admin` |
-| `/settings/totp` | `TotpSettingsScreen` | — | `/` |
+| `/settings/totp` | `TotpSettingsScreen` | `useTotpSettings` | `/other` |
+| `/settings/display` | 表示設定 | `ColorSchemeSettings`, `DisplayModeSettings` | `/other` |
 | `/login` | `LoginScreen` | `useLoginFlow` | ログイン後 `/` |
 
 **認証ゲート（ルート外）:**
@@ -64,11 +66,11 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 | スプラッシュ / 初期化 | `app/_layout.tsx` `RootGate` | `!isReady` |
 | 生体認証ロック | `screens/BiometricLockScreen.tsx` | `biometricLockActive && pendingSession`（Native のみ） |
 
-> `/settings/totp` はルートとして存在する。ホーム等からの導線は限定的だが、TOTP 有効化 UI は `LoginScreen` 内フローでも完結する。
+> `/settings/totp` は「その他」から開く。TOTP 有効化 UI は `LoginScreen` 内フローでも完結する。
 
-「その他」の画面色設定は、端末設定への追従・明色・暗色を端末ごとに保存する。明暗はログイン画面を含む共通テーマへ反映する。Webとネイティブの実画面・実機での目視確認は別途必要。
+「その他」から表示設定を開き、端末設定への追従・明色・暗色を端末ごとに保存する。明暗はログイン画面を含む共通テーマへ反映する。Webとネイティブの実画面・実機での目視確認は別途必要。
 
-二要素認証画面は表示時に `GET /auth/totp/status` から本人の状態を取得する。再起動後も現在のサーバー上の状態を表示し、取得に失敗した場合は再読み込みできる。
+二要素認証画面は表示時に `GET /auth/totp/status` から本人の状態を取得する。再起動後も現在のサーバー上の状態を表示し、取得に失敗した場合は再読み込みできる。保存済みの世帯名・メンバー名があれば表示する。
 
 ### 2.2 画面遷移図
 

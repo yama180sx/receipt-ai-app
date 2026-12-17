@@ -55,15 +55,22 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
       contentContainerStyle={{ flexGrow: 1 }}
     >
       <View style={detail.isWide ? styles.wideContentWrapper : styles.mobileContentWrapper}>
-        <ReceiptDetailImagePanel
+        {detail.isWide && detail.isEditing ? <ReceiptDetailImagePanel
           receipt={detail.receipt}
           imageSource={detail.imageSourceWithCache}
           loading={detail.imageLoading}
           onRetry={detail.retryImage}
           isWide={detail.isWide}
-        />
+        /> : null}
 
         <View style={detail.isWide ? styles.wideInfoColumn : styles.mobileInfoArea}>
+          {!detail.isWide && detail.isEditing ? <ReceiptDetailImagePanel
+            receipt={detail.receipt}
+            imageSource={detail.imageSourceWithCache}
+            loading={detail.imageLoading}
+            onRetry={detail.retryImage}
+            isWide={false}
+          /> : null}
           <ReceiptDetailActions
             isEditing={detail.isEditing}
             loading={detail.loading}
@@ -100,6 +107,13 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             onSplitDraftChange={detail.updateSplitDraft}
             onConfirmSplits={detail.confirmSplits}
           />
+          {!detail.isEditing ? <ReceiptDetailImagePanel
+            receipt={detail.receipt}
+            imageSource={detail.imageSourceWithCache}
+            loading={detail.imageLoading}
+            onRetry={detail.retryImage}
+            isWide={false}
+          /> : null}
         </View>
       </View>
       <ProductClassificationCorrectionModal

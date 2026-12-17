@@ -30,8 +30,8 @@ export const ReceiptDetailActions: React.FC<Props> = ({
   <View style={styles.editControls}>
     {isEditing ? (
       <>
-        <AppButton title={BUTTON_LABELS.cancel} onPress={onCancelEdit} variant="secondary" size="sm" />
-        <AppButton title={BUTTON_LABELS.save} onPress={onSave} loading={loading} disabled={loading} size="sm" />
+        <AppButton title={BUTTON_LABELS.cancel} onPress={onCancelEdit} variant="secondary" size="sm" disabled={loading} />
+        <AppButton title="変更を保存" onPress={onSave} loading={loading} disabled={loading} size="sm" />
       </>
     ) : (
       <>
@@ -53,7 +53,7 @@ export const ReceiptDetailActions: React.FC<Props> = ({
             style={styles.splitButtonOverride}
           />
         ) : null}
-        <AppButton title={`✎ ${BUTTON_LABELS.edit}`} onPress={onStartEdit} variant="secondary" size="sm" disabled={loading} />
+        <AppButton title="内容を編集" onPress={onStartEdit} variant="secondary" size="sm" disabled={loading} />
       </>
     )}
   </View>

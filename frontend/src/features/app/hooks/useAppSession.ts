@@ -16,6 +16,7 @@ export function useAppSession() {
   const [userToken, setUserToken] = useState<string | null>(null);
   const [currentMemberId, setCurrentMemberId] = useState<number | null>(null);
   const [currentMemberName, setCurrentMemberName] = useState<string | null>(null);
+  const [currentFamilyGroupName, setCurrentFamilyGroupName] = useState<string | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
   const [pendingSession, setPendingSession] = useState<StoredSession | null>(null);
   const [biometricLockActive, setBiometricLockActive] = useState(false);
@@ -26,6 +27,7 @@ export function useAppSession() {
     setUserToken(session.token);
     setCurrentMemberId(session.memberId);
     setCurrentMemberName(session.memberName);
+    setCurrentFamilyGroupName(session.familyGroupName || null);
     setCurrentUserRole(session.role);
   }, []);
 
@@ -59,6 +61,7 @@ export function useAppSession() {
     setUserToken(null);
     setCurrentMemberId(null);
     setCurrentMemberName(null);
+    setCurrentFamilyGroupName(null);
     setCurrentUserRole(null);
     setPendingSession(null);
     setBiometricLockActive(false);
@@ -214,6 +217,7 @@ export function useAppSession() {
     userToken,
     currentMemberId,
     currentMemberName,
+    currentFamilyGroupName,
     currentUserRole,
     pendingSession,
     biometricLockActive,

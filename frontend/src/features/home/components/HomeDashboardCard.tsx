@@ -1,12 +1,11 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { AppButton } from '../../../components/ui';
-import { getAppDisplayName, getMemberMenuTitle, isDevAppEnv } from '../../../config/appEnv';
+import { getAppDisplayName, isDevAppEnv } from '../../../config/appEnv';
 import { useHomeScreenStyles } from '../styles/homeScreenStyles';
 import { compareMonthlyTotals } from '../../stats/utils/monthComparison';
 
 type Props = {
-  memberName?: string | null;
   monthlyTotal: number | null;
   previousTotal: number | null;
   loading: boolean;
@@ -15,14 +14,15 @@ type Props = {
   onGoToStats: () => void;
 };
 
-export const HomeDashboardCard: React.FC<Props> = ({ memberName, monthlyTotal, previousTotal, loading, error, onRetry, onGoToStats }) => {
+export const HomeDashboardCard: React.FC<Props> = ({ monthlyTotal, previousTotal, loading, error, onRetry, onGoToStats }) => {
   const homeScreenStyles = useHomeScreenStyles();
   const comparison = monthlyTotal !== null && previousTotal !== null ? compareMonthlyTotals(monthlyTotal, previousTotal) : null;
   return (
   <>
     <View style={[homeScreenStyles.header, isDevAppEnv() && homeScreenStyles.headerDev]}>
       <Text style={homeScreenStyles.headerSubtitle}>{getAppDisplayName()}</Text>
-      <Text style={homeScreenStyles.headerTitle}>{getMemberMenuTitle(memberName)}</Text>
+      <Text style={homeScreenStyles.headerTitle}>今月の買い物</Text>
+      <Text style={homeScreenStyles.headerSubtitle}>家族みんなの記録がまとまっています</Text>
     </View>
 
     <View style={homeScreenStyles.summaryCard}>

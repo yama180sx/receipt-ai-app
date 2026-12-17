@@ -47,18 +47,19 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
   const styles = useReceiptDetailStyles();
   return (
   <View style={styles.itemsSection}>
-    <Text style={styles.itemsSectionTitle}>明細・カテゴリ設定</Text>
+    <Text style={styles.itemsSectionTitle}>買ったもの　{(isEditing ? editData.items : receipt.items)?.length ?? 0}点</Text>
     {(isEditing ? editData.items : receipt.items)?.map((item: ReceiptItemDetail, idx: number) => {
       const classification = getProductClassificationDisplay(item);
       return (
         <View key={item.id || idx} style={styles.detailItemRow}>
           <View style={styles.detailItemTop}>
             {isEditing ? (
-              <AppTextInput
+              <View><Text style={styles.editFieldLabel}>商品名</Text><AppTextInput
+                accessibilityLabel={`明細${idx + 1}の商品名`}
                 style={styles.itemNameInput}
                 value={item.name}
                 onChangeText={(val) => onUpdateItem(idx, 'name', val)}
-              />
+              /></View>
             ) : (
               <Text style={styles.detailItemName}>{item.name}</Text>
             )}
@@ -66,20 +67,25 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
             <View style={styles.detailPriceContainer}>
               {isEditing ? (
                 <View style={styles.editPriceRow}>
+                  <View><Text style={styles.editFieldLabel}>単価</Text><View style={styles.editPriceRow}>
                   <Text style={styles.currencySymbol}>¥</Text>
                   <AppTextInput
+                    accessibilityLabel={`明細${idx + 1}の単価`}
                     style={styles.priceInput}
                     value={String(item.price)}
                     keyboardType="decimal-pad"
                     onChangeText={(val) => onUpdateItem(idx, 'price', val)}
                   />
-                  <Text style={styles.multiplier}>×</Text>
+                  </View></View>
+                  <View><Text style={styles.editFieldLabel}>数量</Text>
                   <AppTextInput
+                    accessibilityLabel={`明細${idx + 1}の数量`}
                     style={styles.quantityInput}
                     value={String(item.quantity)}
                     keyboardType="decimal-pad"
                     onChangeText={(val) => onUpdateItem(idx, 'quantity', val)}
                   />
+                  </View>
                 </View>
               ) : (
                 <>
@@ -102,6 +108,7 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
           <View style={styles.detailItemBottom}>
             <Text style={styles.categoryLabel}>家計簿カテゴリ</Text>
             <AppSelect<number | null>
+              accessibilityLabel={`明細${idx + 1}の家計簿カテゴリ`}
               selectedValue={item.categoryId ?? null}
               onValueChange={(val) =>
                 isEditing ? onUpdateItem(idx, 'categoryId', val) : onCategoryChange(item.id, val)
@@ -141,6 +148,7 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
           <View style={styles.editTaxRow}>
             <Text style={styles.currencySymbol}>+ ¥</Text>
             <AppTextInput
+              accessibilityLabel="消費税（外税・加算額）"
               style={styles.taxInput}
               value={String(editData.taxAmount)}
               keyboardType="decimal-pad"
