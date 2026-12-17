@@ -5,9 +5,13 @@ import { useThemeColors } from '../../../hooks/useThemeColors';
 import type { ReceiptDetail } from '../../../types/receipt';
 import { groupReceiptHistory } from '../utils/groupReceiptHistory';
 import { useReceiptHistoryStyles } from '../styles/receiptHistoryStyles';
+import type { FamilyMemberSummary } from '../../../types/settlement';
+import { receiptHistoryMeta } from '../utils/receiptHistoryMeta';
 
 type ReceiptHistoryListProps = {
   receipts: ReceiptDetail[];
+  members: FamilyMemberSummary[];
+  summary?: { receiptCount: number; totalAmount: number };
   selectedReceiptId?: number;
   isWide: boolean;
   loading: boolean;
@@ -22,6 +26,8 @@ type ReceiptHistoryListProps = {
 
 export function ReceiptHistoryList({
   receipts,
+  members,
+  summary,
   selectedReceiptId,
   isWide,
   loading,
@@ -66,7 +72,7 @@ export function ReceiptHistoryList({
                 <Text style={[styles.store, isSelected && isWide && { color: themeColors.link }]} numberOfLines={1}>
                   {item.storeName || '店名不明'}
                 </Text>
-                <Text style={styles.itemCountText}>{(item.items?.length || 0)} 点</Text>
+                <Text style={styles.itemCountText}>{receiptHistoryMeta(item.date, item.memberId, members, item.items?.length ?? 0)}</Text>
               </View>
               <Text style={styles.amount}>¥{displayAmount.toLocaleString()}</Text>
             </View>
@@ -78,6 +84,12 @@ export function ReceiptHistoryList({
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>履歴を取得できませんでした。</Text>
           <AppButton title="再読み込み" variant="outline" size="sm" onPress={onRetry} />
+        </View>
+      ) : summary ? (
+        <View style={styles.summary}>
+          <Text style={styles.summaryLabel}>絞り込み結果</Text>
+          <Text style={styles.summaryAmount}>¥{Math.round(summary.totalAmount).toLocaleString()}</Text>
+          <Text style={styles.summaryLabel}>レシート {summary.receiptCount.toLocaleString()}件</Text>
         </View>
       ) : undefined}
       ListEmptyComponent={!listError ? <Text style={styles.empty}>該当する履歴がありません</Text> : undefined}

@@ -49,10 +49,8 @@ function buildListWhere(params: ListReceiptsParams): Prisma.ReceiptWhereInput {
  * 店舗名・明細名を pg_trgm で検索する。検索候補は必ず世帯で絞り込み、
  * 呼び出し側の月・メンバー条件は通常の Prisma where と合成する。
  */
-async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<number[]> {
-  const { familyGroupId, memberId, month, query, cursor, limit } = params;
-  if (!query) return [];
-
+function receiptListFilterSql(params: ListReceiptsParams) {
+  const { memberId, month, query } = params;
   const monthClause = month
     ? (() => {
       const { start, end } = getLocalMonthDateRange(month);
@@ -62,6 +60,16 @@ async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<n
   const memberClause = memberId !== undefined
     ? Prisma.sql`AND receipt."memberId" = ${memberId}`
     : Prisma.empty;
+  const queryClause = query ? Prisma.sql`AND (
+    receipt."normalizedStoreName" % ${query}
+    OR EXISTS (SELECT 1 FROM "Item" AS item WHERE item."receiptId" = receipt.id AND item."normalizedName" % ${query})
+  )` : Prisma.empty;
+  return Prisma.sql`${memberClause} ${monthClause} ${queryClause}`;
+}
+
+async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<number[]> {
+  const { familyGroupId, query, cursor, limit } = params;
+  if (!query) return [];
   const cursorClause = cursor
     ? Prisma.sql`AND (receipt.date < ${cursor.date} OR (receipt.date = ${cursor.date} AND receipt.id < ${cursor.id}))`
     : Prisma.empty;
@@ -70,23 +78,24 @@ async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<n
     SELECT receipt.id
     FROM "Receipt" AS receipt
     WHERE receipt."familyGroupId" = ${familyGroupId}
-      ${memberClause}
-      ${monthClause}
+      ${receiptListFilterSql(params)}
       ${cursorClause}
-      AND (
-        receipt."normalizedStoreName" % ${query}
-        OR EXISTS (
-          SELECT 1
-          FROM "Item" AS item
-          WHERE item."receiptId" = receipt.id
-            AND item."normalizedName" % ${query}
-        )
-      )
     ORDER BY receipt.date DESC, receipt.id DESC
     LIMIT ${limit + 1}
   `;
 
   return rows.map((row) => row.id);
+}
+
+/** Cursor-independent totals use the same tenant, month, member and search filters. */
+export async function summarizeReceipts(params: ListReceiptsParams) {
+  const rows = await prisma.$queryRaw<{ receiptCount: number; totalAmount: number }[]>`
+    SELECT COUNT(*)::integer AS "receiptCount", COALESCE(SUM(receipt."totalAmount"), 0)::double precision AS "totalAmount"
+    FROM "Receipt" AS receipt
+    WHERE receipt."familyGroupId" = ${params.familyGroupId}
+      ${receiptListFilterSql(params)}
+  `;
+  return rows[0] ?? { receiptCount: 0, totalAmount: 0 };
 }
 
 export async function findReceipts(params: ListReceiptsParams) {

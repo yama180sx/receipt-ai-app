@@ -5,7 +5,7 @@ import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 import type { CategorySummary, ReceiptDetail } from '../../../types/receipt';
 import type { FamilyMemberSummary } from '../../../types/settlement';
 import { showApiErrorAlert } from '../../../utils/apiError';
-import { getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
+import { getCurrentYearMonth, getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
 import {
   appendReceiptHistoryPage,
   canLoadMore,
@@ -47,8 +47,8 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [selectedReceipt, setSelectedReceipt] = useState<ReceiptDetail | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState('');
-  const [selectedMember, setSelectedMember] = useState(currentMemberId.toString());
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
+  const [selectedMember, setSelectedMember] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const receiptRequestIdRef = useRef(0);
@@ -194,8 +194,10 @@ export function useReceiptHistory({ currentMemberId }: UseReceiptHistoryOptions)
     listError,
     loadMoreError,
     receipts,
+    summary: pagination.summary,
     hasNext: canLoadMore(pagination),
     categories,
+    members,
     selectedReceipt,
     setSelectedReceipt,
     selectedMonth,

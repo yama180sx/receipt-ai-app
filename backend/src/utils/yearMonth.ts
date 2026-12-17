@@ -11,8 +11,10 @@ export function normalizeYearMonth(input: string | undefined | null): string | n
   const trimmed = input.trim();
   const match = trimmed.match(YEAR_MONTH_RE);
   if (!match) return null;
+  const monthNumber = Number(match[2]);
+  if (monthNumber < 1 || monthNumber > 12 || Number(match[1]) < 100) return null;
   const y = match[1];
-  const m = String(parseInt(match[2], 10)).padStart(2, '0');
+  const m = String(monthNumber).padStart(2, '0');
   return `${y}-${m}`;
 }
 

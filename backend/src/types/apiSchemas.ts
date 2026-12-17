@@ -199,6 +199,7 @@ export type ReceiptDetail = {
 };
 
 export type ReceiptListPage = {
+  summary?: { receiptCount: number; totalAmount: number };
   items: ReceiptDetail[];
   nextCursor: string | null;
   hasNext: boolean;
