@@ -76,8 +76,8 @@ export const receiptApi = {
     return requireSuccessResponse<ReceiptDetail>(`/receipts/${receiptId}`, res?.data);
   },
 
-  async getLatestReceipt(memberId: number): Promise<ApiSuccessResponse<ReceiptDetail | null>> {
-    const res = await apiClient.get('/receipts/latest', { params: { memberId } });
+  async getLatestReceipt(): Promise<ApiSuccessResponse<ReceiptDetail | null>> {
+    const res = await apiClient.get('/receipts/latest');
     return requireSuccessResponse<ReceiptDetail | null>('/receipts/latest', res?.data);
   },
 

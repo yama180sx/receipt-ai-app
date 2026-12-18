@@ -8,6 +8,7 @@ import { spacing } from '../../../theme/spacing';
 
 type Props = {
   statuses: ProductTypeStatus[];
+  statusCounts: Partial<Record<ProductTypeStatus, number>> | null;
   statusOptions: Array<{ label: string; value: ProductTypeStatus }>;
   categoryId: number | null;
   categoryOptions: AppSelectOption<number>[];
@@ -19,7 +20,7 @@ type Props = {
 };
 
 export const ProductClassificationReviewFilters: React.FC<Props> = ({
-  statuses, statusOptions, categoryId, categoryOptions, month, monthOptions,
+  statuses, statusCounts, statusOptions, categoryId, categoryOptions, month, monthOptions,
   onToggleStatus, onCategoryChange, onMonthChange,
 }) => {
   const { colors, styles } = useThemedStyles(createStyles);
@@ -29,11 +30,11 @@ export const ProductClassificationReviewFilters: React.FC<Props> = ({
     const selected = statuses.includes(option.value);
     return <TouchableOpacity key={option.value} onPress={() => onToggleStatus(option.value)}
       style={[styles.status, selected && styles.statusSelected]} accessibilityRole="checkbox" accessibilityState={{ checked: selected }}>
-      <Text style={[styles.statusText, selected && styles.statusTextSelected]}>{option.label}</Text>
+      <Text style={[styles.statusText, selected && styles.statusTextSelected]}>{option.label}{statusCounts ? ` ${statusCounts[option.value] ?? 0}` : ''}</Text>
     </TouchableOpacity>;
   })}</View>
   <View style={styles.selects}>
-    <AppSelect<number | null> selectedValue={categoryId} onValueChange={onCategoryChange} options={categoryOptions} placeholder="全Category" style={styles.select} />
+    <AppSelect<number | null> selectedValue={categoryId} onValueChange={onCategoryChange} options={categoryOptions} placeholder="すべてのカテゴリ" style={styles.select} />
     <AppSelect<string> selectedValue={month} onValueChange={onMonthChange} options={monthOptions} placeholder="全期間" placeholderValue="" style={styles.select} />
   </View>
 </View>);

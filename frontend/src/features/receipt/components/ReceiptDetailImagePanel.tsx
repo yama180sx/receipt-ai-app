@@ -12,12 +12,13 @@ type Props = {
   isWide: boolean;
   loading: boolean;
   onRetry: () => void;
+  initiallyVisible?: boolean;
 };
 
-export const ReceiptDetailImagePanel: React.FC<Props> = ({ receipt, imageSource, isWide, loading, onRetry }) => {
+export const ReceiptDetailImagePanel: React.FC<Props> = ({ receipt, imageSource, isWide, loading, onRetry, initiallyVisible = false }) => {
   const styles = useReceiptDetailStyles();
-  const [showImage, setShowImage] = useState(false);
-  useEffect(() => { setShowImage(false); }, [receipt.id]);
+  const [showImage, setShowImage] = useState(initiallyVisible);
+  useEffect(() => { setShowImage(initiallyVisible); }, [receipt.id, initiallyVisible]);
   return (
   <View style={isWide ? styles.wideImageColumn : styles.mobileImageArea}>
     {!isWide && receipt.imagePath ? <AppButton title={showImage ? 'レシート画像を閉じる' : 'レシート画像を見る'} variant="secondary" onPress={() => setShowImage((current) => !current)} /> : null}

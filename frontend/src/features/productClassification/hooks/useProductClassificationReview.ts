@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { categoryApi, receiptApi } from '../../../api';
 import type { ProductClassificationCorrectionScope } from '../../../api/receiptApi';
 import type {
@@ -11,6 +11,7 @@ import type {
 import { showApiErrorAlert } from '../../../utils/apiError';
 import { getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
 import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
+import { countReviewStatuses } from '../utils/reviewCounts';
 
 const statusOptions: Array<{ label: string; value: ProductTypeStatus }> = [
   { label: '要確認', value: 'needs_review' },
@@ -24,6 +25,7 @@ export function useProductClassificationReview() {
   const [loadError, setLoadError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
   const [items, setItems] = useState<ProductClassificationReviewItem[]>([]);
+  const [recentCorrection, setRecentCorrection] = useState<ProductClassificationReviewItem | null>(null);
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [statuses, setStatuses] = useState<ProductTypeStatus[]>(statusOptions.map((option) => option.value));
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -33,6 +35,7 @@ export function useProductClassificationReview() {
   const [correctionProductTypeId, setCorrectionProductTypeId] = useState<number | null>(null);
   const [correctionScope, setCorrectionScope] = useState<ProductClassificationCorrectionScope>('item_only');
   const [correctionLoading, setCorrectionLoading] = useState(false);
+  const requestId = useRef(0);
   const isCorrectionDirty = Boolean(correctionItem && (
     correctionProductTypeId !== correctionItem.productTypeId || correctionScope !== 'item_only'
   ));
@@ -44,25 +47,30 @@ export function useProductClassificationReview() {
   );
 
   const fetchItems = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     try {
       const res = await receiptApi.listProductClassificationReviewItems({
-        statuses,
+        statuses: statusOptions.map((option) => option.value),
         ...(categoryId ? { categoryId } : {}),
         ...(month ? { month } : {}),
       });
+      if (id !== requestId.current) return;
       if (res.success) setItems(res.data);
       setLoadError(false);
     } catch (error: unknown) {
+      if (id !== requestId.current) return;
       setLoadError(true);
       showApiErrorAlert('エラー', error, '分類確認一覧の取得に失敗しました。');
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, [statuses, categoryId, month]);
+  }, [categoryId, month]);
 
   useEffect(() => {
+    setRecentCorrection(null);
     void fetchItems();
+    return () => { requestId.current++; };
   }, [fetchItems]);
 
   const fetchCategories = useCallback(async () => {
@@ -80,11 +88,18 @@ export function useProductClassificationReview() {
   }, [fetchCategories]);
 
   const toggleStatus = useCallback((status: ProductTypeStatus) => {
+    setRecentCorrection(null);
     setStatuses((current) => {
       if (!current.includes(status)) return [...current, status];
       return current.length > 1 ? current.filter((value) => value !== status) : current;
     });
   }, []);
+
+  const statusCounts = useMemo(() => countReviewStatuses(items, statusOptions.map(({ value }) => value)), [items]);
+  const visibleItems = useMemo(() => {
+    const filtered = items.filter((entry) => statuses.includes(entry.item.productTypeStatus));
+    return recentCorrection && !filtered.some((entry) => entry.item.id === recentCorrection.item.id) ? [recentCorrection, ...filtered] : filtered;
+  }, [items, statuses, recentCorrection]);
 
   const openCorrection = useCallback(async (item: ReceiptItemDetail) => {
     setCorrectionItem(item);
@@ -108,10 +123,12 @@ export function useProductClassificationReview() {
     if (!correctionItem || !correctionProductTypeId) return;
     setCorrectionLoading(true);
     try {
-      await receiptApi.updateItemProductClassification(correctionItem.id, {
+      const response = await receiptApi.updateItemProductClassification(correctionItem.id, {
         productTypeId: correctionProductTypeId,
         scope: correctionScope,
       });
+      const original = items.find((entry) => entry.item.id === correctionItem.id) ?? (recentCorrection?.item.id === correctionItem.id ? recentCorrection : undefined);
+      if (original) setRecentCorrection({ ...original, item: response.data });
       setCorrectionItem(null);
       await fetchItems();
     } catch (error: unknown) {
@@ -119,10 +136,10 @@ export function useProductClassificationReview() {
     } finally {
       setCorrectionLoading(false);
     }
-  }, [correctionItem, correctionProductTypeId, correctionScope, fetchItems]);
+  }, [correctionItem, correctionProductTypeId, correctionScope, fetchItems, items, recentCorrection]);
 
   return {
-    loading, loadError, categoryError, fetchCategories, items, statuses, categoryId, month, statusOptions, categoryOptions, monthOptions,
+    loading, loadError, categoryError, fetchCategories, items: visibleItems, statusCounts, statuses, categoryId, month, statusOptions, categoryOptions, monthOptions,
     setCategoryId, setMonth, toggleStatus, fetchItems,
     productTypes, correctionItem, correctionProductTypeId, correctionScope, correctionLoading, isCorrectionDirty,
     setCorrectionProductTypeId, setCorrectionScope, openCorrection, closeCorrection, saveCorrection,

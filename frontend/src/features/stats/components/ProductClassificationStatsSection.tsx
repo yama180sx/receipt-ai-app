@@ -20,7 +20,7 @@ export const ProductClassificationStatsSection: React.FC<Props> = ({ data }) => 
       <Text style={styles.name}>{productType.productTypeName}</Text><Text style={styles.amount}>¥{Math.round(productType.totalAmount).toLocaleString()}（{productType.itemCount}点）</Text>
     </View>)}
   </View>)}
-  {data?.unresolved.length ? <View style={styles.unresolved}><Text style={styles.unresolvedTitle}>ProductType 未確定（特定種別には含めません）</Text>
+  {data?.unresolved.length ? <View style={styles.unresolved}><Text style={styles.unresolvedTitle}>商品分類が未確定（特定種別には含めません）</Text>
     {data.unresolved.map((stat) => <View key={stat.status} style={styles.row}><Text style={styles.name}>{statusLabels[stat.status] ?? stat.status}</Text><Text style={styles.amount}>¥{Math.round(stat.totalAmount).toLocaleString()}（{stat.itemCount}点）</Text></View>)}
   </View> : null}
   {!data?.categoryStats.length && !data?.unresolved.length ? <Text style={styles.empty}>商品分類の対象明細はありません</Text> : null}

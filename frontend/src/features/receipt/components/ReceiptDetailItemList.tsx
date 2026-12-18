@@ -7,6 +7,7 @@ import { getProductClassificationDisplay } from '../../../utils/productClassific
 import type { FamilyMemberSummary } from '../../../api/generated';
 import type { SplitDrafts } from '../utils/receiptEdit';
 import { ReceiptSplitReview } from './ReceiptSplitReview';
+import { calculateReceiptAmounts } from '../utils/receiptAmounts';
 
 type CategoryOption = { label: string; value: number };
 
@@ -45,11 +46,13 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
   onAddItem, onRemoveItem, needsReview, members, splitDrafts, confirmed, onSplitDraftChange, onConfirmSplits,
 }) => {
   const styles = useReceiptDetailStyles();
+  const amounts = calculateReceiptAmounts((isEditing ? editData : receipt).items, (isEditing ? editData : receipt).taxAmount);
   return (
   <View style={styles.itemsSection}>
     <Text style={styles.itemsSectionTitle}>買ったもの　{(isEditing ? editData.items : receipt.items)?.length ?? 0}点</Text>
     {(isEditing ? editData.items : receipt.items)?.map((item: ReceiptItemDetail, idx: number) => {
       const classification = getProductClassificationDisplay(item);
+      const itemAmount = calculateReceiptAmounts([item], 0);
       return (
         <View key={item.id || idx} style={styles.detailItemRow}>
           <View style={styles.detailItemTop}>
@@ -105,6 +108,8 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
             </View>
           </View>
 
+          {isEditing && itemAmount ? <Text style={styles.detailItemSub}>小計 ¥{itemAmount.subtotal.toLocaleString()}</Text> : null}
+
           <View style={styles.detailItemBottom}>
             <Text style={styles.categoryLabel}>家計簿カテゴリ</Text>
             <AppSelect<number | null>
@@ -140,6 +145,8 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
       );
     })}
     {isEditing ? <AppButton title="明細を追加" variant="secondary" onPress={onAddItem} /> : null}
+
+    {amounts ? <View style={styles.taxRow}><Text style={styles.taxLabel}>明細の小計</Text><Text style={styles.taxValue}>¥{amounts.subtotal.toLocaleString()}</Text></View> : null}
 
     <View style={styles.taxSection}>
       <View style={styles.taxRow}>

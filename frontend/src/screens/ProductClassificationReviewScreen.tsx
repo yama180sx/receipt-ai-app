@@ -27,6 +27,7 @@ export default function ProductClassificationReviewScreen({ onBack }: Props) {
     </View>
     <ProductClassificationReviewFilters
       statuses={review.statuses} statusOptions={review.statusOptions} categoryId={review.categoryId}
+      statusCounts={review.loading || review.loadError ? null : review.statusCounts}
       categoryOptions={review.categoryOptions} month={review.month} monthOptions={review.monthOptions}
       onToggleStatus={review.toggleStatus} onCategoryChange={review.setCategoryId} onMonthChange={review.setMonth}
     />

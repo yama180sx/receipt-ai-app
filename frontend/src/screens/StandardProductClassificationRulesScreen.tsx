@@ -8,6 +8,7 @@ import { useStandardProductClassificationRules } from '../features/admin';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { showConfirmDialog } from '../utils/confirmDialog';
 
 export function StandardProductClassificationRulesScreen({ onBack }: { onBack: () => void }) {
   const { colors, styles } = useThemedStyles(createStyles);
@@ -31,9 +32,16 @@ export function StandardProductClassificationRulesScreen({ onBack }: { onBack: (
       </View>
       <View style={cardStyles.section}>
         <Text style={styles.title}>登録済みルール</Text>
+        {!rules.loading && !rules.loadError && rules.rules.length === 0 ? <Text style={styles.help}>登録されたルールはありません。</Text> : null}
         {rules.rules.map((rule) => <View key={rule.id} style={styles.row}>
           <View style={styles.rowText}><Text style={styles.keyword}>{rule.keyword} → {rule.productType.name}</Text><Text style={styles.meta}>優先度 {rule.priority} / {rule.isActive ? '有効' : '無効'} / {rule.lastChangeReason}</Text></View>
-          {rule.isActive ? <View style={styles.actions}><AppButton title="編集" size="sm" variant="secondary" onPress={() => guard(() => rules.beginEdit(rule))} /><AppButton title="無効化" size="sm" variant="secondary" onPress={() => void rules.deactivate(rule.id)} /></View> : null}
+          {rule.isActive ? <View style={styles.actions}><AppButton title="編集" size="sm" variant="secondary" disabled={rules.isSaving} onPress={() => guard(() => rules.beginEdit(rule))} /><AppButton title="無効化" size="sm" variant="secondary" disabled={rules.isSaving} onPress={() => {
+            if (!rules.reason.trim()) { void rules.deactivate(rule.id); return; }
+            showConfirmDialog('ルールを無効化', `「${rule.keyword}」を無効化します。`, [
+              { text: 'キャンセル', style: 'cancel' },
+              { text: '無効化', style: 'destructive', onPress: () => void rules.deactivate(rule.id) },
+            ]);
+          }} /></View> : null}
         </View>)}
       </View>
     </ScrollView>

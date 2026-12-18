@@ -1,7 +1,7 @@
 import { useThemeColors } from '../hooks/useThemeColors';
 import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { adminApi, type AiBudgetNotificationDelivery, type GlobalAiBudgetManager, type GlobalAiBudgetManagerCandidate, type UpdateGlobalAiBudgetInput } from '../api/adminApi';
 import { AppBackButton, AppButton, AppFormField, AppSelect, AppTextInput } from '../components/ui';
@@ -28,13 +28,16 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
   const [managerReason, setManagerReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isMutating, setIsMutating] = useState(false);
+  const mutationRef = useRef(false);
+  const savingRef = useRef(false);
   const [loadError, setLoadError] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState('');
   const [usageSummary, setUsageSummary] = useState<{ month: string; amount: number; budget: number | null; isEnabled: boolean; isStopped: boolean } | null>(null);
   const { guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const currentSnapshot = useMemo(() => JSON.stringify({ form, emails }), [emails, form]);
   const isDirty = savedSnapshot !== '' && (currentSnapshot !== savedSnapshot || selectedCandidateId !== null || managerReason !== '');
-  useEffect(() => onEditStateChange(isDirty, isSaving), [isDirty, isSaving, onEditStateChange]);
+  useEffect(() => onEditStateChange(isDirty, isSaving || isMutating), [isDirty, isSaving, isMutating, onEditStateChange]);
   const load = useCallback(async (updateForm = false) => {
     try {
       const [budget, history, managerList, candidateList] = await Promise.all([adminApi.getGlobalAiBudget(), adminApi.listGlobalAiBudgetNotificationDeliveries(), adminApi.listGlobalAiBudgetManagers(), adminApi.listGlobalAiBudgetManagerCandidates()]);
@@ -61,20 +64,28 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => { void load(true); }, [load]);
   const number = (key: 'monthlyBudgetJpy' | 'warningPercent' | 'criticalPercent' | 'stopPercent', value: string) => setForm({ ...form, [key]: Number(value) });
   const save = async () => {
-    if (isSaving) return;
+    if (savingRef.current || mutationRef.current) return;
     const input = { ...form, notificationEmails: emails.split(/[,\n]/).map((value) => value.trim()).filter(Boolean) };
-    setIsSaving(true);
+    savingRef.current = true; setIsSaving(true);
     try { await adminApi.updateGlobalAiBudget(input); setSavedSnapshot(JSON.stringify({ form, emails })); showAlert('保存しました', 'AI予算と通知設定を更新しました。'); await load(); } catch (error) { showApiErrorAlert('保存に失敗しました', error); }
-    finally { setIsSaving(false); }
+    finally { savingRef.current = false; setIsSaving(false); }
   };
-  const test = async (channels: Array<'DISCORD' | 'EMAIL'>) => { try { await adminApi.testGlobalAiBudgetNotification(channels); showAlert('受付済み', '試験通知を受け付けました。'); await load(); } catch (error) { showApiErrorAlert('試験通知に失敗しました', error); } };
+  const runMutation = async (action: () => Promise<void>) => {
+    if (mutationRef.current || savingRef.current) return;
+    mutationRef.current = true; setIsMutating(true);
+    try { await action(); } finally { mutationRef.current = false; setIsMutating(false); }
+  };
+  const test = async (channels: Array<'DISCORD' | 'EMAIL'>) => runMutation(async () => { try { await adminApi.testGlobalAiBudgetNotification(channels); showAlert('受付済み', '試験通知を受け付けました。'); await load(); } catch (error) { showApiErrorAlert('試験通知に失敗しました', error); } });
   const addManager = async () => {
     if (selectedCandidateId === null) { showAlert('追加する利用者を選択してください'); return; }
+    const memberId = selectedCandidateId;
+    await runMutation(async () => {
     try {
-      await adminApi.addGlobalAiBudgetManager(selectedCandidateId, managerReason);
+      await adminApi.addGlobalAiBudgetManager(memberId, managerReason);
       showAlert('追加しました', '全体AI予算管理者を追加しました。');
       setSelectedCandidateId(null); setManagerReason(''); await load();
     } catch (error) { showApiErrorAlert('管理者の追加に失敗しました', error); }
+    });
   };
   const confirmRemoveManager = (manager: GlobalAiBudgetManager) => {
     if (!managerReason.trim()) { showAlert('変更理由を入力してください'); return; }
@@ -83,10 +94,10 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
       `${manager.member.name}さんを全体AI予算管理者から削除します。最後の有効な管理者は削除できません。`,
       [
         { text: 'キャンセル', style: 'cancel' },
-        { text: '削除', style: 'destructive', onPress: async () => {
+        { text: '削除', style: 'destructive', onPress: () => void runMutation(async () => {
           try { await adminApi.removeGlobalAiBudgetManager(manager.memberId, managerReason); showAlert('削除しました', '全体AI予算管理者を削除しました。'); setManagerReason(''); await load(); }
           catch (error) { showApiErrorAlert('管理者の削除に失敗しました', error); }
-        } },
+        }) },
       ],
     );
   };
@@ -119,21 +130,21 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
     <AppFormField label="変更理由"><AppTextInput value={form.reason} onChangeText={(reason) => setForm({ ...form, reason })} /></AppFormField>
     <AppButton title={form.isEnabled ? '予算停止機能を無効にする' : '予算停止機能を有効にする'} onPress={() => setForm({ ...form, isEnabled: !form.isEnabled })} variant="outline" fullWidth />
     <AppButton title={form.notifyDiscord ? 'Discord通知を無効にする' : 'Discord通知を有効にする'} onPress={() => setForm({ ...form, notifyDiscord: !form.notifyDiscord })} variant="outline" fullWidth />
-    <AppButton title="設定を保存" onPress={save} disabled={isSaving} fullWidth />
-    <AppButton title="Discordへ試験通知" onPress={() => test(['DISCORD'])} variant="outline" fullWidth />
-    <AppButton title="メールへ試験通知" onPress={() => test(['EMAIL'])} variant="outline" fullWidth />
+    <AppButton title="設定を保存" onPress={save} disabled={isSaving || isMutating} fullWidth />
+    <AppButton title="Discordへ試験通知" onPress={() => void test(['DISCORD'])} disabled={isSaving || isMutating} variant="outline" fullWidth />
+    <AppButton title="メールへ試験通知" onPress={() => void test(['EMAIL'])} disabled={isSaving || isMutating} variant="outline" fullWidth />
     <View style={cardStyles.section}>
       <Text style={styles.sectionTitle}>全体AI予算管理者</Text>
       <Text style={styles.description}>ADMIN権限と二要素認証を有効にしている利用者だけを追加できます。変更理由は監査記録に保存されます。</Text>
       {managers.map((manager) => <View key={manager.id} style={styles.managerRow}>
         <View><Text style={styles.managerName}>{manager.member.name}</Text><Text style={styles.managerDetail}>世帯ID: {manager.member.familyGroupId} ／ TOTP有効</Text></View>
-        <AppButton title="削除" variant="dangerFilled" onPress={() => confirmRemoveManager(manager)} />
+        <AppButton title="削除" variant="dangerFilled" disabled={isSaving || isMutating} onPress={() => confirmRemoveManager(manager)} />
       </View>)}
       <AppFormField label="追加する利用者">
         <AppSelect<number | null> selectedValue={selectedCandidateId} onValueChange={setSelectedCandidateId} options={candidates.map((candidate) => ({ value: candidate.id, label: `${candidate.name}（${candidate.familyGroup.name}）` }))} placeholder="利用者を選択してください" />
       </AppFormField>
       <AppFormField label="管理者変更理由"><AppTextInput value={managerReason} onChangeText={setManagerReason} /></AppFormField>
-      <AppButton title="全体AI予算管理者を追加" onPress={addManager} disabled={selectedCandidateId === null || !managerReason.trim()} fullWidth />
+      <AppButton title="全体AI予算管理者を追加" onPress={() => void addManager()} disabled={isSaving || isMutating || selectedCandidateId === null || !managerReason.trim()} fullWidth />
     </View>
     <Text style={screen.headerTitle}>通知配送履歴</Text>
     {deliveries.length === 0 ? <Text style={{ color: colors.text.main }}>配送履歴はありません。</Text> : deliveries.map((delivery) => <View key={delivery.id} style={[cardStyles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={{ color: colors.text.main }}>{delivery.kind === 'TEST' ? '試験通知' : `${delivery.month} ${delivery.thresholdPercent}%`}</Text><Text style={{ color: colors.text.main }}>{delivery.channel === 'DISCORD' ? 'Discord' : delivery.recipient} ／ {delivery.status} ／ {delivery.attempts}回</Text>{delivery.lastError ? <Text style={{ color: colors.text.main }}>最終エラー: {delivery.lastError}</Text> : null}</View>)}

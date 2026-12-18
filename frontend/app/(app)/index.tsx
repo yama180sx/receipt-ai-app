@@ -43,6 +43,7 @@ export default function HomeRoute() {
           captureRequest={capture}
           onAnalysisReady={handleAnalysisReady}
           onGoToHistory={() => router.push('/history')}
+          onGoToReceipt={(receiptId) => router.push({ pathname: '/history', params: { receiptId: String(receiptId) } })}
           onGoToStats={() => router.push('/stats')}
           onGoToReceiptTray={() => router.push('/tray')}
           onGoToSettlement={() => router.push('/settlement')}

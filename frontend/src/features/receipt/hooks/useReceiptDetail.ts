@@ -6,6 +6,7 @@ import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 import type { CategorySummary, ProductTypeSummary, ReceiptDetail, ReceiptItemDetail } from '../../../types/receipt';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
+import { showConfirmDialog } from '../../../utils/confirmDialog';
 import { useReceiptImageSourceState } from '../../../utils/receiptImageSource';
 import { useReceiptEdit } from './useReceiptEdit';
 
@@ -32,6 +33,7 @@ export function useReceiptDetail({
   const [correctionProductTypeId, setCorrectionProductTypeId] = useState<number | null>(null);
   const [correctionScope, setCorrectionScope] = useState<ProductClassificationCorrectionScope>('item_only');
   const [correctionLoading, setCorrectionLoading] = useState(false);
+  const correctionDirty = Boolean(correctionItem && (correctionProductTypeId !== correctionItem.productTypeId || correctionScope !== 'item_only'));
 
   const cacheKey = useMemo(() => Date.now(), []);
   const image = useReceiptImageSourceState(receipt?.imagePath);
@@ -64,7 +66,12 @@ export function useReceiptDetail({
   };
 
   const closeProductClassificationCorrection = () => {
-    if (!correctionLoading) setCorrectionItem(null);
+    if (correctionLoading) return;
+    if (!correctionDirty) { setCorrectionItem(null); return; }
+    showConfirmDialog('変更を破棄しますか？', '保存していない分類の変更が失われます。', [
+      { text: '編集を続ける', style: 'cancel' },
+      { text: '破棄する', style: 'destructive', onPress: () => setCorrectionItem(null) },
+    ]);
   };
 
   const saveProductClassificationCorrection = async () => {
@@ -101,6 +108,7 @@ export function useReceiptDetail({
     correctionProductTypeId,
     correctionScope,
     correctionLoading,
+    correctionDirty,
     setCorrectionProductTypeId,
     setCorrectionScope,
     openProductClassificationCorrection,

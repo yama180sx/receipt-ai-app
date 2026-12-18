@@ -46,7 +46,7 @@ export function ManualReceiptForm({ form }: Props) {
         </View>
       ))}
       <View style={[cards.chartCard, styles.total]}><Text style={styles.totalLabel}>支払合計</Text><Text style={styles.totalValue}>¥ {Math.round(form.total).toLocaleString()}</Text></View>
-      <AppButton title="手入力レシートを登録" onPress={() => void form.save()} loading={form.isSaving} fullWidth style={styles.saveButton} />
+      <AppButton title="手入力レシートを登録" onPress={() => void form.save()} loading={form.isSaving} disabled={form.memberLoadError} fullWidth style={styles.saveButton} />
     </>
   );
 }

@@ -10,6 +10,7 @@ type Props = {
   receipt: ReceiptDetail;
   editData: ReceiptDetail;
   displayTotal: number;
+  payerName?: string;
   onUpdateField: (key: keyof ReceiptDetail, value: ReceiptDetail[keyof ReceiptDetail] | string) => void;
 };
 
@@ -18,6 +19,7 @@ export const ReceiptDetailHeader: React.FC<Props> = ({
   receipt,
   editData,
   displayTotal,
+  payerName,
   onUpdateField,
 }) => {
   const styles = useReceiptDetailStyles();
@@ -66,6 +68,7 @@ export const ReceiptDetailHeader: React.FC<Props> = ({
           {formatReceiptDateTimeDisplay(receipt.date) || '日付不明'}
         </Text>
       )}
+      {!isEditing ? <Text style={styles.detailDate}>支払った人: {payerName || '不明'}</Text> : null}
     </View>
 
     <View style={styles.detailTotalContainer}>

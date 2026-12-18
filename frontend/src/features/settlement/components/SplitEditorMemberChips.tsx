@@ -1,7 +1,7 @@
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { Platform, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { theme } from '../../../theme';
 import { webPickerOutlineReset } from '../../../utils/webPlatformStyles';
@@ -117,7 +117,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
-    overflow: 'hidden',
+    overflow: Platform.OS === 'web' ? 'visible' : 'hidden',
   },
   addPicker: {
     height: 32,

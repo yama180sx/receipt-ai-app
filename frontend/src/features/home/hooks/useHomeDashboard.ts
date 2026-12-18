@@ -3,12 +3,14 @@ import { receiptApi, statsApi } from '../../../api';
 import { getCurrentYearMonth } from '../../../utils/monthSelectOptions';
 import { previousYearMonth } from '../../stats/utils/monthComparison';
 
-export function useHomeDashboard(currentMemberId: number) {
-  const [latestReceipt, setLatestReceipt] = useState<{
+export function useHomeDashboard() {
+  const [latestReceipts, setLatestReceipts] = useState<{
+    id: number;
     storeName?: string;
     date?: string;
     totalAmount?: number;
-  } | null>(null);
+    items?: { id: number }[];
+  }[]>([]);
   const [monthlyTotal, setMonthlyTotal] = useState<number | null>(null);
   const [previousTotal, setPreviousTotal] = useState<number | null>(null);
   const [latestError, setLatestError] = useState(false);
@@ -23,25 +25,25 @@ export function useHomeDashboard(currentMemberId: number) {
     setMonthlyError(false);
     const month = getCurrentYearMonth();
     const [latestRes, statsRes, previousRes] = await Promise.allSettled([
-      receiptApi.getLatestReceipt(currentMemberId),
+      receiptApi.listReceipts({ limit: 3 }),
       statsApi.getMonthlyStats(month),
       statsApi.getMonthlyStats(previousYearMonth(month)),
     ]);
     if (id !== requestId.current) return;
     if (latestRes.status === 'fulfilled' && latestRes.value.success) {
-      setLatestReceipt(latestRes.value.data);
+      setLatestReceipts(latestRes.value.data.items);
     } else setLatestError(true);
     if (statsRes.status === 'fulfilled' && statsRes.value.success) {
       setMonthlyTotal(Math.round(statsRes.value.data.totalAmount ?? 0));
     } else setMonthlyError(true);
     setPreviousTotal(previousRes.status === 'fulfilled' && previousRes.value.success ? Math.round(previousRes.value.data.totalAmount ?? 0) : null);
     setLoading(false);
-  }, [currentMemberId]);
+  }, []);
 
   useEffect(() => {
     void fetchData();
     return () => { requestId.current++; };
   }, [fetchData]);
 
-  return { latestReceipt, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh: fetchData };
+  return { latestReceipts, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh: fetchData };
 }

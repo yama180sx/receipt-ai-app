@@ -315,7 +315,7 @@ sequenceDiagram
 | `GET /product-classification/review-items` | `categoryId` | 家計簿 Category による絞り込み（任意） |
 | `GET /product-classification/review-items` | `month` | `YYYY-MM` による期間絞り込み（任意） |
 | `POST /admin/product-classification/reclassification-runs` | body | `statuses`（`unclassified` / `needs_review`）、`startDate`、`endDate`、`limit`（1〜500、既定100）。管理者メニューから実行し、手動確定済み明細は対象外。 |
-| `GET /stats/monthly` | `month` | 対象月（省略時は当月 UTC 基準の `YYYY-MM`） |
+| `GET /stats/monthly` | `month` | 対象月（省略時はサーバーのタイムゾーンにおける当月の `YYYY-MM`） |
 | `GET /stats/product-classification` | `month` | 対象月（必須、`YYYY-MM`） |
 
 ### 4.4 Stats（精算）— `/api/stats`

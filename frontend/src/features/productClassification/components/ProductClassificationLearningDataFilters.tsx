@@ -15,7 +15,7 @@ const options: Array<{ label: string; value: ProductClassificationLearningDataTy
 export const ProductClassificationLearningDataFilters: React.FC<Props> = ({ value, onChange }) => {
   const { colors, styles } = useThemedStyles(createStyles);
   return (<View style={styles.row}>
-  {options.map((option) => <TouchableOpacity key={option.value} onPress={() => onChange(option.value)} style={[styles.chip, value === option.value && styles.active]}>
+  {options.map((option) => <TouchableOpacity key={option.value} onPress={() => onChange(option.value)} accessibilityRole="radio" accessibilityState={{ checked: value === option.value }} style={[styles.chip, value === option.value && styles.active]}>
     <Text style={[styles.label, value === option.value && styles.activeLabel]}>{option.label}</Text>
   </TouchableOpacity>)}
 </View>);

@@ -16,6 +16,8 @@ type Props = {
 export function ReceiptScanForm({ scan }: Props) {
   const { colors, styles } = useThemedStyles(createStyles);
   const { cards } = useThemedLayout();
+  const total = scan.totalOverride.trim() === '' ? null : Number(scan.totalOverride);
+  const canCompare = total !== null && Number.isSafeInteger(total) && total >= 0 && String(scan.receiptData.taxAmount).trim() !== '' && Number.isFinite(Number(scan.receiptData.taxAmount)) && Number(scan.receiptData.taxAmount) >= 0 && scan.receiptData.items.length > 0 && scan.receiptData.items.every((item) => String(item.price).trim() !== '' && String(item.quantity).trim() !== '' && Number.isFinite(Number(item.price)) && Number.isFinite(Number(item.quantity)) && Number(item.quantity) > 0);
   return (
     <View style={[cards.chartCard, styles.card]}>
       <Text style={styles.sectionLabel}>基本情報</Text>
@@ -65,6 +67,7 @@ export function ReceiptScanForm({ scan }: Props) {
       <AppFormField label="レシートの合計金額">
         {scan.receiptData.totalAmount == null && <Text style={styles.warning}>合計金額を読み取れませんでした。レシートを確認して入力してください。</Text>}
         <AppTextInput value={scan.totalOverride} onChangeText={scan.setTotalOverride} keyboardType="number-pad" placeholder={String(scan.calculatedTotal)} />
+        {canCompare ? <Text style={{ color: total === scan.calculatedTotal ? colors.text.main : colors.semantic.warning.text }}>{total === scan.calculatedTotal ? '明細の合計と一致しています。' : '明細の合計とレシートの合計が異なります。'}</Text> : null}
       </AppFormField>
     </View>
   );
