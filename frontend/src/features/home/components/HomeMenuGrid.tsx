@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { AppListItem } from '../../../components/ui';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useHomeScreenStyles } from '../styles/homeScreenStyles';
@@ -10,6 +10,7 @@ type LatestReceipt = {
   storeName?: string;
   date?: string;
   totalAmount?: number;
+  items?: { id: number }[];
 };
 
 type Props = {
@@ -50,7 +51,7 @@ export const HomeMenuGrid: React.FC<Props> = ({
   return (
   <>
     <View style={homeScreenStyles.section}>
-      <Text style={homeScreenStyles.sectionTitle}>最近の買い物</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={homeScreenStyles.sectionTitle}>最近の買い物</Text><TouchableOpacity onPress={onGoToHistory} accessibilityRole="button"><Text style={{ color: colors.link }}>履歴を見る ›</Text></TouchableOpacity></View>
       {loading ? (
         <ActivityIndicator color={colors.link} style={homeScreenStyles.loadingIndicator} />
       ) : latestError ? (
@@ -65,9 +66,7 @@ export const HomeMenuGrid: React.FC<Props> = ({
           onPress={() => onGoToReceipt(latestReceipt.id)}
           title={latestReceipt.storeName || '店名不明'}
           subtitle={
-            latestReceipt.date
-              ? formatReceiptDateDisplay(latestReceipt.date)
-              : '日付不明'
+            `${latestReceipt.date ? formatReceiptDateDisplay(latestReceipt.date) : '日付不明'}${latestReceipt.items ? ` · ${latestReceipt.items.length}点` : ''}`
           }
           right={
             <Text style={homeScreenStyles.amountText}>

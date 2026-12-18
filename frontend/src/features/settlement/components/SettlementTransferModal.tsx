@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import {
   AppButton,
   AppFormField,
@@ -130,6 +130,12 @@ export const SettlementTransferModal: React.FC<SettlementTransferModalProps> = (
         <Text style={[modalStyles.unitSuffix, { color: colors.text.muted }]}>円</Text>
       </View>
     </AppFormField>
+    {Platform.OS === 'web' ? <View style={{ marginTop: 12, gap: 4 }}>
+      <Text style={{ color: colors.text.main, fontWeight: '700' }}>入力内容</Text>
+      <Text style={{ color: colors.text.main }}>送った人: {memberSelectOptions.find((member) => member.value === transferFrom)?.label ?? '未選択'}</Text>
+      <Text style={{ color: colors.text.main }}>受け取った人: {memberSelectOptions.find((member) => member.value === transferTo)?.label ?? '未選択'}</Text>
+      <Text style={{ color: colors.text.main }}>送金額: {transferAmount.trim() ? `${transferAmount}円` : '未入力'}</Text>
+    </View> : null}
   </AppModal>
   );
 };

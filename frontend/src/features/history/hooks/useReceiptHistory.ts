@@ -6,6 +6,7 @@ import type { CategorySummary, ReceiptDetail } from '../../../types/receipt';
 import type { FamilyMemberSummary } from '../../../types/settlement';
 import { showApiErrorAlert } from '../../../utils/apiError';
 import { getCurrentYearMonth, getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
+import { resolveReceiptTarget } from '../utils/resolveReceiptTarget';
 import {
   appendReceiptHistoryPage,
   canLoadMore,
@@ -16,6 +17,7 @@ import {
 type UseReceiptHistoryOptions = {
   currentMemberId: number;
   initialReceiptId?: number;
+  initialMonth?: string;
 };
 
 /**
@@ -32,12 +34,13 @@ function requireHistoryResponse<T>(
   return response;
 }
 
-export function useReceiptHistory({ currentMemberId, initialReceiptId }: UseReceiptHistoryOptions) {
+export function useReceiptHistory({ currentMemberId, initialReceiptId, initialMonth }: UseReceiptHistoryOptions) {
   const isWide = useIsWideLayout();
 
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [listError, setListError] = useState(false);
+  const [targetError, setTargetError] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
   const [memberError, setMemberError] = useState(false);
@@ -50,14 +53,17 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId }: UseRece
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [selectedReceipt, setSelectedReceipt] = useState<ReceiptDetail | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState(() => initialReceiptId ? '' : getCurrentYearMonth());
+  const [selectedMonth, setSelectedMonth] = useState(() => initialReceiptId ? '' : initialMonth ?? getCurrentYearMonth());
   const [selectedMember, setSelectedMember] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const receiptRequestIdRef = useRef(0);
   const pendingReceiptId = useRef(initialReceiptId);
 
-  const months = useMemo(() => getRecentYearMonths(6), []);
+  const months = useMemo(() => {
+    const recent = getRecentYearMonths(6);
+    return initialMonth && !recent.includes(initialMonth) ? [...recent, initialMonth].sort().reverse() : recent;
+  }, [initialMonth]);
   const monthSelectOptions = useMonthSelectOptions(months, isWide);
   const memberSelectOptions = useMemo(
     () =>
@@ -122,16 +128,17 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId }: UseRece
       const res = requireHistoryResponse('/receipts', await receiptApi.listReceipts(getListParams()));
       if (requestId !== receiptRequestIdRef.current) return;
       const targetId = pendingReceiptId.current ?? (!clearSelection ? selectedReceipt?.id : undefined);
-      const target = targetId ? (res.data.items.find((item) => item.id === targetId) ?? (await receiptApi.getReceipt(targetId)).data) : null;
+      const { target, failed } = await resolveReceiptTarget(res.data.items, targetId, async (id) => (await receiptApi.getReceipt(id)).data);
       if (requestId !== receiptRequestIdRef.current) return;
-      pendingReceiptId.current = undefined;
+      pendingReceiptId.current = failed ? targetId : undefined;
+      setTargetError(failed);
       const nextPage = replaceReceiptHistoryPage(res.data);
       setReceipts(nextPage.items);
       setPagination(nextPage);
 
       if (target) {
         setSelectedReceipt(target);
-      } else if (isWide && nextPage.items.length > 0) {
+      } else if (!failed && isWide && nextPage.items.length > 0) {
         setSelectedReceipt(nextPage.items[0]);
       }
     } catch (err) {
@@ -142,6 +149,11 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId }: UseRece
       if (requestId === receiptRequestIdRef.current) setLoading(false);
     }
   }, [getListParams, isWide, selectedReceipt]);
+
+  const clearTargetError = useCallback(() => {
+    pendingReceiptId.current = undefined;
+    setTargetError(false);
+  }, []);
 
   const loadMore = useCallback(async () => {
     const cursor = pagination.nextCursor;
@@ -203,6 +215,8 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId }: UseRece
     loading,
     loadingMore,
     listError,
+    targetError,
+    clearTargetError,
     loadMoreError,
     categoryError,
     memberError,

@@ -47,10 +47,15 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
           <AppButton title="初回解析" onPress={() => editor.setSelectedKey('RECEIPT_ANALYSIS')} variant={editor.selectedKey === 'RECEIPT_ANALYSIS' ? 'primary' : 'outline'} />
           <AppButton title="再解析" onPress={() => editor.setSelectedKey('RECEIPT_ANALYSIS_REPAIR')} variant={editor.selectedKey === 'RECEIPT_ANALYSIS_REPAIR' ? 'primary' : 'outline'} />
         </View> : null}
+        {editor.loadError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{editor.loadError}</Text>
+            <AppButton title="再読み込み" variant="outline" onPress={() => void editor.fetchPrompts()} />
+          </View>
+        ) : null}
         {editor.error ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{editor.error}</Text>
-            {!editor.isFormVisible ? <AppButton title="再読み込み" variant="outline" onPress={() => void editor.fetchPrompts()} /> : null}
           </View>
         ) : null}
 
@@ -63,7 +68,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
             onCancel={() => guard(editor.cancelForm)}
             onSave={(mode) => void editor.handleSave(mode)}
           />
-        ) : (
+        ) : !editor.loadError ? (
           <PromptEditorList
             templates={editor.templates}
             disabled={editor.isMutating}
@@ -72,7 +77,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
             onActivate={(id) => void editor.handleActivate(id)}
             onDelete={editor.handleDelete}
           />
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );

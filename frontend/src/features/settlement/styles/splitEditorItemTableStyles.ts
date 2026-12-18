@@ -54,6 +54,8 @@ const createSplitEditorItemTableStyles = (colors: ReturnType<typeof useThemeColo
   mobileHeading: { color: colors.text.main, fontSize: 16, fontWeight: '700' },
   mobileDescription: { color: colors.text.muted, fontSize: 13, lineHeight: 19 },
   mobileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  mobileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  mobileGridCell: { flexBasis: '48%', flexGrow: 1, minWidth: 150, gap: 4, alignItems: 'flex-start' },
   mobileName: { color: colors.text.main, flex: 1, fontSize: 14 },
   mobileValue: { color: colors.text.main, fontSize: 14 },
   mobileInput: { width: 150, flexShrink: 0 },

@@ -34,6 +34,7 @@ export function usePromptEditor() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
   const mutationRef = useRef(false);
 
@@ -46,8 +47,9 @@ export function usePromptEditor() {
     try {
       const response = await adminApi.listPrompts();
       setTemplates(response.data ?? []);
+      setLoadError(null);
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err));
+      setLoadError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -136,6 +138,7 @@ export function usePromptEditor() {
   );
 
   const handleSave = useCallback(async (mode: 'activate' | 'draft' | 'overwrite' = 'activate') => {
+    if (mutationRef.current) return;
     if (!form.systemPrompt.trim() || !form.name.trim()) {
       showAlert('入力エラー', '名前とシステムプロンプトは必須です。');
       return;
@@ -156,7 +159,7 @@ export function usePromptEditor() {
       }
     }
 
-    setIsSaving(true);
+    mutationRef.current = true; setIsSaving(true);
     setError(null);
 
     try {
@@ -189,7 +192,7 @@ export function usePromptEditor() {
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, '保存に失敗しました。'));
     } finally {
-      setIsSaving(false);
+      mutationRef.current = false; setIsSaving(false);
     }
   }, [editingTemplate, fetchPrompts, form, isCreatingNew, selectedKey]);
 
@@ -202,6 +205,7 @@ export function usePromptEditor() {
     isSaving,
     isMutating,
     error,
+    loadError,
     fetchPrompts,
     isFormVisible,
     isDirty,

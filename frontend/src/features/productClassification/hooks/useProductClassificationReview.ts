@@ -25,6 +25,7 @@ export function useProductClassificationReview() {
   const [loadError, setLoadError] = useState(false);
   const [categoryError, setCategoryError] = useState(false);
   const [items, setItems] = useState<ProductClassificationReviewItem[]>([]);
+  const [recentCorrection, setRecentCorrection] = useState<ProductClassificationReviewItem | null>(null);
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [statuses, setStatuses] = useState<ProductTypeStatus[]>(statusOptions.map((option) => option.value));
   const [categoryId, setCategoryId] = useState<number | null>(null);
@@ -67,6 +68,7 @@ export function useProductClassificationReview() {
   }, [categoryId, month]);
 
   useEffect(() => {
+    setRecentCorrection(null);
     void fetchItems();
     return () => { requestId.current++; };
   }, [fetchItems]);
@@ -86,6 +88,7 @@ export function useProductClassificationReview() {
   }, [fetchCategories]);
 
   const toggleStatus = useCallback((status: ProductTypeStatus) => {
+    setRecentCorrection(null);
     setStatuses((current) => {
       if (!current.includes(status)) return [...current, status];
       return current.length > 1 ? current.filter((value) => value !== status) : current;
@@ -93,7 +96,10 @@ export function useProductClassificationReview() {
   }, []);
 
   const statusCounts = useMemo(() => countReviewStatuses(items, statusOptions.map(({ value }) => value)), [items]);
-  const visibleItems = useMemo(() => items.filter((entry) => statuses.includes(entry.item.productTypeStatus)), [items, statuses]);
+  const visibleItems = useMemo(() => {
+    const filtered = items.filter((entry) => statuses.includes(entry.item.productTypeStatus));
+    return recentCorrection && !filtered.some((entry) => entry.item.id === recentCorrection.item.id) ? [recentCorrection, ...filtered] : filtered;
+  }, [items, statuses, recentCorrection]);
 
   const openCorrection = useCallback(async (item: ReceiptItemDetail) => {
     setCorrectionItem(item);
@@ -117,10 +123,12 @@ export function useProductClassificationReview() {
     if (!correctionItem || !correctionProductTypeId) return;
     setCorrectionLoading(true);
     try {
-      await receiptApi.updateItemProductClassification(correctionItem.id, {
+      const response = await receiptApi.updateItemProductClassification(correctionItem.id, {
         productTypeId: correctionProductTypeId,
         scope: correctionScope,
       });
+      const original = items.find((entry) => entry.item.id === correctionItem.id) ?? (recentCorrection?.item.id === correctionItem.id ? recentCorrection : undefined);
+      if (original) setRecentCorrection({ ...original, item: response.data });
       setCorrectionItem(null);
       await fetchItems();
     } catch (error: unknown) {
@@ -128,7 +136,7 @@ export function useProductClassificationReview() {
     } finally {
       setCorrectionLoading(false);
     }
-  }, [correctionItem, correctionProductTypeId, correctionScope, fetchItems]);
+  }, [correctionItem, correctionProductTypeId, correctionScope, fetchItems, items, recentCorrection]);
 
   return {
     loading, loadError, categoryError, fetchCategories, items: visibleItems, statusCounts, statuses, categoryId, month, statusOptions, categoryOptions, monthOptions,

@@ -12,6 +12,7 @@ import { useReceiptDetailStyles } from '../styles/receiptDetailStyles';
 import { AppButton } from '../../../components/ui';
 import { receiptApi } from '../../../api';
 import type { FamilyMemberSummary } from '../../../api/generated';
+import { calculateReceiptAmounts } from '../utils/receiptAmounts';
 
 export interface ReceiptDetailComponentProps {
   receipt: ReceiptDetail | null | undefined;
@@ -62,6 +63,8 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
     );
   }
 
+  const amounts = calculateReceiptAmounts(detail.receipt.items, detail.receipt.taxAmount);
+
   return (
     <ScrollView
       style={styles.detailScroll}
@@ -94,7 +97,15 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             onSave={() => void detail.handleSave()}
             onGoToSplitEditor={onGoToSplitEditor}
           />
-          {!detail.isEditing && detail.isWide && detail.receipt.imagePath ? <AppButton title={compareImage ? '画像と明細の比較を閉じる' : '画像と明細を見比べる'} variant="outline" size="sm" onPress={() => setCompareImage((value) => !value)} /> : null}
+          {!detail.isEditing && detail.receipt.imagePath ? <AppButton title={compareImage ? '画像と明細の比較を閉じる' : '画像と明細を見比べる'} variant="outline" size="sm" onPress={() => setCompareImage((value) => !value)} /> : null}
+          {!detail.isEditing && !detail.isWide && compareImage ? <ReceiptDetailImagePanel
+            receipt={detail.receipt}
+            imageSource={detail.imageSourceWithCache}
+            loading={detail.imageLoading}
+            onRetry={detail.retryImage}
+            isWide={false}
+            initiallyVisible
+          /> : null}
 
           <ReceiptDetailHeader
             isEditing={detail.isEditing}
@@ -104,6 +115,9 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             payerName={(familyMembers ?? loadedMembers).find((member) => member.id === detail.receipt?.memberId)?.name}
             onUpdateField={detail.updateEditField}
           />
+          {!detail.isEditing && compareImage && amounts ? <Text style={styles.detailDate}>
+            明細と外税の合計 ¥{amounts.total.toLocaleString()}（{amounts.total === detail.receipt.totalAmount ? 'レシート合計と一致' : 'レシート合計と不一致'}）
+          </Text> : null}
 
           <ReceiptDetailItemList
             isEditing={detail.isEditing}
@@ -123,7 +137,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             onSplitDraftChange={detail.updateSplitDraft}
             onConfirmSplits={detail.confirmSplits}
           />
-          {!detail.isEditing && !(detail.isWide && compareImage) ? <ReceiptDetailImagePanel
+          {!detail.isEditing && !compareImage ? <ReceiptDetailImagePanel
             receipt={detail.receipt}
             imageSource={detail.imageSourceWithCache}
             loading={detail.imageLoading}

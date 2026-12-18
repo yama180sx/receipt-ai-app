@@ -4,6 +4,7 @@ import type { ReceiptDetail } from '../../../api/generated';
 import type { ReceiptImageSource } from '../../../utils/receiptImageSource';
 import { useStatsScreenStyles } from '../styles/statsScreenStyles';
 import { AppButton } from '../../../components/ui';
+import { formatReceiptDateDisplay } from '../../receipt/utils/receiptDateInput';
 
 type Props = {
   receipt: ReceiptDetail | null | undefined;
@@ -35,6 +36,7 @@ export const StatsLatestReceiptPreview: React.FC<Props> = ({ receipt, imageSourc
           <Text style={statsScreenStyles.receiptStoreName} numberOfLines={1}>
             {receipt.storeName || '店名不明'}
           </Text>
+          <Text style={statsScreenStyles.taxSubText}>{receipt.date ? formatReceiptDateDisplay(receipt.date) : '日付不明'} · {receipt.items.length}点</Text>
           {!imageSource || imageFailed ? <Text style={statsScreenStyles.taxSubText}>{imageLoading ? '画像を読み込み中…' : receipt.imagePath ? '画像を取得できませんでした' : '画像なし'}</Text> : null}
           {receipt.taxAmount ? (
             <Text style={statsScreenStyles.taxSubText}>

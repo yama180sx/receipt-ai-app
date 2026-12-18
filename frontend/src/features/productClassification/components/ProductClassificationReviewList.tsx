@@ -20,6 +20,7 @@ export const ProductClassificationReviewList: React.FC<Props> = ({ items, onSele
       <View style={styles.head}><Text style={styles.name}>{entry.item.name}</Text><Text style={styles.price}>¥{Math.round(entry.item.price * entry.item.quantity).toLocaleString()}</Text></View>
       <Text style={styles.store}>{entry.storeName}・{formatReceiptDateDisplay(entry.receiptDate) || '日付不明'}</Text>
       <Text style={styles.detail}>{classification.label}{classification.detail ? `（${classification.detail}）` : ''}</Text>
+      {entry.item.productTypeStatus === 'classified' ? <Text style={styles.detail}>分類済み（今回の修正）</Text> : null}
       <Text style={styles.action}>タップして商品種別を修正</Text>
     </TouchableOpacity>;
   }}

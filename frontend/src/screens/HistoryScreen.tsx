@@ -13,14 +13,16 @@ interface HistoryScreenProps {
   onBack: () => void;
   currentMemberId: number;
   initialReceiptId?: number;
+  initialMonth?: string;
+  onCapture?: () => void;
   onGoToSplitEditor?: (receipt: ReceiptForSplitEditor) => void;
 }
 
 /**
  * [Issue #67 / #64 / #100-14] 履歴一覧画面 — Hook + UI の薄型 Screen
  */
-export default function HistoryScreen({ onBack, currentMemberId, initialReceiptId, onGoToSplitEditor }: HistoryScreenProps) {
-  const history = useReceiptHistory({ currentMemberId, initialReceiptId });
+export default function HistoryScreen({ onBack, currentMemberId, initialReceiptId, initialMonth, onCapture, onGoToSplitEditor }: HistoryScreenProps) {
+  const history = useReceiptHistory({ currentMemberId, initialReceiptId, initialMonth });
   const styles = useReceiptHistoryStyles();
   const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const { screen } = useThemedLayout();
@@ -42,10 +44,11 @@ export default function HistoryScreen({ onBack, currentMemberId, initialReceiptI
           selectedMember={history.selectedMember}
           monthSelectOptions={history.monthSelectOptions}
           memberSelectOptions={history.memberSelectOptions}
-          onSearchQueryChange={(value) => guard(() => { history.setSelectedReceipt(null); history.setSearchQuery(value); })}
-          onMonthChange={(value) => { if (value !== history.selectedMonth) guard(() => { history.setSelectedReceipt(null); history.setSelectedMonth(value); }); }}
-          onMemberChange={(value) => { if (value !== history.selectedMember) guard(() => { history.setSelectedReceipt(null); history.setSelectedMember(value); }); }}
+          onSearchQueryChange={(value) => guard(() => { history.clearTargetError(); history.setSelectedReceipt(null); history.setSearchQuery(value); })}
+          onMonthChange={(value) => { if (value !== history.selectedMonth) guard(() => { history.clearTargetError(); history.setSelectedReceipt(null); history.setSelectedMonth(value); }); }}
+          onMemberChange={(value) => { if (value !== history.selectedMember) guard(() => { history.clearTargetError(); history.setSelectedReceipt(null); history.setSelectedMember(value); }); }}
         />
+        {history.targetError ? <View><Text style={{ color: colors.text.main }}>指定したレシートを取得できませんでした。一覧から別のレシートを選ぶこともできます。</Text><AppButton title="レシートを再読み込み" onPress={() => void history.fetchReceipts()} variant="outline" size="sm" /></View> : null}
         {history.categoryError ? <View><Text style={{ color: colors.text.main }}>カテゴリを取得できませんでした。</Text><AppButton title="カテゴリを再読み込み" onPress={() => void history.fetchCategories()} variant="outline" size="sm" /></View> : null}
         {history.memberError ? <View><Text style={{ color: colors.text.main }}>メンバーを取得できませんでした。</Text><AppButton title="メンバーを再読み込み" onPress={() => void history.fetchMembers()} variant="outline" size="sm" /></View> : null}
 
@@ -63,10 +66,11 @@ export default function HistoryScreen({ onBack, currentMemberId, initialReceiptI
               listError={history.listError}
               loadMoreError={history.loadMoreError}
               onSelectReceipt={(receipt) => {
-                if (receipt.id !== history.selectedReceipt?.id) guard(() => history.setSelectedReceipt(receipt));
+                if (receipt.id !== history.selectedReceipt?.id) guard(() => { history.clearTargetError(); history.setSelectedReceipt(receipt); });
               }}
               onLoadMore={() => void history.loadMore()}
               onRetry={() => void history.fetchReceipts()}
+              onCapture={onCapture ? () => guardNavigation(onCapture) : undefined}
             />
           </View>
 

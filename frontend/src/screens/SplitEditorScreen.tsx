@@ -66,13 +66,13 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
         <AppBackButton onPress={() => guardNavigation(onBack)} />
         <Text style={[screen.headerTitle, styles.headerTitleSplit]}>負担を分ける</Text>
         <View style={styles.headerRight}>
-          <AppButton
+          {isWide ? <AppButton
             title={BUTTON_LABELS.save}
             onPress={() => void editor.handleSave()}
             loading={editor.saving}
             disabled={editor.saving}
             size="sm"
-          />
+          /> : null}
         </View>
       </View>
 
@@ -126,6 +126,10 @@ export const SplitEditorScreen: React.FC<SplitEditorScreenProps> = ({
           />
         </View>
       </View>
+      {!isWide ? <View style={{ padding: spacing.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, backgroundColor: c.surface, borderTopWidth: 1, borderColor: c.border }}>
+        <Text style={{ color: c.text.main, flex: 1 }}>負担合計 ¥{editor.activeMembers.reduce((sum, member) => sum + editor.getMemberTotalAmount(member.id), 0).toLocaleString()} / ¥{editor.receiptTotalAmount.toLocaleString()}</Text>
+        <AppButton title="負担を保存" onPress={() => void editor.handleSave()} loading={editor.saving} disabled={editor.saving} size="sm" />
+      </View> : null}
     </View>
   );
 };

@@ -10,6 +10,7 @@ vi.mock('react-native', () => ({
   View: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
   ScrollView: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
   Text: ({ children }: { children: React.ReactNode }) => React.createElement('span', null, children),
+  useWindowDimensions: () => ({ width: 420, fontScale: 1 }),
 }));
 vi.mock('../../../components/ui', () => ({ AppButton: ({ title }: { title: string }) => React.createElement('button', null, title) }));
 vi.mock('../styles/splitEditorItemTableStyles', () => ({ useSplitEditorItemTableStyles: () => ({}) }));

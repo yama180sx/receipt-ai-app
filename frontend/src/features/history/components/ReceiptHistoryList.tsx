@@ -22,6 +22,7 @@ type ReceiptHistoryListProps = {
   onSelectReceipt: (receipt: ReceiptDetail) => void;
   onLoadMore: () => void;
   onRetry: () => void;
+  onCapture?: () => void;
 };
 
 export function ReceiptHistoryList({
@@ -38,6 +39,7 @@ export function ReceiptHistoryList({
   onSelectReceipt,
   onLoadMore,
   onRetry,
+  onCapture,
 }: ReceiptHistoryListProps) {
   const styles = useReceiptHistoryStyles();
   const themeColors = useThemeColors();
@@ -92,7 +94,7 @@ export function ReceiptHistoryList({
           <Text style={styles.summaryLabel}>レシート {summary.receiptCount.toLocaleString()}件</Text>
         </View>
       ) : undefined}
-      ListEmptyComponent={!listError ? <Text style={styles.empty}>該当する履歴がありません</Text> : undefined}
+      ListEmptyComponent={!listError ? <View><Text style={styles.empty}>条件に該当する履歴がありません</Text>{onCapture ? <AppButton title="レシートを撮影" variant="outline" onPress={onCapture} /> : null}</View> : undefined}
       ListFooterComponent={hasNext ? (
         <View style={styles.loadMoreContainer}>
           {loadMoreError ? <Text style={styles.errorText}>続きを取得できませんでした。</Text> : null}

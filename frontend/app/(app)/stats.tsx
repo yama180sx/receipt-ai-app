@@ -5,7 +5,7 @@ import { useAppNavigation } from '../../src/features/app/hooks/useAppNavigation'
 import { StatisticsScreen } from '../../src/screens/StatisticsScreen';
 
 export default function StatsRoute() {
-  const { goBackOrHome, session } = useAppNavigation();
+  const { router, goBackOrHome, session } = useAppNavigation();
   const { currentMemberId } = session;
 
   if (!currentMemberId) {
@@ -14,7 +14,7 @@ export default function StatsRoute() {
 
   return (
     <AppScreenShell fullWidth>
-      <StatisticsScreen currentMemberId={currentMemberId} onBack={goBackOrHome} />
+      <StatisticsScreen currentMemberId={currentMemberId} onBack={goBackOrHome} onGoToHistory={(month) => router.push({ pathname: '/history', params: { month } })} />
     </AppScreenShell>
   );
 }

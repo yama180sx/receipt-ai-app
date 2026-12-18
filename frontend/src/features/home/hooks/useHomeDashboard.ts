@@ -9,6 +9,7 @@ export function useHomeDashboard() {
     storeName?: string;
     date?: string;
     totalAmount?: number;
+    items?: { id: number }[];
   }[]>([]);
   const [monthlyTotal, setMonthlyTotal] = useState<number | null>(null);
   const [previousTotal, setPreviousTotal] = useState<number | null>(null);

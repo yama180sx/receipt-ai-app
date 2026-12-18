@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppBackButton, AppModal, AppSelect } from '../components/ui';
+import { AppBackButton, AppButton, AppModal, AppSelect } from '../components/ui';
 import { ReceiptDetailComponent } from '../components/ReceiptDetailComponent';
 import {
   StatsLatestReceiptPreview,
@@ -24,12 +24,13 @@ import { useThemedLayout } from '../hooks/useThemedLayout';
 interface StatisticsScreenProps {
   currentMemberId: number;
   onBack: () => void;
+  onGoToHistory?: (month: string) => void;
 }
 
 /**
  * [Issue #67 / #71 / #100-8] 家計統計画面 — step router 相当の薄型 Screen
  */
-export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMemberId, onBack }) => {
+export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMemberId, onBack, onGoToHistory }) => {
   const stats = useStatistics(currentMemberId);
   const statsScreenStyles = useStatsScreenStyles();
   const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
@@ -92,6 +93,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
 
               <View style={cardStyles.section}>
                 <Text style={statsScreenStyles.sectionTitle}>最近の買い物</Text>
+                {onGoToHistory ? <AppButton title="この月の履歴を見る" variant="outline" size="sm" onPress={() => guardNavigation(() => onGoToHistory(stats.selectedMonth))} /> : null}
                 {stats.errors.monthly ? <StatsLoadError message="最近の買い物を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : <StatsLatestReceiptPreview
                   receipt={stats.data?.latestReceipt}
                   imageSource={stats.latestReceiptImage.source}

@@ -22,6 +22,11 @@ describe('レシート詳細の画像', () => {
     expect(html).toContain('レシート画像を見る');
     expect(html).not.toContain('画像プレビュー');
   });
+  it('スマートフォンの比較表示では画像を開いた状態で表示する', () => {
+    const html = renderToStaticMarkup(React.createElement(ReceiptDetailImagePanel, { receipt, imageSource: { uri: 'blob:test' }, isWide: false, loading: false, onRetry: vi.fn(), initiallyVisible: true }));
+    expect(html).toContain('レシート画像を閉じる');
+    expect(html).toContain('画像プレビュー');
+  });
   it('広い編集画面では画像を表示し、取得失敗時は再読み込みできる', () => {
     const base = { receipt, isWide: true, loading: false, onRetry: vi.fn() };
     expect(renderToStaticMarkup(React.createElement(ReceiptDetailImagePanel, { ...base, imageSource: { uri: 'blob:test' } }))).toContain('画像プレビュー');
