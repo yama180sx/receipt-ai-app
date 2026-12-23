@@ -15,7 +15,6 @@ export default function HomeRoute() {
   const {
     currentMemberId,
     currentMemberName,
-    currentUserRole,
     biometricEnabled,
     handleDisableBiometric,
   } = session;
@@ -31,7 +30,7 @@ export default function HomeRoute() {
   };
 
   return (
-    <AppScreenShell fullWidth={false}>
+    <AppScreenShell showDevBanner={false}>
       <View style={styles.home}>
         <MainToolbar
           memberName={currentMemberName}
@@ -46,12 +45,7 @@ export default function HomeRoute() {
           onGoToReceipt={(receiptId) => router.push({ pathname: '/history', params: { receiptId: String(receiptId) } })}
           onGoToStats={() => router.push('/stats')}
           onGoToReceiptTray={() => router.push('/tray')}
-          onGoToSettlement={() => router.push('/settlement')}
-          onGoToAdminMenu={() => router.push('/admin')}
-          onGoToProductClassificationReview={() => router.push('/product-classification-review')}
-          onGoToProductClassificationLearningData={() => router.push('/product-classification-learning-data')}
           currentMemberId={currentMemberId}
-          userRole={currentUserRole}
         />
       </View>
     </AppScreenShell>

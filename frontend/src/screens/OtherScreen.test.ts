@@ -6,6 +6,7 @@ const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/serve
   renderToStaticMarkup: (element: React.ReactElement) => string;
 };
 vi.mock('react-native', () => ({
+  Platform: { OS: 'web' },
   StyleSheet: { create: (styles: object) => styles },
   ScrollView: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
   View: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
@@ -26,5 +27,6 @@ describe('その他画面', () => {
     for (const label of ['確認トレイ', '商品分類を確認', '分類学習データ', 'セキュリティ設定', '表示設定']) expect(html).toContain(label);
     expect(html.includes('管理者メニュー')).toBe(isAdmin);
     expect(html).toContain('確認ユーザー');
+    expect(html).toContain('画面の色・表示幅');
   });
 });

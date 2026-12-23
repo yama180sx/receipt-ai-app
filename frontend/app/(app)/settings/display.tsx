@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { AppBackButton } from '../../../src/components/ui';
 import { ColorSchemeSettings } from '../../../src/components/ColorSchemeSettings';
 import { DisplayModeSettings } from '../../../src/components/DisplayModeSettings';
@@ -15,7 +15,7 @@ export default function DisplaySettingsRoute() {
     <View style={screen.header}><AppBackButton onPress={() => router.replace('/other')} /><Text style={screen.headerTitle}>表示設定</Text><View style={{ width: 40 }} /></View>
     <ScrollView contentContainerStyle={screen.scrollContent}>
       <View style={cardStyles.section}><ColorSchemeSettings /></View>
-      <View style={cardStyles.section}><DisplayModeSettings /></View>
+      {Platform.OS === 'web' ? <View style={cardStyles.section}><DisplayModeSettings /></View> : null}
     </ScrollView>
   </View></AppScreenShell>;
 }

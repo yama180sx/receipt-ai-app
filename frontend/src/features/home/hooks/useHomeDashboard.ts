@@ -4,13 +4,13 @@ import { getCurrentYearMonth } from '../../../utils/monthSelectOptions';
 import { previousYearMonth } from '../../stats/utils/monthComparison';
 
 export function useHomeDashboard() {
-  const [latestReceipts, setLatestReceipts] = useState<{
+  const [latestReceipt, setLatestReceipt] = useState<{
     id: number;
     storeName?: string;
     date?: string;
     totalAmount?: number;
     items?: { id: number }[];
-  }[]>([]);
+  } | null>(null);
   const [monthlyTotal, setMonthlyTotal] = useState<number | null>(null);
   const [previousTotal, setPreviousTotal] = useState<number | null>(null);
   const [latestError, setLatestError] = useState(false);
@@ -25,13 +25,13 @@ export function useHomeDashboard() {
     setMonthlyError(false);
     const month = getCurrentYearMonth();
     const [latestRes, statsRes, previousRes] = await Promise.allSettled([
-      receiptApi.listReceipts({ limit: 3 }),
+      receiptApi.listReceipts({ limit: 1 }),
       statsApi.getMonthlyStats(month),
       statsApi.getMonthlyStats(previousYearMonth(month)),
     ]);
     if (id !== requestId.current) return;
     if (latestRes.status === 'fulfilled' && latestRes.value.success) {
-      setLatestReceipts(latestRes.value.data.items);
+      setLatestReceipt(latestRes.value.data.items[0] ?? null);
     } else setLatestError(true);
     if (statsRes.status === 'fulfilled' && statsRes.value.success) {
       setMonthlyTotal(Math.round(statsRes.value.data.totalAmount ?? 0));
@@ -45,5 +45,5 @@ export function useHomeDashboard() {
     return () => { requestId.current++; };
   }, [fetchData]);
 
-  return { latestReceipts, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh: fetchData };
+  return { latestReceipt, monthlyTotal, previousTotal, loading, latestError, monthlyError, refresh: fetchData };
 }

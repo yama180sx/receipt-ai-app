@@ -25,12 +25,13 @@ interface StatisticsScreenProps {
   currentMemberId: number;
   onBack: () => void;
   onGoToHistory?: (month: string) => void;
+  onGoToSettlement: () => void;
 }
 
 /**
  * [Issue #67 / #71 / #100-8] 家計統計画面 — step router 相当の薄型 Screen
  */
-export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMemberId, onBack, onGoToHistory }) => {
+export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMemberId, onBack, onGoToHistory, onGoToSettlement }) => {
   const stats = useStatistics(currentMemberId);
   const statsScreenStyles = useStatsScreenStyles();
   const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
@@ -48,6 +49,12 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={screenLayout.scrollContent}>
         <View style={statsScreenStyles.topInfo}>
           <Text style={statsScreenStyles.headerSubtitle}>世帯の支出を確認できます</Text>
+          <AppButton
+            title="精算サマリー"
+            variant="outline"
+            size="sm"
+            onPress={() => guardNavigation(onGoToSettlement)}
+          />
           <View
             style={[
               statsScreenStyles.monthPickerContainer,
