@@ -8,21 +8,22 @@ import { MonthlyAmountBars } from '../../../components/MonthlyAmountBars';
 
 type TrendProps = {
   trend: TrendStatItem[] | undefined;
+  months: number;
 };
 
-export const StatsTrendSection: React.FC<TrendProps> = ({ trend }) => {
+export const StatsTrendSection: React.FC<TrendProps> = ({ trend, months }) => {
   const statsScreenStyles = useStatsScreenStyles();
   const colors = useThemeColors();
   return (
   <View style={cardStyles.section}>
-    <Text style={statsScreenStyles.sectionTitle}>月次推移（登録のある直近6か月）</Text>
+    <Text style={statsScreenStyles.sectionTitle}>月次推移（表示月までの{months}か月）</Text>
     <View style={statsScreenStyles.statsCard}>
       {!trend?.length ? <Text style={statsScreenStyles.noDataText}>月次推移のデータがありません</Text> : null}
       {trend?.length ? <MonthlyAmountBars entries={trend.map((item) => ({ month: item.period, amount: item.total }))} /> : null}
-      {trend?.map((t, i) => {
+      {trend?.map((t) => {
         const diff = t.prevTotal != null ? t.total - t.prevTotal : 0;
         return (
-          <View key={i} style={statsScreenStyles.trendRow}>
+          <View key={t.period} style={statsScreenStyles.trendRow}>
             <Text style={statsScreenStyles.trendPeriod}>{t.period}</Text>
             <Text style={statsScreenStyles.trendAmount}>
               ¥{Math.round(Number(t.total) || 0).toLocaleString()}
@@ -52,7 +53,7 @@ export const StatsParetoSection: React.FC<ParetoProps> = ({ pareto }) => {
   const colors = useThemeColors();
   return (
   <View style={cardStyles.section}>
-    <Text style={statsScreenStyles.sectionTitle}>費目別分析（今月）</Text>
+    <Text style={statsScreenStyles.sectionTitle}>費目別分析（表示月）</Text>
     <View style={statsScreenStyles.statsCard}>
       {!pareto?.length ? <Text style={statsScreenStyles.noDataText}>費目別分析のデータがありません</Text> : null}
       {pareto?.map((p, i) => (

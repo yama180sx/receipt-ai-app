@@ -31,7 +31,7 @@ function RootGate({ children }: { children: React.ReactNode }) {
           <ActivityIndicator size="large" color={colors.link} />
         </View>
       ) : biometricLockActive && pendingSession ? (
-        <ResponsiveContainer fullWidth={false}>
+        <ResponsiveContainer fullWidth>
           <BiometricLockScreen
             memberName={pendingSession.memberName}
             onUnlocked={() => void handleBiometricUnlock()}

@@ -39,6 +39,7 @@ import { commitReceipt as commitReceiptService } from '../services/receipt/recei
 import { createManualReceiptForMember } from '../services/receipt/manualReceiptRegistrationService';
 import {
   listReceipts,
+  listReceiptMonths,
   getReceiptById,
   getLatestReceipt as fetchLatestReceipt,
   deleteReceiptById,
@@ -233,7 +234,7 @@ export const commitReceipt = asyncHandler(async (req, res) => {
 
 export const createReceipt = asyncHandler(async (req, res) => {
   const ctx = requireTenantContext();
-  const { date, storeName, items, imagePath, memberId: requestedMemberId } = req.body;
+  const { date, storeName, storePhoneNumber, items, imagePath, memberId: requestedMemberId } = req.body;
   let targetMemberId: number | undefined;
 
   if (requestedMemberId !== undefined) {
@@ -247,6 +248,7 @@ export const createReceipt = asyncHandler(async (req, res) => {
   const newReceipt = await createManualReceiptForMember(ctx, targetMemberId, {
     date,
     storeName,
+    storePhoneNumber,
     items: items as ReceiptCreateItemInput[],
     imagePath,
   });
@@ -343,6 +345,11 @@ export const getReceipt = asyncHandler(async (req, res) => {
   sendSuccess(res, mapReceiptToDetail(receipt));
 });
 
+export const getReceiptMonths = asyncHandler(async (_req, res) => {
+  const { familyGroupId } = requireTenantContext();
+  sendSuccess(res, await listReceiptMonths(familyGroupId));
+});
+
 export const getLatestReceipt = asyncHandler(async (_req, res) => {
   const { familyGroupId } = requireTenantContext();
   const receipt = await fetchLatestReceipt(familyGroupId);
@@ -362,9 +369,16 @@ export const getMonthlyStats = asyncHandler(async (req, res) => {
   sendSuccess(res, mapMonthlyStatsToApi(data));
 });
 
-export const getAdvancedStats = asyncHandler(async (_req, res) => {
+export const getAdvancedStats = asyncHandler(async (req, res) => {
   const { familyGroupId } = requireTenantContext();
-  const data = await fetchAdvancedStats(familyGroupId);
+  const month = parseMonth(getOptionalQueryValue(req.query.month, 'InvalidMonth'));
+  const count = getOptionalQueryValue(req.query.months, 'InvalidMonths');
+  const months = count === undefined ? 6 : Number(count);
+  if (count !== undefined && (!/^[1-9]\d*$/.test(count) || months > 60)) {
+    throw new AppError('InvalidMonths', 400);
+  }
+  const range = month || count !== undefined ? { month: month ?? getCurrentYearMonthLocal(), months } : undefined;
+  const data = await fetchAdvancedStats(familyGroupId, range);
   sendSuccess(res, mapAdvancedStatsToApi(data));
 });
 

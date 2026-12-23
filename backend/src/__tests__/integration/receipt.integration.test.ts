@@ -35,6 +35,27 @@ describe.skipIf(!shouldRunDbIntegration())('Receipt API integration', () => {
     clearMockReceiptJobs();
   });
 
+  it('stores an optional normalized phone number when entering a receipt manually', async () => {
+    const token = await loginAsTestMember(app);
+    const storeName = `手動電話番号試験店${Date.now()}`;
+    const body = {
+      storeName, date: '2024-02-18', items: [{ name: '試験商品', price: 7342, quantity: 1 }],
+    };
+    try {
+      const invalid = await request(app).post('/api/receipts').set('Authorization', `Bearer ${token}`)
+        .send({ ...body, storePhoneNumber: '123' });
+      expect(invalid.status).toBe(400);
+      const result = await request(app).post('/api/receipts').set('Authorization', `Bearer ${token}`)
+        .send({ ...body, storePhoneNumber: '03-1234-5678' });
+      expect(result.status).toBe(201);
+      expect(result.body.data.storePhoneNumber).toBe('0312345678');
+      const saved = await prisma.receipt.findUnique({ where: { id: result.body.data.id } });
+      expect(saved?.storePhoneNumber).toBe('0312345678');
+    } finally {
+      await prisma.receipt.deleteMany({ where: { familyGroupId: 1, storeName } });
+    }
+  });
+
   it('finds only matching store candidates and rejects a newly unreviewed receipt at commit', async () => {
     const suffix = Date.now();
     const name = `DAISO 試験店${suffix}`;

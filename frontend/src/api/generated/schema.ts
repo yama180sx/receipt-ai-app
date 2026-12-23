@@ -861,6 +861,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/receipts/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 世帯内でレシートが登録されている購入月の一覧 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description YYYY-MMの配列を新しい月から返す */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: string[];
+                        };
+                    };
+                };
+                /** @description 未認証 */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/receipts": {
         parameters: {
             query?: never;
@@ -1794,7 +1839,12 @@ export interface paths {
         /** トレンド・パレート分析 */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description 集計期間の末尾と費目別分析に使う年月（YYYY-MM）。省略時は当月。 */
+                    month?: string;
+                    /** @description 末尾の月を含めてさかのぼる月数。月のみ指定した場合は6か月。 */
+                    months?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1811,6 +1861,13 @@ export interface paths {
                             data?: components["schemas"]["AdvancedStatsData"];
                         };
                     };
+                };
+                /** @description 年月または月数が不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -2975,6 +3032,8 @@ export interface components {
             /** @description 登録先メンバーID。ログイン本人以外を指定できるのは二要素認証済み管理者のみ。 */
             memberId?: number;
             storeName: string;
+            /** @description 店舗電話番号。空欄はnullとして保存する。 */
+            storePhoneNumber?: string | null;
             imagePath?: string;
             items: components["schemas"]["ReceiptItemInput"][];
         };

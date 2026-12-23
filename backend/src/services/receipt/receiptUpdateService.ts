@@ -34,11 +34,14 @@ import { updateItemSplitsInTx } from '../settlement/itemSplitService';
 export type ManualReceiptInput = {
   date: string;
   storeName: string;
+  storePhoneNumber?: string | null;
   items: ReceiptCreateItemInput[];
   imagePath?: string;
 };
 
 function buildCommitPayload(input: ManualReceiptInput) {
+  const phone = normalizeReceiptStorePhoneNumber(input.storePhoneNumber);
+  if (input.storePhoneNumber?.trim() && !phone) throw new AppError('店舗電話番号を確認してください。', 400);
   const typedItems = input.items;
   const calculatedTotal = typedItems.reduce((sum, i) => {
     return sum + Number(i.price || 0) * Number(i.quantity || 0);
@@ -46,6 +49,7 @@ function buildCommitPayload(input: ManualReceiptInput) {
 
   return {
     storeName: input.storeName,
+    storePhoneNumber: phone,
     purchaseDate: input.date,
     totalAmount: Math.round(calculatedTotal),
     items: typedItems.map((i) => ({

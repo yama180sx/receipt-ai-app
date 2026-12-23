@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useAvailableReceiptMonths } from '../../../hooks/useAvailableReceiptMonths';
 import { statsApi } from '../../../api/statsApi';
-import { getCurrentYearMonth, getRecentYearMonths } from '../../../utils/monthSelectOptions';
+import { getCurrentYearMonth } from '../../../utils/monthSelectOptions';
 import { getApiErrorStatus, showApiErrorAlert } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
 import { showConfirmDialog } from '../../../utils/confirmDialog';
@@ -35,7 +36,7 @@ export function useSettlementSummary() {
   const [transferResultUnknown, setTransferResultUnknown] = useState(false);
   const [transferFieldErrors, setTransferFieldErrors] = useState<TransferFormErrors>({});
 
-  const months = useMemo(() => getRecentYearMonths(6), []);
+  const months = useAvailableReceiptMonths(6, selectedMonth);
   const changeMonth = useCallback((month: string) => {
     if (month === selectedMonth || isSubmitting || cancellingTransferId !== null) return;
     requestId.current++;

@@ -9,9 +9,10 @@ type Props = {
   memberName: string | null; isAdmin: boolean;
   onBack: () => void; onTray: () => void; onReview: () => void; onLearning: () => void;
   onSecurity: () => void; onDisplay: () => void; onAdmin: () => void;
+  onDisableBiometric?: () => void;
 };
 
-export function OtherScreen({ memberName, isAdmin, onBack, onTray, onReview, onLearning, onSecurity, onDisplay, onAdmin }: Props) {
+export function OtherScreen({ memberName, isAdmin, onBack, onTray, onReview, onLearning, onSecurity, onDisplay, onAdmin, onDisableBiometric }: Props) {
   const { screen } = useThemedLayout();
   const colors = useThemeColors();
   return <View style={screen.container}>
@@ -30,6 +31,9 @@ export function OtherScreen({ memberName, isAdmin, onBack, onTray, onReview, onL
       </> : null}
       <Text style={[styles.heading, { color: colors.text.main }]}>設定</Text>
       <AppListItem variant="nav" title="表示設定" subtitle="画面の色・表示幅" onPress={onDisplay} />
+      {onDisableBiometric ? (
+        <AppListItem variant="nav" title="生体認証オフ" subtitle="この端末の生体認証によるロック解除を無効にする" onPress={onDisableBiometric} />
+      ) : null}
     </ScrollView>
   </View>;
 }

@@ -1,20 +1,16 @@
 import React from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Platform } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../theme';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 
 export interface MainToolbarProps {
   memberName: string | null;
-  biometricEnabled: boolean;
-  onDisableBiometric: () => void;
   onLogout: () => void;
 }
 
 export function MainToolbar({
   memberName,
-  biometricEnabled,
-  onDisableBiometric,
   onLogout,
 }: MainToolbarProps) {
   const colors = useThemeColors();
@@ -26,11 +22,6 @@ export function MainToolbar({
           <Text style={[styles.memberNameText, { color: colors.text.main }]} numberOfLines={1}>
             {memberName}
           </Text>
-        ) : null}
-        {biometricEnabled && Platform.OS !== 'web' ? (
-          <TouchableOpacity style={[styles.topActionButton, { backgroundColor: colors.semantic.neutral.bg }]} onPress={onDisableBiometric} accessibilityRole="button">
-            <Text style={[styles.topActionText, { color: colors.text.muted }]}>生体認証オフ</Text>
-          </TouchableOpacity>
         ) : null}
         <TouchableOpacity style={[styles.topActionButton, { backgroundColor: colors.semantic.neutral.bg }]} onPress={onLogout} accessibilityRole="button">
           <Text style={[styles.topActionText, { color: colors.text.muted }]}>ログアウト</Text>

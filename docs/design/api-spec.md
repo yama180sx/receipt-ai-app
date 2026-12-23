@@ -283,9 +283,10 @@ sequenceDiagram
 | GET | `/receipts/latest` | JWT + tenant | 最新レシート 1 件 |
 | GET | `/receipts/status/:jobId` | JWT + tenant | 解析ジョブ状態 |
 | GET | `/stats/monthly` | JWT + tenant | 月別家計統計（カテゴリ別・最新レシート）。調整Categoryの負額は同一レシートの通常Categoryへ統計時だけ比例配賦する |
-| GET | `/stats/advanced` | JWT + tenant | トレンド・パレート分析 |
+| GET | `/receipts/months` | JWT + tenant | 世帯内でレシートが登録された購入月の一覧 |
+| GET | `/stats/advanced` | JWT + tenant | トレンド・パレート分析。`month` と `months` で末尾の月と月数を指定できる |
 | GET | `/stats/product-classification` | JWT + tenant | 標準Category階層・確定ProductType・未確定状態別の月次集計 |
-| POST | `/receipts` | JWT + tenant | 手動レシート登録。`memberId`省略時は本人、別メンバー指定は同一世帯のTOTP済み管理者だけ許可 |
+| POST | `/receipts` | JWT + tenant | 手動レシート登録。店舗電話番号は任意。`memberId`省略時は本人、別メンバー指定は同一世帯のTOTP済み管理者だけ許可 |
 | DELETE | `/receipts/:id` | JWT + tenant | レシート削除 |
 | PATCH | `/receipts/:id` | JWT + tenant | レシートと指定された明細の編集。明細追加・削除と確認済み按分を一括更新 |
 | PATCH | `/receipts/items/:id` | JWT + tenant | 明細カテゴリ更新 + 学習マスタ反映 |

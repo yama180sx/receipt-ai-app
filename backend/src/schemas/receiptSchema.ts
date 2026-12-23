@@ -138,6 +138,7 @@ export const createReceiptSchema = z.object({
 export const manualReceiptSchema = z.object({
   memberId: z.coerce.number().int().positive().optional(),
   storeName: z.string().trim().min(1, '店舗名は必須です'),
+  storePhoneNumber: z.string().trim().nullable().optional(),
   date: z.string().trim().min(1, '購入日は必須です'),
   items: z.array(receiptItemSchema).min(1, '明細が必要です'),
 });

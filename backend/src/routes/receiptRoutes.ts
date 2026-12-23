@@ -10,6 +10,7 @@ import { receiptUploadRateLimit } from '../middleware/rateLimitMiddleware';
 
 import {
   getReceipts,
+  getReceiptMonths,
   getReceipt,
   createReceipt,
   updateReceipt,
@@ -79,6 +80,7 @@ router.get('/product-classification/learning-data', getProductClassificationLear
 router.patch('/product-classification/learning-data/:type/:id/deactivate', validate(deactivateProductClassificationLearningDataSchema), deactivateProductClassificationLearningData);
 
 router.get('/receipts', getReceipts);
+router.get('/receipts/months', getReceiptMonths);
 router.get('/receipts/jobs', getReceiptJobs);
 router.delete('/receipts/jobs/:jobId', discardReceiptJob);
 router.post('/receipts/jobs/:jobId/retry', retryReceiptJob);

@@ -3,6 +3,7 @@ import {
   findReceiptByIdForTenant,
   findLatestReceipt,
   findReceipts,
+  queryReceiptMonths,
   summarizeReceipts,
   listFamilyMembers as listFamilyMembersInRepository,
   type ListReceiptsParams,
@@ -26,6 +27,10 @@ export async function listReceipts(params: ListReceiptsParams) {
       ? encodeReceiptCursor({ date: lastReceipt.date, id: lastReceipt.id }, params)
       : null,
   };
+}
+
+export function listReceiptMonths(familyGroupId: number) {
+  return queryReceiptMonths(familyGroupId);
 }
 
 export async function getReceiptById(receiptId: number, familyGroupId: number) {

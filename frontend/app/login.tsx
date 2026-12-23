@@ -13,7 +13,7 @@ export default function LoginRoute() {
   }
 
   return (
-    <ResponsiveContainer fullWidth={false}>
+    <ResponsiveContainer fullWidth>
       <LoginScreen onLoginSuccess={handleLoginSuccess} />
     </ResponsiveContainer>
   );

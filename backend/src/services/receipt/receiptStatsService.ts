@@ -6,7 +6,7 @@ import {
   queryReceiptTrend,
 } from '../../repositories/receiptRepository';
 import { allocateAdjustmentsToCategories } from './adjustmentCategoryAllocation';
-import { getCurrentYearMonthLocal } from '../../utils/yearMonth';
+import { getCurrentYearMonthLocal, getLocalMonthDateRange } from '../../utils/yearMonth';
 
 /** 月別統計 */
 export async function getMonthlyStats(familyGroupId: number, month: string) {
@@ -25,10 +25,14 @@ export async function getMonthlyStats(familyGroupId: number, month: string) {
 }
 
 /** 高度な統計（トレンド・パレート） */
-export async function getAdvancedStats(familyGroupId: number) {
-  const trend = await queryReceiptTrend(familyGroupId);
-  const month = getCurrentYearMonthLocal();
-  const paretoRaw = await queryParetoByCategory(familyGroupId, month);
+export async function getAdvancedStats(familyGroupId: number, range?: { month: string; months: number }) {
+  const month = range?.month ?? getCurrentYearMonthLocal();
+  const monthBounds = getLocalMonthDateRange(month);
+  const start = range ? new Date(monthBounds.start.getFullYear(), monthBounds.start.getMonth() - range.months + 1, 1) : null;
+  const [trend, paretoRaw] = await Promise.all([
+    queryReceiptTrend(familyGroupId, range?.months, start ? { start, end: monthBounds.end } : undefined),
+    queryParetoByCategory(familyGroupId, month),
+  ]);
 
   const total = paretoRaw.reduce((sum, item) => sum + (item.amount || 0), 0);
   let cumulative = 0;
