@@ -18,6 +18,13 @@ const createReceiptDetailStyles = (colors: ReturnType<typeof useThemeColors>) =>
   wideImageColumn: { width: 400, marginRight: 40 },
   wideInfoColumn: { flex: 1 },
   mobileImageArea: { width: '100%', marginBottom: 25 },
+  mobileEditImageControl: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
   mobileInfoArea: { width: '100%' },
   imageWrapper: {
     width: '100%',

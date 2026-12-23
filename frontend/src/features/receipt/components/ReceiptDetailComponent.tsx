@@ -6,6 +6,7 @@ import { useReceiptDetail } from '../hooks/useReceiptDetail';
 import { ReceiptDetailActions } from './ReceiptDetailActions';
 import { ReceiptDetailHeader } from './ReceiptDetailHeader';
 import { ReceiptDetailImagePanel } from './ReceiptDetailImagePanel';
+import { ReceiptImageModal } from './ReceiptImageViewer';
 import { ReceiptDetailItemList } from './ReceiptDetailItemList';
 import { ProductClassificationCorrectionModal } from '../../../components/ProductClassificationCorrectionModal';
 import { useReceiptDetailStyles } from '../styles/receiptDetailStyles';
@@ -41,6 +42,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
   const styles = useReceiptDetailStyles();
   const detail = useReceiptDetail({ receipt, categories, fullWidth, onSaveSuccess });
   const [compareImage, setCompareImage] = useState(false);
+  const [editImageOpen, setEditImageOpen] = useState(false);
   const [loadedMembers, setLoadedMembers] = useState<FamilyMemberSummary[]>([]);
   useEffect(() => {
     if (familyMembers || !receipt?.memberId) return;
@@ -49,6 +51,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
     return () => { active = false; };
   }, [familyMembers, receipt?.memberId]);
   useEffect(() => { setCompareImage(false); }, [receipt?.id]);
+  useEffect(() => { setEditImageOpen(false); }, [receipt?.id, detail.isEditing, detail.isWide]);
 
   useEffect(() => {
     onEditStateChange?.(detail.hasChanges || detail.correctionDirty, (detail.isEditing && detail.loading) || detail.correctionLoading);
@@ -65,7 +68,9 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
 
   const amounts = calculateReceiptAmounts(detail.receipt.items, detail.receipt.taxAmount);
 
-  return (
+  const mobileEditing = detail.isEditing && !detail.isWide;
+
+  const content = (
     <ScrollView
       style={styles.detailScroll}
       showsVerticalScrollIndicator={false}
@@ -81,13 +86,6 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
         /> : null}
 
         <View style={detail.isWide ? styles.wideInfoColumn : styles.mobileInfoArea}>
-          {!detail.isWide && detail.isEditing ? <ReceiptDetailImagePanel
-            receipt={detail.receipt}
-            imageSource={detail.imageSourceWithCache}
-            loading={detail.imageLoading}
-            onRetry={detail.retryImage}
-            isWide={false}
-          /> : null}
           <ReceiptDetailActions
             isEditing={detail.isEditing}
             loading={detail.loading}
@@ -159,6 +157,30 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
       />
       <View style={styles.scrollFooter} />
     </ScrollView>
+  );
+
+  return (
+    <>
+      {mobileEditing ? (
+        <View style={styles.mobileEditImageControl}>
+          {detail.receipt.imagePath ? (
+            <AppButton title="レシート画像を見る" variant="outline" onPress={() => setEditImageOpen(true)} />
+          ) : (
+            <Text style={styles.emptyText}>レシート画像がありません。</Text>
+          )}
+        </View>
+      ) : null}
+      {content}
+      {mobileEditing && detail.receipt.imagePath ? (
+        <ReceiptImageModal
+          visible={editImageOpen}
+          source={detail.imageSourceWithCache}
+          loading={detail.imageLoading}
+          onRetry={detail.retryImage}
+          onClose={() => setEditImageOpen(false)}
+        />
+      ) : null}
+    </>
   );
 };
 
