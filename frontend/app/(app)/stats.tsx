@@ -14,7 +14,12 @@ export default function StatsRoute() {
 
   return (
     <AppScreenShell fullWidth>
-      <StatisticsScreen currentMemberId={currentMemberId} onBack={goBackOrHome} onGoToHistory={(month) => router.push({ pathname: '/history', params: { month } })} />
+      <StatisticsScreen
+        currentMemberId={currentMemberId}
+        onBack={goBackOrHome}
+        onGoToHistory={(month) => router.push({ pathname: '/history', params: { month } })}
+        onGoToSettlement={() => router.push('/settlement')}
+      />
     </AppScreenShell>
   );
 }

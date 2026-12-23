@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppBackButton, AppListItem } from '../components/ui';
 import { useThemeColors } from '../hooks/useThemeColors';
 import { useThemedLayout } from '../hooks/useThemedLayout';
@@ -29,7 +29,7 @@ export function OtherScreen({ memberName, isAdmin, onBack, onTray, onReview, onL
         <AppListItem variant="nav" title="管理者メニュー" subtitle="マスタ管理・AI設定・手動登録" onPress={onAdmin} />
       </> : null}
       <Text style={[styles.heading, { color: colors.text.main }]}>設定</Text>
-      <AppListItem variant="nav" title="表示設定" subtitle="端末に合わせる・明るい・暗い" onPress={onDisplay} />
+      <AppListItem variant="nav" title="表示設定" subtitle={Platform.OS === 'web' ? '画面の色・表示幅' : '端末に合わせる・明るい・暗い'} onPress={onDisplay} />
     </ScrollView>
   </View>;
 }
