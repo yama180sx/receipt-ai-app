@@ -20,7 +20,7 @@ export function MainToolbar({
   const colors = useThemeColors();
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.mainToolbar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.mainToolbar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
       <View style={styles.topActions}>
         {memberName ? (
           <Text style={[styles.memberNameText, { color: colors.text.main }]} numberOfLines={1}>

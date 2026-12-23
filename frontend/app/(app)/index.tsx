@@ -30,7 +30,7 @@ export default function HomeRoute() {
   };
 
   return (
-    <AppScreenShell showDevBanner={false}>
+    <AppScreenShell>
       <View style={styles.home}>
         <MainToolbar
           memberName={currentMemberName}

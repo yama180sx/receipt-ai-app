@@ -14,7 +14,10 @@ const context = vi.hoisted(() => ({
   setPreference: vi.fn(),
 }));
 
-vi.mock('react-native', () => ({ Text: 'span', View: 'div' }));
+vi.mock('react-native', () => ({
+  Text: ({ children }: { children: React.ReactNode }) => React.createElement('span', null, children),
+  View: 'div',
+}));
 vi.mock('./ui', () => ({
   AppButton: ({ title, selected, disabled }: { title: string; selected?: boolean; disabled?: boolean }) =>
     React.createElement('button', { disabled, 'aria-pressed': selected }, title),

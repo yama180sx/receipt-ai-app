@@ -39,7 +39,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
   const colors = useThemeColors();
 
   return (
-    <SafeAreaView style={screen.container}>
+    <SafeAreaView style={screen.container} edges={['left', 'right', 'bottom']}>
       <View style={screen.header}>
         <AppBackButton onPress={() => guardNavigation(onBack)} />
         <Text style={screen.headerTitle}>家計</Text>
