@@ -71,6 +71,11 @@ export const receiptApi = {
     return requireSuccessResponse<ReceiptListPage>('/receipts', res?.data);
   },
 
+  async listReceiptMonths(): Promise<ApiSuccessResponse<string[]>> {
+    const res = await apiClient.get('/receipts/months');
+    return requireSuccessResponse<string[]>('/receipts/months', res?.data);
+  },
+
   async getReceipt(receiptId: number): Promise<ApiSuccessResponse<ReceiptDetail>> {
     const res = await apiClient.get(`/receipts/${receiptId}`);
     return requireSuccessResponse<ReceiptDetail>(`/receipts/${receiptId}`, res?.data);

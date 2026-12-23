@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAvailableReceiptMonths } from '../../../hooks/useAvailableReceiptMonths';
 import { categoryApi, receiptApi } from '../../../api';
 import type { ApiSuccessResponse } from '../../../api/generated';
 import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 import type { CategorySummary, ReceiptDetail } from '../../../types/receipt';
 import type { FamilyMemberSummary } from '../../../types/settlement';
 import { showApiErrorAlert } from '../../../utils/apiError';
-import { getCurrentYearMonth, getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
+import { getCurrentYearMonth, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
 import { resolveReceiptTarget } from '../utils/resolveReceiptTarget';
 import {
   appendReceiptHistoryPage,
@@ -60,10 +61,7 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId, initialMo
   const receiptRequestIdRef = useRef(0);
   const pendingReceiptId = useRef(initialReceiptId);
 
-  const months = useMemo(() => {
-    const recent = getRecentYearMonths(6);
-    return initialMonth && !recent.includes(initialMonth) ? [...recent, initialMonth].sort().reverse() : recent;
-  }, [initialMonth]);
+  const months = useAvailableReceiptMonths(6, selectedMonth || initialMonth || '');
   const monthSelectOptions = useMonthSelectOptions(months, isWide);
   const memberSelectOptions = useMemo(
     () =>

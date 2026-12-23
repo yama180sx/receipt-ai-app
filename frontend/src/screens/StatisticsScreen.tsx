@@ -21,6 +21,15 @@ import { screenLayout } from '../theme/screenLayout';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 
+const trendPeriods = [
+  { value: 3, label: '3か月' },
+  { value: 6, label: '6か月' },
+  { value: 12, label: '1年' },
+  { value: 24, label: '2年' },
+  { value: 36, label: '3年' },
+  { value: 60, label: '5年' },
+];
+
 interface StatisticsScreenProps {
   currentMemberId: number;
   onBack: () => void;
@@ -71,6 +80,16 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
               includePlaceholder={false}
             />
           </View>
+          <View style={statsScreenStyles.monthPickerContainer}>
+            <Text style={statsScreenStyles.headerSubtitle}>月次推移の期間（表示月を含む）</Text>
+            <AppSelect<number>
+              accessibilityLabel="月次推移の期間"
+              selectedValue={stats.trendMonths}
+              onValueChange={(value) => { if (value !== stats.trendMonths) guard(() => stats.setTrendMonths(value)); }}
+              options={trendPeriods}
+              includePlaceholder={false}
+            />
+          </View>
         </View>
 
         {stats.loading || (stats.data && stats.data.month !== stats.selectedMonth) ? (
@@ -114,7 +133,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
 
             <View style={stats.isWide ? statsScreenStyles.rightColumn : undefined}>
               {stats.errors.advanced ? <StatsLoadError message="推移と費目別分析を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : <>
-                <StatsTrendSection trend={stats.advancedData?.trend} />
+                <StatsTrendSection trend={stats.advancedData?.trend} months={stats.trendMonths} />
                 <StatsParetoSection pareto={stats.advancedData?.pareto} />
               </>}
             </View>

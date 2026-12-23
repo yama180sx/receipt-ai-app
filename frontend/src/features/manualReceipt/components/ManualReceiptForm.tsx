@@ -26,6 +26,9 @@ export function ManualReceiptForm({ form }: Props) {
           />
         </AppFormField>
         <AppFormField label="店舗名"><AppTextInput value={form.storeName} onChangeText={form.setStoreName} placeholder="店舗名" /></AppFormField>
+        <AppFormField label="店舗電話番号（任意）">
+          <AppTextInput value={form.storePhoneNumber} onChangeText={form.setStorePhoneNumber} keyboardType="phone-pad" accessibilityLabel="店舗電話番号" />
+        </AppFormField>
         <AppFormField label="購入日"><AppTextInput value={form.date} onChangeText={form.setDate} placeholder="YYYY-MM-DD" /></AppFormField>
       </View>
       <View style={styles.itemsHeader}>

@@ -523,6 +523,29 @@ paths:
         '429':
           description: 短時間の操作上限を超過（Retry-After秒後に再試行）
 
+  /receipts/months:
+    get:
+      tags: [receipts]
+      summary: 世帯内でレシートが登録されている購入月の一覧
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: YYYY-MMの配列を新しい月から返す
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: string
+        '401':
+          description: 未認証
+
   /receipts:
     get:
       tags: [receipt]
@@ -1126,7 +1149,22 @@ paths:
       summary: トレンド・パレート分析
       security:
         - bearerAuth: []
+      parameters:
+        - name: month
+          in: query
+          description: 集計期間の末尾と費目別分析に使う年月（YYYY-MM）。省略時は当月。
+          schema:
+            type: string
+        - name: months
+          in: query
+          description: 末尾の月を含めてさかのぼる月数。月のみ指定した場合は6か月。
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
       responses:
+        '400':
+          description: 年月または月数が不正
         '200':
           description: OK
           content:
@@ -2164,6 +2202,10 @@ components:
           description: 登録先メンバーID。ログイン本人以外を指定できるのは二要素認証済み管理者のみ。
         storeName:
           type: string
+        storePhoneNumber:
+          type: string
+          nullable: true
+          description: 店舗電話番号。空欄はnullとして保存する。
         imagePath:
           type: string
         items:

@@ -22,6 +22,7 @@ export function useManualReceipt(onSaved: () => void) {
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [memberId, setMemberId] = useState<number | null>(currentMemberId);
   const [storeName, setStoreName] = useState('');
+  const [storePhoneNumber, setStorePhoneNumber] = useState('');
   const initialDate = useRef(today()).current;
   const [date, setDate] = useState(initialDate);
   const [items, setItems] = useState<ManualReceiptItem[]>([emptyItem()]);
@@ -53,10 +54,10 @@ export function useManualReceipt(onSaved: () => void) {
     [items]
   );
   const isDirty = useMemo(() => (
-    memberId !== currentMemberId || storeName !== '' || date !== initialDate ||
+    memberId !== currentMemberId || storeName !== '' || storePhoneNumber !== '' || date !== initialDate ||
     items.length !== 1 || items[0]?.name !== '' || items[0]?.price !== '' ||
     items[0]?.quantity !== '1' || items[0]?.categoryId !== null
-  ), [currentMemberId, date, initialDate, items, memberId, storeName]);
+  ), [currentMemberId, date, initialDate, items, memberId, storeName, storePhoneNumber]);
 
   const updateItem = useCallback((index: number, key: keyof ManualReceiptItem, value: string | number | null) => {
     setItems((current) => current.map((item, itemIndex) => (
@@ -79,6 +80,7 @@ export function useManualReceipt(onSaved: () => void) {
       await receiptApi.createManualReceipt({
         memberId,
         storeName: storeName.trim(),
+        storePhoneNumber: storePhoneNumber.trim() || null,
         date: date.trim(),
         items: items.map((item) => ({
           name: item.name.trim(), price: Number(item.price), quantity: Number(item.quantity), categoryId: item.categoryId,
@@ -91,7 +93,7 @@ export function useManualReceipt(onSaved: () => void) {
     } finally {
       savingRef.current = false; setIsSaving(false);
     }
-  }, [date, items, memberId, memberLoadError, onSaved, storeName]);
+  }, [date, items, memberId, memberLoadError, onSaved, storeName, storePhoneNumber]);
 
-  return { members, memberId, setMemberId, storeName, setStoreName, date, setDate, items, isLoading, isSaving, isDirty, total, categoryOptions, updateItem, addItem, removeItem, save, memberLoadError, loadMembers };
+  return { members, memberId, setMemberId, storeName, setStoreName, storePhoneNumber, setStorePhoneNumber, date, setDate, items, isLoading, isSaving, isDirty, total, categoryOptions, updateItem, addItem, removeItem, save, memberLoadError, loadMembers };
 }

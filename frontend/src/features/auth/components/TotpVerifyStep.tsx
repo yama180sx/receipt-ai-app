@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { formStyles } from '../../../theme';
 import { useAuthScreenStyles } from '../styles/authScreenStyles';
@@ -23,27 +23,36 @@ export const TotpVerifyStep: React.FC<Props> = ({
   onSubmit,
   onInputFocus,
 }) => {
+  const [focused, setFocused] = useState(false);
   const authScreenStyles = useAuthScreenStyles();
   const colors = useThemeColors();
   return (
   <>
-    <Text style={authScreenStyles.familyLabel}>{familyName}</Text>
+    {familyName ? <Text style={authScreenStyles.helper}>ログインする世帯　{familyName}</Text> : null}
+    <Text style={authScreenStyles.familyLabel}>認証コードを入力</Text>
     <Text style={authScreenStyles.subtitle}>認証アプリを開き、表示されている6桁のコードを入力してください。</Text>
     <View style={[formStyles.field, authScreenStyles.inputWrapper]}>
-      <TextInput
-        style={authScreenStyles.input}
-        placeholder="6桁コード"
-        placeholderTextColor={colors.text.muted}
-        value={totpCode}
-        onChangeText={onTotpCodeChange}
-        onFocus={onInputFocus}
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!loading}
-        accessibilityLabel="認証アプリの6桁コード"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
-      />
+      <Text style={authScreenStyles.helper}>6桁の認証コード</Text>
+      <View style={authScreenStyles.codeGroup}>
+        {Array.from({ length: 6 }, (_, index) => (
+          <View key={index} style={[authScreenStyles.codeCell, focused && index === Math.min(totpCode.length, 5) && authScreenStyles.codeCellActive]} aria-hidden>
+            <Text style={authScreenStyles.codeDigit}>{totpCode[index] ?? ''}</Text>
+          </View>
+        ))}
+        <TextInput
+          style={authScreenStyles.codeInput}
+          value={totpCode}
+          onChangeText={(value) => onTotpCodeChange(value.replace(/[^0-9]/g, '').slice(0, 6))}
+          onFocus={() => { setFocused(true); onInputFocus(); }}
+          onBlur={() => setFocused(false)}
+          keyboardType="number-pad"
+          caretHidden
+          editable={!loading}
+          accessibilityLabel="認証アプリの6桁コード"
+          textContentType="oneTimeCode"
+          autoComplete="one-time-code"
+        />
+      </View>
     </View>
     <TouchableOpacity
       style={[authScreenStyles.primaryButton, { backgroundColor: accentColor }, loading && authScreenStyles.buttonDisabled]}
@@ -55,7 +64,7 @@ export const TotpVerifyStep: React.FC<Props> = ({
       {loading ? (
         <ActivityIndicator color={colors.text.inverse} />
       ) : (
-        <Text style={authScreenStyles.primaryButtonText}>確認</Text>
+        <Text style={authScreenStyles.primaryButtonText}>確認してログイン</Text>
       )}
     </TouchableOpacity>
     <Text style={authScreenStyles.helper}>コードが合わない場合は、認証アプリに表示中の最新コードを確認してください。</Text>

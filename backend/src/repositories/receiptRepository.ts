@@ -39,6 +39,7 @@ export {
   queryMonthlyReceiptTotal,
   findMonthlyCategoryStatItems,
   findLatestReceiptInMonth,
+  queryReceiptMonths,
   queryReceiptTrend,
   queryParetoByCategory,
 } from './receipt/receiptStatsReadRepository';

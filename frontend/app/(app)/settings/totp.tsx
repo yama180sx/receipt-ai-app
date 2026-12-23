@@ -8,7 +8,7 @@ export default function TotpSettingsRoute() {
   const { router, session } = useAppNavigation();
 
   return (
-    <AppScreenShell fullWidth={false}>
+    <AppScreenShell>
       <TotpSettingsScreen
         onBack={() => router.replace('/other')}
         memberName={session.currentMemberName}

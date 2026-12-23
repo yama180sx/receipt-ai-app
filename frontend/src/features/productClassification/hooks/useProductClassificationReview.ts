@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAvailableReceiptMonths } from '../../../hooks/useAvailableReceiptMonths';
 import { categoryApi, receiptApi } from '../../../api';
 import type { ProductClassificationCorrectionScope } from '../../../api/receiptApi';
 import type {
@@ -9,7 +10,7 @@ import type {
   ReceiptItemDetail,
 } from '../../../api/generated';
 import { showApiErrorAlert } from '../../../utils/apiError';
-import { getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
+import { useMonthSelectOptions } from '../../../utils/monthSelectOptions';
 import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 import { countReviewStatuses } from '../utils/reviewCounts';
 
@@ -40,7 +41,7 @@ export function useProductClassificationReview() {
     correctionProductTypeId !== correctionItem.productTypeId || correctionScope !== 'item_only'
   ));
 
-  const monthOptions = useMonthSelectOptions(useMemo(() => getRecentYearMonths(6), []), isWide);
+  const monthOptions = useMonthSelectOptions(useAvailableReceiptMonths(6, month), isWide);
   const categoryOptions = useMemo(
     () => categories.map((category) => ({ label: category.name, value: category.id })),
     [categories]

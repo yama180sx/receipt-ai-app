@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAvailableReceiptMonths } from '../../../hooks/useAvailableReceiptMonths';
 import { useWindowDimensions } from 'react-native';
 import { categoryApi, receiptApi, statsApi } from '../../../api';
 import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
@@ -16,7 +17,7 @@ import type {
 import type { ProductClassificationStatsData } from '../../../api/generated';
 import { showAlert } from '../../../utils/alertMessage';
 import { getApiErrorMessage } from '../../../utils/apiError';
-import { getCurrentYearMonth, getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
+import { getCurrentYearMonth, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
 import { useReceiptImageSourceState } from '../../../utils/receiptImageSource';
 import { previousYearMonth } from '../utils/monthComparison';
 
@@ -35,6 +36,7 @@ export function useStatistics(currentMemberId: number) {
 
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
+  const [trendMonths, setTrendMonths] = useState(6);
   const [data, setData] = useState<MonthlyStatsViewModel | null>(null);
   const [previousTotal, setPreviousTotal] = useState<number | null>(null);
   const [errors, setErrors] = useState({ monthly: false, previous: false, advanced: false, classification: false, categories: false });
@@ -48,7 +50,7 @@ export function useStatistics(currentMemberId: number) {
   const BASE_URL = API_URL.replace(/\/api\/?$/, '');
   const latestReceiptImage = useReceiptImageSourceState(data?.latestReceipt?.imagePath);
 
-  const monthOptions = useMemo(() => getRecentYearMonths(12), []);
+  const monthOptions = useAvailableReceiptMonths(12, selectedMonth);
   const monthSelectOptions = useMonthSelectOptions(monthOptions, isWide);
 
   const fetchData = useCallback(async () => {
@@ -58,7 +60,7 @@ export function useStatistics(currentMemberId: number) {
     const [statsRes, previousRes, advRes, classificationRes, catRes] = await Promise.allSettled([
         statsApi.getMonthlyStats(selectedMonth),
         statsApi.getMonthlyStats(previousYearMonth(selectedMonth)),
-        statsApi.getAdvancedStats(),
+        statsApi.getAdvancedStats({ month: selectedMonth, months: trendMonths }),
         statsApi.getProductClassificationStats(selectedMonth),
         categoryApi.listCategories(),
     ]);
@@ -75,7 +77,7 @@ export function useStatistics(currentMemberId: number) {
     setAllCategories(categories ?? []);
     setErrors({ monthly: monthly === null, previous: previous === null, advanced: advanced === null, classification: classification === null, categories: categories === null });
     setLoading(false);
-  }, [selectedMonth, currentMemberId]);
+  }, [selectedMonth, trendMonths, currentMemberId]);
 
   useEffect(() => {
     void fetchData();
@@ -121,6 +123,8 @@ export function useStatistics(currentMemberId: number) {
     selectedMonth,
     setSelectedMonth,
     monthSelectOptions,
+    trendMonths,
+    setTrendMonths,
     isMainModalVisible,
     setMainModalVisible,
     chartData,

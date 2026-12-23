@@ -15,8 +15,6 @@ export default function HomeRoute() {
   const {
     currentMemberId,
     currentMemberName,
-    biometricEnabled,
-    handleDisableBiometric,
   } = session;
 
   if (!currentMemberId) {
@@ -34,8 +32,6 @@ export default function HomeRoute() {
       <View style={styles.home}>
         <MainToolbar
           memberName={currentMemberName}
-          biometricEnabled={biometricEnabled}
-          onDisableBiometric={() => void handleDisableBiometric()}
           onLogout={() => void logout()}
         />
         <HomeScreen

@@ -52,6 +52,34 @@ describe.skipIf(!shouldRunDbIntegration())('Stats API integration', () => {
     }
   });
 
+  it('returns old months for the signed-in household and bounds historical trends', async () => {
+    const token = await loginAsTestMember(app);
+    const ids: number[] = [];
+    try {
+      for (const [familyGroupId, memberId, month, totalAmount] of [
+        [1, 1, '2016-01', 10], [1, 1, '2016-04', 100], [1, 1, '2016-04', 50],
+        [1, 1, '2016-06', 300], [2, 4, '2016-03', 500], [2, 4, '2016-04', 900],
+      ] as const) {
+        const receipt = await prisma.receipt.create({ data: {
+          familyGroupId, memberId, storeName: '過去月の範囲テスト', date: new Date(`${month}-15T12:00:00Z`), totalAmount,
+        } });
+        ids.push(receipt.id);
+      }
+      const [months, trend] = await Promise.all([
+        request(app).get('/api/receipts/months').set('Authorization', `Bearer ${token}`),
+        request(app).get('/api/stats/advanced?month=2016-04&months=3').set('Authorization', `Bearer ${token}`),
+      ]);
+      expect(months.status).toBe(200);
+      expect(months.body.data.filter((month: string) => month.startsWith('2016-'))).toEqual(['2016-06', '2016-04', '2016-01']);
+      expect(trend.status).toBe(200);
+      expect(trend.body.data.trend).toEqual([{ period: '2016-04', total: 150 }]);
+      const invalid = await request(app).get('/api/stats/advanced?month=2016-04&months=61').set('Authorization', `Bearer ${token}`);
+      expect(invalid.status).toBe(400);
+    } finally {
+      await prisma.receipt.deleteMany({ where: { id: { in: ids } } });
+    }
+  });
+
   it('uses the same month boundary for receipt lists, monthly totals and category items', async () => {
     const token = await loginAsTestMember(app);
     const previousTimeZone = process.env.TZ;
