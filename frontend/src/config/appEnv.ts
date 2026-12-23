@@ -26,8 +26,6 @@ export function getMemberMenuTitle(memberName: string | null | undefined): strin
 
 /** dev 環境のみ UI に使うアクセント（stable は theme.colors をそのまま利用） */
 export const devUiColors = {
-  bannerBg: '#b45309',
-  bannerText: '#ffffff',
   toolbarBg: '#fffbeb',
   toolbarBorder: '#fcd34d',
   loginPrimary: '#b45309',

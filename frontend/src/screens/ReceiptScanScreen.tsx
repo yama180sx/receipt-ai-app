@@ -42,7 +42,7 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
   useEffect(() => onEditStateChange(scan.isDirty, scan.loading), [onEditStateChange, scan.isDirty, scan.loading]);
 
   return (
-    <SafeAreaView style={[screen.container, styles.containerScan, { backgroundColor: c.semantic.scan.background }]}>
+    <SafeAreaView style={[screen.container, styles.containerScan, { backgroundColor: c.semantic.scan.background }]} edges={['left', 'right', 'bottom']}>
       {scan.candidates && <DuplicateReceiptReview candidates={scan.candidates} currentImage={scan.imageSource} currentStore={scan.receiptData.storeName} currentPhone={scan.receiptData.storePhoneNumber ?? null} currentDate={scan.receiptData.purchaseDate} currentTotal={scan.totalOverride.trim() === '' ? scan.calculatedTotal : Number(scan.totalOverride)} onClose={scan.closeCandidates} onConfirm={scan.confirmCandidates} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ReceiptScanHeader onCancel={() => guardNavigation(onCancel)} scan={scan} />

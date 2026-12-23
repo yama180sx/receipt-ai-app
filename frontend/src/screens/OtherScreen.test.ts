@@ -6,7 +6,6 @@ const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/serve
   renderToStaticMarkup: (element: React.ReactElement) => string;
 };
 vi.mock('react-native', () => ({
-  Platform: { OS: 'web' },
   StyleSheet: { create: (styles: object) => styles },
   ScrollView: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
   View: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),

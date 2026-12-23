@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { borderRadius } from '../../../theme/radii';
@@ -9,7 +9,10 @@ import { typography } from '../../../theme/typography';
 const createHomeScreenStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   container: { ...screenLayout.container, backgroundColor: colors.background },
   scrollContent: { padding: spacing.md },
-  wideScrollContent: { width: '100%', maxWidth: 1160, alignSelf: 'center', padding: spacing.lg },
+  wideScrollContent: Platform.select<ViewStyle>({
+    web: screenLayout.scrollContent,
+    default: { ...screenLayout.scrollContent, width: '100%', maxWidth: 1160, alignSelf: 'center' },
+  }),
   dashboardColumns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
   dashboardMain: { flex: 3, minWidth: 0 },
   dashboardAside: { flex: 2, minWidth: 0 },

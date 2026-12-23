@@ -1,11 +1,10 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Slot } from 'expo-router';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
-import { theme } from '../src/theme';
 import { ResponsiveContainer } from '../src/components/ResponsiveContainer';
 import { DisplayModeProvider } from '../src/contexts/DisplayModeContext';
 import { ColorSchemeProvider, useColorSchemePreference } from '../src/contexts/ColorSchemeContext';
@@ -25,27 +24,23 @@ function RootGate({ children }: { children: React.ReactNode }) {
     handleUsePasswordFromLock,
   } = useAppSessionContext();
 
-  if (!isReady) {
-    return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.link} />
-      </View>
-    );
-  }
-
-  if (biometricLockActive && pendingSession) {
-    return (
-      <ResponsiveContainer fullWidth={false}>
-        <BiometricLockScreen
-          memberName={pendingSession.memberName}
-          onUnlocked={() => void handleBiometricUnlock()}
-          onUsePassword={() => void handleUsePasswordFromLock()}
-        />
-      </ResponsiveContainer>
-    );
-  }
-
-  return <>{children}</>;
+  return (
+    <SafeAreaView edges={['top']} style={[styles.frame, { backgroundColor: colors.background }]}>
+      {!isReady ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.link} />
+        </View>
+      ) : biometricLockActive && pendingSession ? (
+        <ResponsiveContainer fullWidth={false}>
+          <BiometricLockScreen
+            memberName={pendingSession.memberName}
+            onUnlocked={() => void handleBiometricUnlock()}
+            onUsePassword={() => void handleUsePasswordFromLock()}
+          />
+        </ResponsiveContainer>
+      ) : children}
+    </SafeAreaView>
+  );
 }
 
 function AppStatusBar() {
@@ -55,7 +50,7 @@ function AppStatusBar() {
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <ColorSchemeProvider><DisplayModeProvider>
         <AppStatusBar />
         <AppSessionProvider>
@@ -69,10 +64,10 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  frame: { flex: 1 },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: theme.colors.background,
   },
 });

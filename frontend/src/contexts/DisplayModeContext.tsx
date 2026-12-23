@@ -38,8 +38,8 @@ export function DisplayModeProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const setMode = useCallback(async (next: DisplayLayoutMode) => {
-    setModeState(next);
     await saveDisplayLayoutMode(next);
+    setModeState(next);
   }, []);
 
   const value = useMemo(

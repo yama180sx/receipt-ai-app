@@ -1,6 +1,5 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
-import { DevEnvironmentBanner } from '../components/DevEnvironmentBanner';
 import { getAppDisplayName } from '../config/appEnv';
 import {
   useAuthScreenStyles,
@@ -42,7 +41,6 @@ export function LoginScreen({ onLoginSuccess }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={[authScreenStyles.content, isWide && authScreenStyles.wideContent]}>
-        <DevEnvironmentBanner />
         <Text style={authScreenStyles.title}>{getAppDisplayName()}</Text>
         <Text style={authScreenStyles.tagline}>レシートで家計を管理</Text>
         <View style={isWide ? authScreenStyles.columns : undefined}>

@@ -1,24 +1,19 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { BREAKPOINTS } from '../theme/breakpoints';
-
-vi.mock('react-native', () => ({
-  Platform: { OS: 'web' },
-}));
-
 import { resolveIsWideLayout } from './displayLayout';
 
 describe('resolveIsWideLayout', () => {
-
-  it('mobile mode forces narrow on web', () => {
+  it('スマホ設定では画面が広くても1列にする', () => {
     expect(resolveIsWideLayout(1024, 'mobile')).toBe(false);
   });
 
-  it('auto mode uses breakpoint on web', () => {
-    expect(resolveIsWideLayout(BREAKPOINTS.TABLET - 1, 'auto')).toBe(false);
-    expect(resolveIsWideLayout(BREAKPOINTS.TABLET, 'auto')).toBe(true);
+  it.each(['auto', 'web'] as const)('%s設定では2列に必要な幅を確認する', (mode) => {
+    expect(resolveIsWideLayout(BREAKPOINTS.TABLET - 1, mode)).toBe(false);
+    expect(resolveIsWideLayout(BREAKPOINTS.TABLET, mode)).toBe(true);
   });
 
-  it('web mode uses breakpoint on web', () => {
-    expect(resolveIsWideLayout(BREAKPOINTS.TABLET, 'web')).toBe(true);
+  it('画面ごとの幅条件を適用する', () => {
+    expect(resolveIsWideLayout(819, 'web', 820)).toBe(false);
+    expect(resolveIsWideLayout(820, 'web', 820)).toBe(true);
   });
 });

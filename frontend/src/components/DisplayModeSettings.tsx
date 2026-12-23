@@ -1,80 +1,42 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { theme } from '../theme';
+import React, { useRef, useState } from 'react';
 import { useDisplayMode } from '../contexts/DisplayModeContext';
 import type { DisplayLayoutMode } from '../services/displayModeService';
-import { useThemeColors } from '../hooks/useThemeColors';
+import { showAlert } from '../utils/alertMessage';
+import { DisplaySettingOptions } from './DisplaySettingOptions';
 
-const OPTIONS: { value: DisplayLayoutMode; label: string }[] = [
+const options: { value: DisplayLayoutMode; label: string }[] = [
   { value: 'auto', label: '自動' },
   { value: 'mobile', label: 'スマホ' },
   { value: 'web', label: 'Web' },
 ];
 
 export function DisplayModeSettings() {
-  const { mode, setMode } = useDisplayMode();
-  const colors = useThemeColors();
+  const { mode, setMode, isReady } = useDisplayMode();
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+
+  const choose = async (next: DisplayLayoutMode) => {
+    if (savingRef.current || next === mode) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await setMode(next);
+    } catch {
+      showAlert('設定を保存できませんでした', 'もう一度お試しください。');
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
 
   return (
-    <View style={styles.wrap}>
-      <Text style={[styles.label, { color: colors.text.muted }]}>表示幅</Text>
-      <View style={styles.row}>
-        {OPTIONS.map((opt) => {
-          const active = mode === opt.value;
-          return (
-            <TouchableOpacity
-              key={opt.value}
-              style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }, active && styles.chipActive]}
-              onPress={() => void setMode(opt.value)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={`表示幅: ${opt.label}`}
-            >
-              <Text style={[styles.chipText, { color: colors.text.main }, active && styles.chipTextActive]}>
-                {opt.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
+    <DisplaySettingOptions
+      title="表示幅"
+      description="この端末に保存します。「スマホ」では1列で表示します。2列に必要な幅がない場合も1列で表示します。"
+      options={options}
+      selectedValue={isReady ? mode : null}
+      disabled={!isReady || saving}
+      onSelect={(next) => void choose(next)}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
-  },
-  label: {
-    fontSize: 11,
-    color: theme.colors.text.muted,
-    marginRight: 2,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  chip: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
-  },
-  chipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primary,
-  },
-  chipText: {
-    fontSize: 11,
-    color: theme.colors.text.main,
-  },
-  chipTextActive: {
-    color: theme.colors.text.inverse,
-    fontWeight: '600',
-  },
-});
