@@ -384,6 +384,7 @@ model Item {
   receiptId                Int
   receipt                  Receipt                   @relation(fields: [receiptId], references: [id], onDelete: Cascade)
   categoryId               Int?
+  categoryManuallySelected Boolean                   @default(false)
   category                 Category?                 @relation(fields: [categoryId], references: [id])
   standardCategoryId       Int?
   standardCategory         StandardCategory?         @relation(fields: [standardCategoryId], references: [id])

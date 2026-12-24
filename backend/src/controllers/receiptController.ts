@@ -257,9 +257,9 @@ export const createReceipt = asyncHandler(async (req, res) => {
 });
 
 export const updateReceipt = asyncHandler(async (req, res) => {
-  const { familyGroupId } = requireTenantContext();
+  const { familyGroupId, memberId } = requireTenantContext();
   const id = getRouteParam(req, 'id');
-  const result = await updateReceiptById(Number(id), familyGroupId, req.body);
+  const result = await updateReceiptById(Number(id), familyGroupId, req.body, memberId);
 
   sendSuccess(res, mapReceiptToDetail(result)!);
 });

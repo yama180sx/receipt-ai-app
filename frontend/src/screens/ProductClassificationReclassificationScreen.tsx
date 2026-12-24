@@ -1,3 +1,4 @@
+import { ResponsiveColumns } from '../components/ResponsiveColumns';
 import { useThemeColors } from '../hooks/useThemeColors';
 import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
@@ -49,6 +50,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
           <Text style={styles.noticeText}>標準辞書・世帯辞書の最新内容で、未分類または要確認の既存明細を再評価します。手動確定済み明細は対象外です。</Text>
         </View>
 
+        <ResponsiveColumns left={
         <View style={cardStyles.section}>
           <Text style={styles.label}>対象状態</Text>
           <View style={styles.statusButtons}>
@@ -76,6 +78,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
           <AppButton title={reclassification.pending ? '前回の実行を確認' : '再分類を実行'} variant="dangerFilled" fullWidth loading={reclassification.running} disabled={!reclassification.storageReady || reclassification.storageError} onPress={confirmRun} />
         </View>
 
+        } right={<>
         {reclassification.result ? <ResultView result={reclassification.result} /> : null}
         <View style={cardStyles.section}>
           <Text style={styles.resultTitle}>最近の実行履歴</Text>
@@ -93,6 +96,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
             </View>
           ))}
         </View>
+        </>} />
       </ScrollView>
     </View>
   );

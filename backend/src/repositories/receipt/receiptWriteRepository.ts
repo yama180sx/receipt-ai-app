@@ -35,6 +35,7 @@ export type ReceiptCreateWithItemsInput = {
     price: number;
     quantity: number;
     categoryId: number | null;
+    categoryManuallySelected?: boolean;
     standardCategoryId: number | null;
     productTypeId: number | null;
     productTypeStatus: ProductTypeStatus;
@@ -126,6 +127,7 @@ export type ItemCreateInput = {
   price: number;
   quantity: number;
   categoryId: number | null;
+  categoryManuallySelected?: boolean;
   standardCategoryId: number | null;
   productTypeId: number | null;
   productTypeStatus: ProductTypeStatus;
@@ -173,7 +175,7 @@ export async function updateReceiptItemInTx(
   itemId: number,
   receiptId: number,
   familyGroupId: number,
-  data: Omit<ItemCreateInput, 'receiptId' | 'productClassificationCandidates'> | Pick<ItemCreateInput, 'name' | 'normalizedName' | 'price' | 'quantity'>
+  data: Pick<ItemCreateInput, 'name' | 'normalizedName' | 'price' | 'quantity'> & Partial<Omit<ItemCreateInput, 'receiptId' | 'productClassificationCandidates'>>
 ) {
   const result = await tx.item.updateMany({ where: { id: itemId, receiptId, receipt: { familyGroupId } }, data });
   if (result.count !== 1) throw new AppError('ItemNotFound', 404);
@@ -188,15 +190,15 @@ export async function deleteReceiptItemsInTx(tx: PrismaTx, receiptId: number, fa
 export async function updateItemCategoryInTx(
   tx: PrismaTx,
   itemId: number,
-  data: Pick<
+  data: { categoryId: number | null } & Partial<Pick<
     ItemCreateInput,
-    | 'categoryId'
+    | 'categoryManuallySelected'
     | 'standardCategoryId'
     | 'productTypeId'
     | 'productTypeStatus'
     | 'classificationSource'
     | 'classificationConfidence'
-  >
+  >>
 ) {
   return tx.item.update({
     where: { id: itemId },

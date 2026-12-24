@@ -4,6 +4,6 @@ import { useAppNavigation } from '../../src/features/app/hooks/useAppNavigation'
 import ProductClassificationReviewScreen from '../../src/screens/ProductClassificationReviewScreen';
 
 export default function ProductClassificationReviewRoute() {
-  const { goBackOrHome } = useAppNavigation();
-  return <AppScreenShell fullWidth><ProductClassificationReviewScreen onBack={goBackOrHome} /></AppScreenShell>;
+  const { goBackOrReplace } = useAppNavigation();
+  return <AppScreenShell fullWidth><ProductClassificationReviewScreen onBack={() => goBackOrReplace('/other')} /></AppScreenShell>;
 }

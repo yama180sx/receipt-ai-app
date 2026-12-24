@@ -35,6 +35,9 @@ export function ManualReceiptForm({ form }: Props) {
         <Text style={styles.sectionTitle}>商品明細 ({form.items.length})</Text>
         <AppButton title="+ 追加" onPress={form.addItem} variant="outline" size="sm" />
       </View>
+      {form.productTypesStatus === 'error' ? (
+        <AppButton title="商品種別を再読み込み" variant="outline" onPress={form.retryProductTypes} />
+      ) : null}
       {form.items.map((item, index) => (
         <View key={index} style={[cards.chartCard, styles.itemCard]}>
           <View style={styles.itemHeader}>
@@ -46,6 +49,15 @@ export function ManualReceiptForm({ form }: Props) {
             <View style={styles.quantityField}><Text style={styles.label}>数量</Text><AppTextInput value={item.quantity} onChangeText={(value) => form.updateItem(index, 'quantity', value)} keyboardType="decimal-pad" placeholder="1" /></View>
           </View>
           <AppFormField label="カテゴリ（任意）"><AppSelect<number | null> selectedValue={item.categoryId} onValueChange={(value) => form.updateItem(index, 'categoryId', value)} options={form.categoryOptions} placeholder="未選択" /></AppFormField>
+          <AppFormField label="商品種別（任意）">
+            <AppSelect<number | null>
+              selectedValue={item.productTypeId ?? null}
+              onValueChange={(value) => form.updateItem(index, 'productTypeId', value ?? undefined)}
+              options={form.productTypes.map(({ id, name }) => ({ value: id, label: name }))}
+              placeholder={form.productTypesStatus === 'loading' ? '読み込み中…' : '自動分類'}
+              disabled={form.productTypesStatus !== 'ready'}
+            />
+          </AppFormField>
         </View>
       ))}
       <View style={[cards.chartCard, styles.total]}><Text style={styles.totalLabel}>支払合計</Text><Text style={styles.totalValue}>¥ {Math.round(form.total).toLocaleString()}</Text></View>

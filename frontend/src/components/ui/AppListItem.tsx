@@ -22,7 +22,7 @@ export interface AppListItemProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** カテゴリー色などリスト左端のドット */
+/** カテゴリ色などリスト左端のドット */
 export const AppListColorDot: React.FC<{ color: string }> = ({ color }) => (
   <View style={[listItemStyles.colorDot, { backgroundColor: color }]} />
 );

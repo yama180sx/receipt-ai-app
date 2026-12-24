@@ -244,9 +244,16 @@ export async function lockReceiptForTenantInTx(tx: PrismaTx, receiptId: number, 
   if (rows.length !== 1) throw new AppError('ReceiptNotFound', 404);
 }
 
-export async function findItemWithReceiptInTx(tx: PrismaTx, itemId: number) {
+export async function findItemWithReceiptInTx(tx: PrismaTx, itemId: number, editingFamilyGroupId?: number) {
+  if (editingFamilyGroupId !== undefined) {
+    // 個別更新でもレシート全体編集と同じロックを使い、カテゴリと商品種別を直列化する。
+    await tx.$queryRaw`
+      SELECT r.id FROM "Receipt" r JOIN "Item" i ON i."receiptId" = r.id
+      WHERE i.id = ${itemId} AND r."familyGroupId" = ${editingFamilyGroupId} FOR UPDATE OF r
+    `;
+  }
   return tx.item.findUnique({
-    where: { id: itemId },
+    where: { id: itemId, ...(editingFamilyGroupId === undefined ? {} : { receipt: { familyGroupId: editingFamilyGroupId } }) },
     include: { receipt: true },
   });
 }
@@ -296,6 +303,7 @@ export async function findProductClassificationAiTargetInTx(
   itemId: number,
   familyGroupId: number
 ) {
+  await tx.$queryRaw`SELECT i.id FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE i.id = ${itemId} AND r."familyGroupId" = ${familyGroupId} FOR UPDATE OF i`;
   return tx.item.findFirst({
     where: {
       id: itemId,

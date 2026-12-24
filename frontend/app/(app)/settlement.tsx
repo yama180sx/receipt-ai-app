@@ -5,11 +5,11 @@ import { useAppNavigation } from '../../src/features/app/hooks/useAppNavigation'
 import { SettlementSummaryScreen } from '../../src/screens/SettlementSummaryScreen';
 
 export default function SettlementRoute() {
-  const { goBackOrHome } = useAppNavigation();
+  const { goBackOrReplace } = useAppNavigation();
 
   return (
     <AppScreenShell fullWidth>
-      <SettlementSummaryScreen onBack={goBackOrHome} />
+      <SettlementSummaryScreen onBack={() => goBackOrReplace('/stats')} />
     </AppScreenShell>
   );
 }

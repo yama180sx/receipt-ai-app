@@ -1,10 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppBackButton, AppButton, AppModal, AppSelect } from '../components/ui';
-import { ReceiptDetailComponent } from '../components/ReceiptDetailComponent';
+import { AppBackButton, AppButton, AppSelect } from '../components/ui';
 import {
-  StatsLatestReceiptPreview,
   StatsLoadError,
   StatsCategoryBreakdown,
   StatsPieChart,
@@ -18,7 +16,6 @@ import {
 import { useThemeColors } from '../hooks/useThemeColors';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
-import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useThemedLayout } from '../hooks/useThemedLayout';
 
 const trendPeriods = [
@@ -43,14 +40,17 @@ interface StatisticsScreenProps {
 export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMemberId, onBack, onGoToHistory, onGoToSettlement }) => {
   const stats = useStatistics(currentMemberId);
   const statsScreenStyles = useStatsScreenStyles();
-  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
   const { screen } = useThemedLayout();
   const colors = useThemeColors();
+  const pickerStyle = [
+    statsScreenStyles.monthPickerContainer,
+    stats.isWide ? statsScreenStyles.monthPickerContainerWide : statsScreenStyles.monthPickerContainerMobile,
+  ];
 
   return (
     <SafeAreaView style={screen.container} edges={['left', 'right', 'bottom']}>
       <View style={screen.header}>
-        <AppBackButton onPress={() => guardNavigation(onBack)} />
+        <AppBackButton onPress={onBack} />
         <Text style={screen.headerTitle}>家計</Text>
         <View style={statsScreenStyles.headerSpacer} />
       </View>
@@ -59,33 +59,26 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
         <View style={statsScreenStyles.topInfo}>
           <Text style={statsScreenStyles.headerSubtitle}>世帯の支出を確認できます</Text>
           <AppButton
-            title="精算サマリー"
+            title="立て替えの精算"
             variant="outline"
             size="sm"
-            onPress={() => guardNavigation(onGoToSettlement)}
+            onPress={onGoToSettlement}
           />
-          <View
-            style={[
-              statsScreenStyles.monthPickerContainer,
-              stats.isWide
-                ? statsScreenStyles.monthPickerContainerWide
-                : statsScreenStyles.monthPickerContainerMobile,
-            ]}
-          >
+          <View style={pickerStyle}>
             <AppSelect<string>
               accessibilityLabel="家計を確認する月"
               selectedValue={stats.selectedMonth}
-              onValueChange={(value) => { if (value !== stats.selectedMonth) guard(() => { stats.setMainModalVisible(false); stats.setSelectedMonth(value); }); }}
+              onValueChange={stats.setSelectedMonth}
               options={stats.monthSelectOptions}
               includePlaceholder={false}
             />
           </View>
-          <View style={statsScreenStyles.monthPickerContainer}>
+          <View style={pickerStyle}>
             <Text style={statsScreenStyles.headerSubtitle}>月次推移の期間（表示月を含む）</Text>
             <AppSelect<number>
               accessibilityLabel="月次推移の期間"
               selectedValue={stats.trendMonths}
-              onValueChange={(value) => { if (value !== stats.trendMonths) guard(() => stats.setTrendMonths(value)); }}
+              onValueChange={stats.setTrendMonths}
               options={trendPeriods}
               includePlaceholder={false}
             />
@@ -117,18 +110,9 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
                   </>}
               </View>
 
-              <View style={cardStyles.section}>
-                <Text style={statsScreenStyles.sectionTitle}>最近の買い物</Text>
-                {onGoToHistory ? <AppButton title="この月の履歴を見る" variant="outline" size="sm" onPress={() => guardNavigation(() => onGoToHistory(stats.selectedMonth))} /> : null}
-                {stats.errors.monthly ? <StatsLoadError message="最近の買い物を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : <StatsLatestReceiptPreview
-                  receipt={stats.data?.latestReceipt}
-                  imageSource={stats.latestReceiptImage.source}
-                  imageLoading={stats.latestReceiptImage.loading}
-                  onRetryImage={stats.latestReceiptImage.retry}
-                  onPress={() => stats.setMainModalVisible(true)}
-                />}
-                {stats.errors.categories ? <StatsLoadError message="カテゴリ一覧を取得できませんでした。" onRetry={() => void stats.fetchData()} /> : null}
-              </View>
+              {onGoToHistory ? (
+                <AppButton title="この月の履歴を見る" variant="outline" size="sm" onPress={() => onGoToHistory(stats.selectedMonth)} />
+              ) : null}
             </View>
 
             <View style={stats.isWide ? statsScreenStyles.rightColumn : undefined}>
@@ -141,25 +125,6 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({ currentMembe
         )}
       </ScrollView>
 
-      <AppModal
-        visible={stats.isMainModalVisible}
-        onRequestClose={() => guard(() => stats.setMainModalVisible(false))}
-        variant="sheet"
-        sheetPresentation={stats.isWide ? 'wide' : 'fullscreen'}
-        title="解析レシート詳細"
-      >
-        {stats.isMainModalVisible && (
-          <ReceiptDetailComponent
-            receipt={stats.data?.latestReceipt}
-            categories={stats.allCategories}
-            onCategoryChange={stats.handleCategoryChange}
-            baseUrl={stats.BASE_URL}
-            fullWidth={true}
-            onSaveSuccess={stats.fetchData}
-            onEditStateChange={onEditStateChange}
-          />
-        )}
-      </AppModal>
     </SafeAreaView>
   );
 };

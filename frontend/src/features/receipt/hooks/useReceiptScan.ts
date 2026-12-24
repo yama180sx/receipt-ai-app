@@ -1,3 +1,4 @@
+import { useProductTypes } from '../../../hooks/useProductTypes';
 import { useEffect, useMemo, useState } from 'react';
 import { receiptApi } from '../../../api/receiptApi';
 import type { DuplicateCandidate } from '../../../api/generated';
@@ -25,6 +26,7 @@ export function useReceiptScan({
   onSuccess,
   onCancel,
 }: UseReceiptScanOptions) {
+  const productTypeOptions = useProductTypes();
   const [loading, setLoading] = useState(false);
   const [totalOverride, setTotalOverride] = useState(() => initialData.parsedData.totalAmount == null ? '' : String(initialData.parsedData.totalAmount));
   const [candidates, setCandidates] = useState<DuplicateCandidate[] | null>(null);
@@ -93,14 +95,20 @@ export function useReceiptScan({
   const lookupPending = reviewButton.pending;
   const lookupFailed = reviewButton.failed;
 
-  const updateItem = (
-    index: number,
-    key: keyof ParsedReceiptItemInput,
-    value: ParsedReceiptItemInput[keyof ParsedReceiptItemInput]
-  ) => {
-    const newItems = [...receiptData.items];
-    newItems[index] = { ...newItems[index], [key]: value };
-    setReceiptData({ ...receiptData, items: newItems });
+  const updateItem = <Key extends keyof ParsedReceiptItemInput>(index: number, key: Key, value: ParsedReceiptItemInput[Key]) => {
+    setReceiptData((current) => ({
+      ...current,
+      items: current.items.map((item, itemIndex) => itemIndex === index
+        ? { ...item, [key]: value, ...(key === 'categoryId' ? { categoryManuallySelected: true } : {}) }
+        : item),
+    }));
+  };
+
+  const applyCategoryToAll = (categoryId: number) => {
+    setReceiptData((current) => ({
+      ...current,
+      items: current.items.map((item) => ({ ...item, categoryId, categoryManuallySelected: true })),
+    }));
   };
 
   const removeItem = (index: number) => {
@@ -160,7 +168,9 @@ export function useReceiptScan({
           totalAmount,
           taxAmount: parseFloat(String(receiptData.taxAmount)) || 0,
           items: receiptData.items.map((item) => ({
-            ...item,
+            name: item.name,
+            selectedProductTypeId: item.selectedProductTypeId,
+            categoryManuallySelected: item.categoryManuallySelected,
             price: parseFloat(String(item.price)) || 0,
             quantity: parseFloat(String(item.quantity)) || 0,
             categoryId: item.categoryId ? Number(item.categoryId) : null,
@@ -195,6 +205,7 @@ export function useReceiptScan({
   };
 
   return {
+    ...productTypeOptions,
     loading,
     isDirty,
     receiptData,
@@ -211,6 +222,7 @@ export function useReceiptScan({
     closeCandidates: () => setCandidates(null),
     confirmCandidates: () => { if (candidates) { const ids = candidates.map((candidate) => candidate.id); setCandidates(null); void handleCommit(ids); } },
     updateItem,
+    applyCategoryToAll,
     removeItem,
     addItem,
     handleCommit,

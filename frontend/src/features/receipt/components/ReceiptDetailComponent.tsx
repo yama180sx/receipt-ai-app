@@ -18,8 +18,6 @@ import { calculateReceiptAmounts } from '../utils/receiptAmounts';
 export interface ReceiptDetailComponentProps {
   receipt: ReceiptDetail | null | undefined;
   categories: CategorySummary[];
-  onCategoryChange: (itemId: number, categoryId: number | null) => void;
-  baseUrl: string;
   fullWidth?: boolean;
   onSaveSuccess?: () => void;
   onGoToSplitEditor?: (receipt: ReceiptForSplitEditor) => void;
@@ -31,8 +29,6 @@ export interface ReceiptDetailComponentProps {
 export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
   receipt,
   categories,
-  onCategoryChange,
-  baseUrl: _baseUrl,
   fullWidth = true,
   onSaveSuccess,
   onGoToSplitEditor,
@@ -54,8 +50,8 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
   useEffect(() => { setEditImageOpen(false); }, [receipt?.id, detail.isEditing, detail.isWide]);
 
   useEffect(() => {
-    onEditStateChange?.(detail.hasChanges || detail.correctionDirty, (detail.isEditing && detail.loading) || detail.correctionLoading);
-  }, [onEditStateChange, detail.hasChanges, detail.isEditing, detail.loading, detail.correctionDirty, detail.correctionLoading]);
+    onEditStateChange?.(detail.hasChanges || detail.correctionDirty, detail.isEditing && detail.loading);
+  }, [onEditStateChange, detail.hasChanges, detail.isEditing, detail.loading, detail.correctionDirty]);
   useEffect(() => () => onEditStateChange?.(false, false), [onEditStateChange]);
 
   if (!detail.receipt || !detail.editData) {
@@ -102,7 +98,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             loading={detail.imageLoading}
             onRetry={detail.retryImage}
             isWide={false}
-            initiallyVisible
+            showToggle={false}
           /> : null}
 
           <ReceiptDetailHeader
@@ -122,7 +118,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             receipt={detail.receipt}
             editData={detail.editData}
             categorySelectOptions={detail.categorySelectOptions}
-            onCategoryChange={onCategoryChange}
+            productTypeDrafts={detail.isEditing ? detail.productTypeDrafts : {}}
             onUpdateItem={detail.updateEditItem}
             onUpdateField={detail.updateEditField}
             onEditProductClassification={(item) => void detail.openProductClassificationCorrection(item)}
@@ -135,7 +131,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             onSplitDraftChange={detail.updateSplitDraft}
             onConfirmSplits={detail.confirmSplits}
           />
-          {!detail.isEditing && !compareImage ? <ReceiptDetailImagePanel
+          {!detail.isEditing && !detail.receipt.imagePath ? <ReceiptDetailImagePanel
             receipt={detail.receipt}
             imageSource={detail.imageSourceWithCache}
             loading={detail.imageLoading}
@@ -150,6 +146,8 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
         selectedProductTypeId={detail.correctionProductTypeId}
         scope={detail.correctionScope}
         loading={detail.correctionLoading}
+        saveLabel="編集内容に反映"
+        allowLearning={Boolean(detail.correctionItem && detail.correctionItem.id > 0)}
         onClose={detail.closeProductClassificationCorrection}
         onProductTypeChange={detail.setCorrectionProductTypeId}
         onScopeChange={detail.setCorrectionScope}

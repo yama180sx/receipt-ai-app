@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { receiptApi } from '../../../api/receiptApi';
 import type { ProductClassificationCorrectionScope } from '../../../api/receiptApi';
@@ -33,7 +33,13 @@ export function useReceiptDetail({
   const [correctionProductTypeId, setCorrectionProductTypeId] = useState<number | null>(null);
   const [correctionScope, setCorrectionScope] = useState<ProductClassificationCorrectionScope>('item_only');
   const [correctionLoading, setCorrectionLoading] = useState(false);
-  const correctionDirty = Boolean(correctionItem && (correctionProductTypeId !== correctionItem.productTypeId || correctionScope !== 'item_only'));
+  const stagedCorrection = correctionItem ? edit.productTypeDrafts[correctionItem.id] : undefined;
+  const correctionDirty = Boolean(correctionItem && (
+    correctionProductTypeId !== (stagedCorrection?.productTypeId ?? correctionItem.productTypeId) ||
+    correctionScope !== (stagedCorrection?.scope ?? 'item_only')
+  ));
+
+  useEffect(() => { setCorrectionItem(null); }, [receipt?.id, edit.isEditing]);
 
   const cacheKey = useMemo(() => Date.now(), []);
   const image = useReceiptImageSourceState(receipt?.imagePath);
@@ -51,10 +57,11 @@ export function useReceiptDetail({
 
   const openProductClassificationCorrection = async (item: ReceiptItemDetail) => {
     setCorrectionItem(item);
-    setCorrectionProductTypeId(item.productTypeId);
-    setCorrectionScope('item_only');
+    setCorrectionProductTypeId(edit.productTypeDrafts[item.id]?.productTypeId ?? item.productTypeId);
+    setCorrectionScope(edit.productTypeDrafts[item.id]?.scope ?? 'item_only');
     if (productTypes.length > 0) return;
 
+    setCorrectionLoading(true);
     try {
       const res = await receiptApi.listProductTypes();
       if (res.success) setProductTypes(res.data);
@@ -62,6 +69,8 @@ export function useReceiptDetail({
       console.error('Failed to load product types', getApiErrorMessage(err));
       showAlert('エラー', '商品種別の取得に失敗しました。');
       setCorrectionItem(null);
+    } finally {
+      setCorrectionLoading(false);
     }
   };
 
@@ -74,25 +83,16 @@ export function useReceiptDetail({
     ]);
   };
 
-  const saveProductClassificationCorrection = async () => {
-    if (!correctionItem || !correctionProductTypeId) return;
-    setCorrectionLoading(true);
-    try {
-      const res = await receiptApi.updateItemProductClassification(correctionItem.id, {
-        productTypeId: correctionProductTypeId,
-        scope: correctionScope,
-      });
-      if (res.success) {
-        showAlert('成功', '商品種別を修正しました。');
-        setCorrectionItem(null);
-        onSaveSuccess?.();
-      }
-    } catch (err: unknown) {
-      console.error('Failed to correct product classification', getApiErrorMessage(err));
-      showAlert('エラー', '商品種別の修正に失敗しました。');
-    } finally {
-      setCorrectionLoading(false);
-    }
+  const saveProductClassificationCorrection = () => {
+    if (!edit.isEditing || !correctionItem || !correctionProductTypeId) return;
+    const productType = productTypes.find(({ id }) => id === correctionProductTypeId);
+    if (!productType) return;
+    edit.setProductTypeDraft(correctionItem.id, {
+      productTypeId: productType.id,
+      label: productType.name,
+      scope: correctionScope,
+    });
+    setCorrectionItem(null);
   };
 
   return {

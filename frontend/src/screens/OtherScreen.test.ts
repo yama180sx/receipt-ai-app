@@ -6,6 +6,7 @@ const { renderToStaticMarkup } = createRequire(import.meta.url)('react-dom/serve
   renderToStaticMarkup: (element: React.ReactElement) => string;
 };
 vi.mock('react-native', () => ({
+  Platform: { OS: 'web' },
   StyleSheet: { create: (styles: object) => styles },
   ScrollView: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
   View: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
@@ -15,6 +16,7 @@ vi.mock('../components/ui', () => ({
   AppBackButton: () => React.createElement('button', null, '戻る'),
   AppListItem: ({ title, subtitle }: { title: string; subtitle?: string }) => React.createElement('button', null, title, subtitle),
 }));
+vi.mock('../contexts/DisplayModeContext', () => ({ useDisplayMode: () => ({ mode: 'auto' }) }));
 vi.mock('../hooks/useThemeColors', () => ({ useThemeColors: () => ({ text: { main: '#000', muted: '#555' } }) }));
 vi.mock('../hooks/useThemedLayout', () => ({ useThemedLayout: () => ({ screen: {} }) }));
 import { OtherScreen } from './OtherScreen';

@@ -1,3 +1,4 @@
+import { ResponsiveColumns } from '../components/ResponsiveColumns';
 import { useThemeColors } from '../hooks/useThemeColors';
 import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
@@ -101,14 +102,18 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
       ],
     );
   };
-  if (loading) return <View style={screen.container}><Text style={{ color: colors.text.main }}>読み込み中...</Text></View>;
-  if (loadError && !savedSnapshot) return <View style={screen.container}>
-    <View style={screen.header}><AppBackButton onPress={onBack} /><Text style={screen.headerTitle}>全体AI予算・通知管理</Text></View>
-    <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>設定を取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void load(true)} /></View>
-  </View>;
-  return <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={screenLayout.scrollContent}>
-    <View style={screen.header}><AppBackButton onPress={() => guardNavigation(onBack)} /><Text style={screen.headerTitle}>全体AI予算・通知管理</Text></View>
+  return <View style={screen.container}>
+    <View style={screen.header}>
+      <AppBackButton onPress={() => guardNavigation(onBack)} />
+      <Text style={[screen.headerTitle, styles.headerTitle]}>全体AI予算・通知管理</Text>
+      <View style={styles.headerSpacer} />
+    </View>
+    <ScrollView contentContainerStyle={screenLayout.scrollContent}>
+    {loading ? <Text style={{ color: colors.text.main }}>読み込み中...</Text> : loadError && !savedSnapshot ? (
+      <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>設定を取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void load(true)} /></View>
+    ) : <>
     {loadError ? <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>最新の情報を取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void load()} /></View> : null}
+    <ResponsiveColumns left={<View style={styles.form}>
     {usageSummary ? <View style={cardStyles.section}>
       <Text style={styles.sectionTitle}>今月のAI利用額（概算）</Text>
       <Text style={styles.usageAmount}>¥{usageSummary.amount.toFixed(2)}</Text>
@@ -133,6 +138,7 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
     <AppButton title="設定を保存" onPress={save} disabled={isSaving || isMutating} fullWidth />
     <AppButton title="Discordへ試験通知" onPress={() => void test(['DISCORD'])} disabled={isSaving || isMutating} variant="outline" fullWidth />
     <AppButton title="メールへ試験通知" onPress={() => void test(['EMAIL'])} disabled={isSaving || isMutating} variant="outline" fullWidth />
+    </View>} right={<>
     <View style={cardStyles.section}>
       <Text style={styles.sectionTitle}>全体AI予算管理者</Text>
       <Text style={styles.description}>ADMIN権限と二要素認証を有効にしている利用者だけを追加できます。変更理由は監査記録に保存されます。</Text>
@@ -146,14 +152,19 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
       <AppFormField label="管理者変更理由"><AppTextInput value={managerReason} onChangeText={setManagerReason} /></AppFormField>
       <AppButton title="全体AI予算管理者を追加" onPress={() => void addManager()} disabled={isSaving || isMutating || selectedCandidateId === null || !managerReason.trim()} fullWidth />
     </View>
-    <Text style={screen.headerTitle}>通知配送履歴</Text>
+    <Text style={styles.sectionTitle}>通知配送履歴</Text>
     {deliveries.length === 0 ? <Text style={{ color: colors.text.main }}>配送履歴はありません。</Text> : deliveries.map((delivery) => <View key={delivery.id} style={[cardStyles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={{ color: colors.text.main }}>{delivery.kind === 'TEST' ? '試験通知' : `${delivery.month} ${delivery.thresholdPercent}%`}</Text><Text style={{ color: colors.text.main }}>{delivery.channel === 'DISCORD' ? 'Discord' : delivery.recipient} ／ {delivery.status} ／ {delivery.attempts}回</Text>{delivery.lastError ? <Text style={{ color: colors.text.main }}>最終エラー: {delivery.lastError}</Text> : null}</View>)}
-  </ScrollView>;
+    </>} />
+    </>}
+    </ScrollView>
+  </View>;
 }
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
-  const adm = colors.semantic.admin;
   return StyleSheet.create({
+  headerSpacer: { width: 40 },
+  headerTitle: { flexShrink: 1, textAlign: 'center' },
+  form: { gap: spacing.sm, marginBottom: spacing.md },
   sectionTitle: { color: colors.text.main, fontSize: 18, fontWeight: 'bold', marginBottom: spacing.xs },
   usageAmount: { color: colors.text.main, fontSize: 28, fontWeight: 'bold', marginBottom: spacing.xs },
   progressTrack: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden', marginBottom: spacing.sm },

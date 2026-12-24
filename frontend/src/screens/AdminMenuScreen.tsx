@@ -1,3 +1,4 @@
+import { ResponsiveColumns } from '../components/ResponsiveColumns';
 import { useThemeColors } from '../hooks/useThemeColors';
 import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
@@ -38,6 +39,7 @@ export const AdminMenuScreen: React.FC<AdminMenuScreenProps> = ({
       </View>
 
       <ScrollView contentContainerStyle={screenLayout.scrollContent}>
+        <ResponsiveColumns left={<>
         <View style={cardStyles.section}>
           <Text style={styles.sectionTitle}>レシート管理</Text>
           <AppListItem
@@ -62,6 +64,7 @@ export const AdminMenuScreen: React.FC<AdminMenuScreenProps> = ({
             left={<View style={[styles.iconWrapper, { backgroundColor: colors.semantic.warning.bg }]}><Text>🔄</Text></View>}
           />
         </View>
+        </>} right={<>
         <View style={cardStyles.section}>
           <Text style={styles.sectionTitle}>AIの設定・利用状況</Text>
           <AppListItem
@@ -93,6 +96,7 @@ export const AdminMenuScreen: React.FC<AdminMenuScreenProps> = ({
             }
           />
         </View>
+        </>} />
       </ScrollView>
     </View>
   );

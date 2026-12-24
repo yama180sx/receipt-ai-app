@@ -1,3 +1,8 @@
+import { ClassificationCorrectionScope, ClassificationSource } from '#prisma';
+import {
+  recordProductClassificationCorrectionInTx,
+  resolveManualProductClassificationInTx,
+} from '../productClassification/productClassificationCorrectionService';
 import { AppError } from '../../utils/appError';
 import { getCleanText } from '../../utils/normalizer';
 import { parseReceiptDate } from '../duplicateReceiptService';
@@ -29,6 +34,7 @@ import { replaceProductClassificationCandidatesInTx } from '../../repositories/p
 import { resolveAdjustmentCategoryIdInTx } from './adjustmentCategoryService';
 import { normalizeReceiptStorePhoneNumber } from '../../utils/receiptStorePhoneNumber';
 import { calcItemLineTotal } from '../../utils/itemLineTotal';
+import { isNonProductAdjustmentLine } from '../../utils/nonProductAdjustment';
 import { updateItemSplitsInTx } from '../settlement/itemSplitService';
 
 export type ManualReceiptInput = {
@@ -57,6 +63,8 @@ function buildCommitPayload(input: ManualReceiptInput) {
       price: parseFloat(String(i.price)),
       quantity: parseFloat(String(i.quantity || 1)),
       categoryId: i.categoryId ? Number(i.categoryId) : null,
+      categoryManuallySelected: i.categoryId != null,
+      selectedProductTypeId: i.productTypeId,
     })),
   };
 }
@@ -73,9 +81,11 @@ type ReceiptEditItem = {
   price: number;
   quantity: number;
   categoryId?: number | null;
+  productTypeId?: number;
+  productTypeScope?: 'item_only' | 'same_ocr_name';
   splits?: Array<{ familyMemberId: number; amount: number }>;
 };
-type NewReceiptItem = Omit<ReceiptEditItem, 'id' | 'splits'>;
+type NewReceiptItem = Omit<ReceiptEditItem, 'id' | 'splits' | 'productTypeScope'>;
 
 export type UpdateReceiptInput = {
   date?: string;
@@ -87,20 +97,23 @@ export type UpdateReceiptInput = {
   deletedItemIds?: number[];
 };
 
-async function classifyEditedItem(tx: PrismaTx, familyGroupId: number, item: NewReceiptItem) {
+async function classifyEditedItem(tx: PrismaTx, familyGroupId: number, item: NewReceiptItem, categoryManuallySelected: boolean) {
   if (item.categoryId != null && !await findCategoryByIdInTx(tx, item.categoryId, familyGroupId)) {
     throw new AppError('CategoryNotFound', 404);
   }
-  const categoryId = await resolveAdjustmentCategoryIdInTx(tx, {
+  const categoryId = categoryManuallySelected && item.categoryId != null ? item.categoryId : await resolveAdjustmentCategoryIdInTx(tx, {
     familyGroupId, itemName: item.name, price: item.price, categoryId: item.categoryId ?? null,
   });
-  const { classification, candidates } = await classifyItemWithSimilarityCandidates(tx, {
-    familyGroupId, itemName: item.name, price: item.price, categoryId,
-  });
+  const input = { familyGroupId, itemName: item.name, price: item.price, categoryId, categoryManuallySelected };
+  if (item.productTypeId !== undefined) {
+    const classification = await resolveManualProductClassificationInTx(tx, { ...input, productTypeId: item.productTypeId });
+    return { classification, candidates: [] };
+  }
+  const { classification, candidates } = await classifyItemWithSimilarityCandidates(tx, input);
   return { classification, candidates: toProductClassificationCandidateInputs(candidates) };
 }
 
-async function applyFullReceiptUpdateInTx(tx: PrismaTx, receiptId: number, familyGroupId: number, input: UpdateReceiptInput) {
+async function applyFullReceiptUpdateInTx(tx: PrismaTx, receiptId: number, familyGroupId: number, input: UpdateReceiptInput, actorMemberId: number) {
   await lockReceiptForTenantInTx(tx, receiptId, familyGroupId);
   const existing = await findReceiptForEditInTx(tx, receiptId, familyGroupId);
   const parsedDate = input.date === undefined ? undefined : parseReceiptDate(input.date);
@@ -134,24 +147,48 @@ async function applyFullReceiptUpdateInTx(tx: PrismaTx, receiptId: number, famil
     }
     const categoryId = item.categoryId === undefined ? before.categoryId : item.categoryId;
     const basic = { name: item.name, normalizedName: getCleanText(item.name), price: item.price, quantity: item.quantity };
-    const needsClassification = before.name !== item.name || before.categoryId !== categoryId || (before.price < 0) !== (item.price < 0);
-    if (needsClassification) {
-      const { classification, candidates } = await classifyEditedItem(tx, familyGroupId, { ...item, categoryId });
-      await updateReceiptItemInTx(tx, item.id, receiptId, familyGroupId, { ...basic, ...classification });
+    const categoryChanged = before.categoryId !== categoryId;
+    const categoryManuallySelected = categoryId !== null && (categoryChanged || item.productTypeId !== undefined || before.categoryManuallySelected || isNonProductAdjustmentLine({
+      itemName: before.name,
+      price: before.price,
+    }));
+    const classificationInputsChanged = before.name !== item.name || (before.price < 0) !== (item.price < 0);
+    const keepManualProduct = before.classificationSource === ClassificationSource.MANUAL &&
+      !isNonProductAdjustmentLine({ itemName: item.name, price: item.price });
+    if (item.productTypeId !== undefined || (!keepManualProduct && (classificationInputsChanged || categoryChanged))) {
+      const { classification, candidates } = await classifyEditedItem(tx, familyGroupId, { ...item, categoryId }, categoryManuallySelected);
+      await updateReceiptItemInTx(tx, item.id, receiptId, familyGroupId, { ...basic, ...classification, categoryManuallySelected });
       await replaceProductClassificationCandidatesInTx(tx, item.id, candidates);
-      changedForAi.push(item.id);
+      if (item.productTypeId !== undefined) {
+        await recordProductClassificationCorrectionInTx(tx, {
+          familyGroupId,
+          itemId: item.id,
+          actorMemberId,
+          previousProductTypeId: before.productTypeId,
+          nextProductTypeId: item.productTypeId,
+          scope: item.productTypeScope === 'same_ocr_name' ? ClassificationCorrectionScope.SAME_OCR_NAME : ClassificationCorrectionScope.ITEM_ONLY,
+          itemName: item.name,
+        });
+      } else {
+        changedForAi.push(item.id);
+      }
     } else {
-      await updateReceiptItemInTx(tx, item.id, receiptId, familyGroupId, basic);
+      if (categoryChanged && categoryId != null && !await findCategoryByIdInTx(tx, categoryId, familyGroupId)) {
+        throw new AppError('CategoryNotFound', 404);
+      }
+      await updateReceiptItemInTx(tx, item.id, receiptId, familyGroupId, categoryChanged
+        ? { ...basic, categoryId, categoryManuallySelected }
+        : basic);
     }
     if (item.splits !== undefined) await updateItemSplitsInTx(tx, item.id, familyGroupId, item.splits, receiptId);
     updatedValues.set(item.id, item);
   }
   await deleteReceiptItemsInTx(tx, receiptId, familyGroupId, deleted);
   for (const item of newItems) {
-    const { classification, candidates } = await classifyEditedItem(tx, familyGroupId, item);
+    const { classification, candidates } = await classifyEditedItem(tx, familyGroupId, item, item.categoryId != null);
     const created = await createReceiptItemInTx(tx, {
       receiptId, name: item.name, normalizedName: getCleanText(item.name), price: item.price, quantity: item.quantity,
-      ...classification, productClassificationCandidates: candidates,
+      ...classification, categoryManuallySelected: item.categoryId != null, productClassificationCandidates: candidates,
     });
     changedForAi.push(created.id);
   }
@@ -176,8 +213,8 @@ async function applyFullReceiptUpdateInTx(tx: PrismaTx, receiptId: number, famil
 }
 
 /** 保存済みレシートを、残す明細のID・按分・分類を維持しながら編集する。 */
-export async function updateReceiptById(receiptId: number, familyGroupId: number, input: UpdateReceiptInput) {
-  const changedForAi = await runInTransaction((tx) => applyFullReceiptUpdateInTx(tx, receiptId, familyGroupId, input));
+export async function updateReceiptById(receiptId: number, familyGroupId: number, input: UpdateReceiptInput, actorMemberId: number) {
+  const changedForAi = await runInTransaction((tx) => applyFullReceiptUpdateInTx(tx, receiptId, familyGroupId, input, actorMemberId));
   if (changedForAi.length) await applyProductClassificationAiToItems(familyGroupId, changedForAi);
   return findReceiptById(receiptId);
 }
@@ -188,7 +225,7 @@ async function updateItemCategoryInTxHandler(
   familyGroupId: number,
   categoryId: number | null | undefined
 ) {
-  const currentItem = await findItemWithReceiptInTx(tx, itemId);
+  const currentItem = await findItemWithReceiptInTx(tx, itemId, familyGroupId);
 
   if (!currentItem || currentItem.receipt.familyGroupId !== familyGroupId) {
     throw new AppError('ItemNotFound', 404);
@@ -199,20 +236,25 @@ async function updateItemCategoryInTxHandler(
     if (!category) throw new AppError('CategoryNotFound', 404);
   }
 
-  const resolvedCategoryId = await resolveAdjustmentCategoryIdInTx(tx, {
+  const resolvedCategoryId = categoryId ? Number(categoryId) : await resolveAdjustmentCategoryIdInTx(tx, {
     familyGroupId,
     itemName: currentItem.name,
     price: currentItem.price,
-    categoryId: categoryId ? Number(categoryId) : null,
+    categoryId: null,
   });
 
+  const categoryManuallySelected = categoryId != null;
+  if (currentItem.classificationSource === ClassificationSource.MANUAL && !isNonProductAdjustmentLine({ itemName: currentItem.name, price: currentItem.price })) {
+    return updateItemCategoryInTx(tx, itemId, { categoryId: resolvedCategoryId, categoryManuallySelected });
+  }
   const { classification, candidates } = await classifyItemWithSimilarityCandidates(tx, {
     familyGroupId,
     itemName: currentItem.name,
     price: currentItem.price,
     categoryId: resolvedCategoryId,
+    categoryManuallySelected,
   });
-  const updatedItem = await updateItemCategoryInTx(tx, itemId, classification);
+  const updatedItem = await updateItemCategoryInTx(tx, itemId, { ...classification, categoryManuallySelected });
   await replaceProductClassificationCandidatesInTx(
     tx,
     itemId,

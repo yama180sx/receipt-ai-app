@@ -16,7 +16,7 @@ type Props = {
   receipt: ReceiptDetail;
   editData: ReceiptDetail;
   categorySelectOptions: CategoryOption[];
-  onCategoryChange: (itemId: number, categoryId: number | null) => void;
+  productTypeDrafts: Record<number, { label: string }>;
   onUpdateItem: (
     index: number,
     key: keyof ReceiptItemDetail,
@@ -39,7 +39,7 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
   receipt,
   editData,
   categorySelectOptions,
-  onCategoryChange,
+  productTypeDrafts,
   onUpdateItem,
   onUpdateField,
   onEditProductClassification,
@@ -111,25 +111,25 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
           {isEditing && itemAmount ? <Text style={styles.detailItemSub}>小計 ¥{itemAmount.subtotal.toLocaleString()}</Text> : null}
 
           <View style={styles.detailItemBottom}>
-            <Text style={styles.categoryLabel}>家計簿カテゴリ</Text>
-            <AppSelect<number | null>
-              accessibilityLabel={`明細${idx + 1}の家計簿カテゴリ`}
+            <Text style={styles.categoryLabel}>カテゴリ</Text>
+            {isEditing ? <AppSelect<number | null>
+              accessibilityLabel={`明細${idx + 1}のカテゴリ`}
               selectedValue={item.categoryId ?? null}
-              onValueChange={(val) =>
-                isEditing ? onUpdateItem(idx, 'categoryId', val) : onCategoryChange(item.id, val)
-              }
+              onValueChange={(value) => onUpdateItem(idx, 'categoryId', value)}
               options={categorySelectOptions}
-              placeholder="カテゴリーを選択..."
+              placeholder="カテゴリを選択"
               style={styles.categorySelect}
-            />
+            /> : (
+              <Text style={styles.productTypeValue}>{item.category?.name ?? categorySelectOptions.find(({ value }) => value === item.categoryId)?.label ?? '未分類'}</Text>
+            )}
             <View style={styles.productTypeRow}>
               <Text style={styles.productTypeLabel}>商品種別</Text>
-              <Text style={styles.productTypeValue}>{classification.label}</Text>
-              {classification.detail ? (
+              <Text style={styles.productTypeValue}>{productTypeDrafts[item.id]?.label ?? classification.label}</Text>
+              {!productTypeDrafts[item.id] && classification.detail ? (
                 <Text style={styles.productTypeDetail}>（{classification.detail}）</Text>
               ) : null}
             </View>
-            {!isEditing ? (
+            {isEditing && !(Number(item.price) < 0 && item.productTypeStatus === 'not_applicable') ? (
               <AppButton
                 title="商品種別を修正"
                 size="sm"

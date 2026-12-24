@@ -1,3 +1,4 @@
+import { ResponsiveColumns } from '../components/ResponsiveColumns';
 import { useThemeColors } from '../hooks/useThemeColors';
 import { useThemedStyles } from '../hooks/useThemedStyles';
 import { useThemedLayout } from '../hooks/useThemedLayout';
@@ -20,6 +21,7 @@ export function StandardProductClassificationRulesScreen({ onBack }: { onBack: (
     <View style={[screen.header, styles.header]}><AppBackButton onPress={() => guardNavigation(onBack)} /><Text style={screen.headerTitle}>標準分類ルール</Text><View style={styles.spacer} /></View>
     <ScrollView contentContainerStyle={screenLayout.scrollContent}>
       {rules.loadError ? <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>ルールまたは商品種別を取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void rules.load()} disabled={rules.loading} /></View> : null}
+      <ResponsiveColumns left={
       <View style={cardStyles.section}>
         <Text style={styles.help}>変更は新規分類へ直ちに反映されます。既存明細は「既存明細の再分類」を明示実行した場合だけ更新されます。</Text>
         <AppFormField label="キーワード"><AppTextInput value={rules.keyword} onChangeText={rules.setKeyword} placeholder="例: 麦茶（1文字語は登録不可）" /></AppFormField>
@@ -30,6 +32,7 @@ export function StandardProductClassificationRulesScreen({ onBack }: { onBack: (
         {rules.previewText ? <Text style={styles.preview}>{rules.previewText}</Text> : null}
         <AppButton title={rules.editingId ? '標準ルールを更新' : '標準ルールを登録'} fullWidth disabled={rules.isSaving || rules.loadError || rules.loading} loading={rules.isSaving} onPress={() => void rules.create()} />
       </View>
+      } right={
       <View style={cardStyles.section}>
         <Text style={styles.title}>登録済みルール</Text>
         {!rules.loading && !rules.loadError && rules.rules.length === 0 ? <Text style={styles.help}>登録されたルールはありません。</Text> : null}
@@ -44,6 +47,7 @@ export function StandardProductClassificationRulesScreen({ onBack }: { onBack: (
           }} /></View> : null}
         </View>)}
       </View>
+      } />
     </ScrollView>
   </View>;
 }

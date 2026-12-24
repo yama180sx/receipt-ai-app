@@ -1082,7 +1082,10 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** レシート全体編集 */
+        /**
+         * レシート全体編集
+         * @description 値引き・アプリ適用行のカテゴリを明示的に変更すると、選択した世帯内カテゴリで保存する。
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1225,6 +1228,20 @@ export interface paths {
                             data?: components["schemas"]["ReceiptDetail"];
                         };
                     };
+                };
+                /** @description 入力不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description 手動指定したカテゴリが世帯内に存在しない */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description 重複レシート */
                 409: {
@@ -1506,7 +1523,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** 明細カテゴリ更新 */
+        /**
+         * 明細カテゴリ更新
+         * @description 値引き・アプリ適用行も選択した世帯内カテゴリで保存する。カテゴリを解除すると調整カテゴリを適用する。
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1576,6 +1596,13 @@ export interface paths {
                             data?: components["schemas"]["ReceiptItemDetail"];
                         };
                     };
+                };
+                /** @description 値引き・アプリ適用行は商品種別の対象外 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -3051,6 +3078,11 @@ export interface components {
         };
         ReceiptUpdateItem: components["schemas"]["ReceiptItemInput"] & {
             id: number;
+            /**
+             * @description 明細の保存と同時に適用する商品種別の修正範囲。省略時はこの明細だけ。
+             * @enum {string}
+             */
+            productTypeScope?: "item_only" | "same_ocr_name";
             /** @description 按分済み明細の単価または数量を変更する場合に利用者が確認した負担額。省略時は既存按分を維持する。 */
             splits?: {
                 familyMemberId: number;
@@ -3062,6 +3094,8 @@ export interface components {
             price: number;
             quantity: number;
             categoryId?: number | null;
+            /** @description 利用者が確定した商品種別。省略時は従来の分類を適用する。 */
+            productTypeId?: number;
         };
         DuplicateReceiptCandidate: {
             id: number;
@@ -3099,6 +3133,10 @@ export interface components {
             price: number;
             quantity: number;
             categoryId?: number | null;
+            /** @description true と categoryId を指定すると、選択した世帯内カテゴリを分類の候補より優先して保存する。 */
+            categoryManuallySelected?: boolean;
+            /** @description 利用者が確定した商品種別。省略時は従来の分類を適用する。 */
+            selectedProductTypeId?: number;
         };
         ReceiptValidation: {
             isSuspicious: boolean;

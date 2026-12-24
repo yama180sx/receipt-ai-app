@@ -81,7 +81,7 @@ export function useProductClassificationReview() {
         setCategoryError(false);
       } catch (error: unknown) {
         setCategoryError(true);
-        showApiErrorAlert('エラー', error, 'カテゴリーの取得に失敗しました。');
+        showApiErrorAlert('エラー', error, 'カテゴリの取得に失敗しました。');
       }
   }, []);
   useEffect(() => {
