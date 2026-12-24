@@ -5,12 +5,12 @@ import { useAppNavigation } from '../../../src/features/app/hooks/useAppNavigati
 import { AdminMenuScreen } from '../../../src/screens/AdminMenuScreen';
 
 export default function AdminMenuRoute() {
-  const { router, goHome, goBackOrReplace } = useAppNavigation();
+  const { router, goBackOrReplace } = useAppNavigation();
 
   return (
     <AppScreenShell fullWidth>
       <AdminMenuScreen
-        onBack={goHome}
+        onBack={() => goBackOrReplace('/other')}
         onGoToPromptEditor={() => router.push('/admin/prompts')}
         onGoToAdminStats={() => router.push('/admin/stats')}
         onGoToAiBudget={() => router.push('/admin/ai-budget')}

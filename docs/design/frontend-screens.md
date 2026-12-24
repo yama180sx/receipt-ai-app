@@ -24,7 +24,7 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 |------|------|
 | エントリポイント | `frontend/app/_layout.tsx`（ルートレイアウト） |
 | 認証ゲート | `(app)/_layout.tsx` — 未ログイン時 `/login` へ Redirect |
-| 画面数 | 16 ルート（`app/` 配下） |
+| 画面定義 | `frontend/app/` 配下のルート一覧を参照 |
 | 状態管理 | `AppSessionProvider` + `ReceiptTrayProvider` + `features/*/hooks` |
 | API 接続 | `src/api/*` → `apiClient.ts`（Hook 経由。Screen 直 import 禁止 #100-14） |
 | 永続化 | AsyncStorage（セッション・画面復元） |
@@ -45,6 +45,7 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 | `/product-classification-learning-data` | `ProductClassificationLearningDataScreen` | `useProductClassificationLearningData` | `/` |
 | `/stats` | `StatisticsScreen` | `useStatistics` | `/` |
 | `/tray` | `ReceiptTrayScreen` | `ReceiptTrayContext` | `/` |
+| `/other` | `OtherScreen` | — | `/` |
 | `/scan/[jobId]` | `ReceiptScanScreen` | `useReceiptScan` | query `returnTo`（`home` / `tray`） |
 | `/history/[receiptId]/split` | `SplitEditorScreen` | `useSplitEditor` | `/history` |
 | `/settlement` | `SettlementSummaryScreen` | `useSettlementSummary` | `/` |
@@ -54,7 +55,8 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 | `/admin/stats` | `AdminStatsScreen` | — | `/admin` |
 | `/admin/product-classification-reclassification` | `ProductClassificationReclassificationScreen` | `useProductClassificationReclassification` | `/admin` |
 | `/admin/product-classification-rules` | `StandardProductClassificationRulesScreen` | `useStandardProductClassificationRules` | `/admin` |
-| `/settings/totp` | `TotpSettingsScreen` | — | `/` |
+| `/settings/totp` | `TotpSettingsScreen` | `useTotpSettings` | `/other` |
+| `/settings/display` | 表示設定 | `ColorSchemeSettings`, `DisplayModeSettings` | `/other` |
 | `/login` | `LoginScreen` | `useLoginFlow` | ログイン後 `/` |
 
 **認証ゲート（ルート外）:**
@@ -64,7 +66,17 @@ RecAIpt のフロントエンドは **Expo（React Native + Web）+ Expo Router*
 | スプラッシュ / 初期化 | `app/_layout.tsx` `RootGate` | `!isReady` |
 | 生体認証ロック | `screens/BiometricLockScreen.tsx` | `biometricLockActive && pendingSession`（Native のみ） |
 
-> `/settings/totp` はルートとして存在する。ホーム等からの導線は限定的だが、TOTP 有効化 UI は `LoginScreen` 内フローでも完結する。
+> `/settings/totp` は「その他」から開く。TOTP 有効化 UI は `LoginScreen` 内フローでも完結する。
+
+Web・Android・iOSの「その他 → 表示設定」から、画面の色（端末に合わせる・明るい・暗い）と表示幅（自動・スマホ・Web）を端末ごとに保存する。明暗はログイン画面を含む共通テーマへ反映する。表示幅が「スマホ」の場合は1列を使い、その他の設定では画面ごとの必要幅を満たす場合に2列表示する。
+
+ログイン・生体認証・認証済み画面の上端は、ルートレイアウトでOSのステータスバー領域を確保する。モーダルの内側ではモーダル自身のセーフエリアを適用する。
+
+端末の生体認証によるロック解除が有効な場合は、スマホアプリの「その他 → 表示設定」で状態に応じてオン・オフを切り替えられる。オンにするときは端末の生体認証を行う。
+
+買い物履歴、家計、精算、商品分類確認の月選択には、最近の月に加えて、世帯内にレシートが登録されている購入月を表示する。家計の月次推移は表示月を末尾に、3か月・6か月・1年・2年・3年・5年を選択して集計する。
+
+二要素認証画面は表示時に `GET /auth/totp/status` から本人の状態を取得する。再起動後も現在のサーバー上の状態を表示し、取得に失敗した場合は再読み込みできる。保存済みの世帯名・メンバー名があれば表示する。
 
 ### 2.2 画面遷移図
 
@@ -144,7 +156,7 @@ SafeAreaProvider
 | **Statistics** | `screens/StatisticsScreen.tsx` | `useStatistics` | `GET /stats/monthly`, `GET /stats/advanced`, `GET /stats/product-classification`, `GET /categories`, `PATCH /receipts/items/:id` |
 | **ReceiptTray** | `screens/ReceiptTrayScreen.tsx` | `ReceiptTrayContext` | `GET /receipts/jobs`, `GET /receipts/status/:id`, `POST /receipts/jobs/:id/retry`, `DELETE /receipts/jobs/:id` |
 | **ReceiptScan** | `screens/ReceiptScanScreen.tsx` | `useReceiptScan` | `POST /receipts/duplicate-candidates`, `POST /receipts/commit` |
-| **SplitEditor** | `screens/SplitEditorScreen.tsx` | `useSplitEditor` | `GET /family-groups/members`, `POST /receipts/items/:id/splits` |
+| **SplitEditor** | `screens/SplitEditorScreen.tsx` | `useSplitEditor` | `GET /family-groups/members`, `PUT /receipts/:id/splits` |
 | **Settlement** | `screens/SettlementSummaryScreen.tsx` | `useSettlementSummary` | `GET /stats/settlement`, `POST /stats/settlement/transfers`, `DELETE /stats/settlement/transfers/:id` |
 
 ### 3.2 管理者向け画面（ADMIN）
@@ -176,6 +188,8 @@ SafeAreaProvider
 | `ReceiptImageCropModal` | `components/ReceiptImageCropModal.tsx` | Web 向け画像クロップ |
 | `DisplayModeSettings` | `components/DisplayModeSettings.tsx` | Web 表示モード切替（ホーム `MainToolbar`） |
 | `DevEnvironmentBanner` | `components/DevEnvironmentBanner.tsx` | dev 環境バナー |
+
+レシート編集は開始時に詳細と必要なメンバー情報を再取得する。電話番号・外税と明細の追加・削除を編集でき、按分済み明細の削除時および変更破棄時は確認する。按分済み明細の金額・数量変更時は各負担額の確認を求め、保存失敗時は入力を保持する。履歴の選択・検索条件変更・戻る、履歴と家計の詳細を閉じる操作では未保存変更の破棄を確認し、Webの再読み込みやタブを閉じる操作にはブラウザー標準の確認を使用する。システムの戻る操作などを含む全画面共通の未保存確認は別途必要。
 
 ---
 
@@ -212,6 +226,24 @@ SafeAreaProvider
 
 ## 5. 精算・按分のユーザーフロー
 
+ホームの精算入口は画面幅にかかわらず表示する。ホームの月次支出と最新レシートは別々に取得結果を判定し、失敗時には該当箇所に再読み込みを表示する。
+
+精算画面は月の切替時に対象月を再取得し、取得失敗時は古い残額を表示せず再読み込みを案内する。精算内訳の表は狭い画面で横スクロールする。送金記録は送金元・送金先・正の整数円を入力する記録操作で、実際の送金は行わない。入力を破棄して閉じる際は確認し、保存中の重複操作を抑止する。通信途絶などで登録結果が不明な場合は、再送する前に送金履歴の確認を案内する。
+
+履歴一覧は購入日を日本時間の日付ごとに表示し、初回取得と追加読み込みの失敗をそれぞれ再試行できる。詳細からの按分入口はスマートフォンにも表示する。按分画面は狭い画面で画像をコンパクトにし、明細表を横スクロールできる。画面内の戻る操作とWebのページ離脱では未保存変更の破棄を確認する。
+
+家計画面は選択月とその前月の月次統計を取得して増減を算出する。前月が0円以下なら割合は表示しない。月次、前月、商品分類、高度統計、カテゴリ取得の失敗を区別し、再取得できる。カテゴリの割合は正額カテゴリの合計が分母で、0円・負額カテゴリは割合の対象外。高度統計APIのパレートは選択月ではなくサーバーのタイムゾーンにおける現在月、推移は登録がある直近6か月であるため、それぞれ画面に対象を明示する。画像のないレシートも詳細を開ける。
+
+確認トレイとホームの受付プレビューは、一覧の取得中・取得失敗・0件を区別する。取得失敗時は保持中の一覧を表示しつつ最新でない可能性を案内し、再読み込みできる。受付、再実行、破棄の後は進行中の一覧取得が終わってから再取得する。再実行の可否や無料枠回復時刻は既存のジョブ情報に従う。
+
+二要素認証設定は共通ヘッダー・ボタンを使い、認証アプリのコード入力でOSのワンタイムコード自動入力を提示する。表示幅切替とログアウトなどの共通操作は読み上げ可能なボタンとして扱う。
+
+ログインは招待コード・メンバー・パスワード・二要素認証の進行段階を表示し、各段階の案内を共通の画面色と入力スタイルで示す。初回設定と認証コードにはOSのワンタイムコード自動入力を提示し、処理中は認証要求の重複を防ぐ。認証失敗時は従来どおりパスワードまたは認証コードを消去する。生体ロックでは再試行とパスワードでの再ログインを表示する。
+
+ログイン後は全ルート共通の下部ナビゲーションを表示する。ホーム・買い物・撮影・家計・その他を配置し、管理画面への入口はADMINだけに表示する。スキャン・按分の集中操作画面ではナビゲーションを隠す。撮影ボタンはホームへ移動して既存のカメラ／画像選択フローを起動する。ナビゲーション操作は編集中の画面が未保存変更を登録している場合、共通確認を経由する。
+
+解析結果の確認は、合計が変わるたびに重複候補照合をやり直し、現在の入力に対する照合が終わるまで保存操作を止める。保存直前にも照合して候補を確認し、候補が多すぎる場合は保存しない。商品名・金額・数量・外税を検証し、画像がない場合も明示する。
+
 [domain-model.md](./domain-model.md) §4–5 および [issue-87 レビュー](../reviews/issue-87/README.md) と整合する導線を以下に示す。
 
 ### 5.1 按分（割り勘）フロー
@@ -226,13 +258,13 @@ sequenceDiagram
 
   U->>H: 履歴を開く
   U->>H: レシートを選択
-  H->>D: 詳細ペイン表示（wide のみ）
+  H->>D: 詳細表示（wideはペイン、狭い画面はモーダル）
   U->>D: 「➗ 割り勘」タップ
   D->>S: onGoToSplitEditor(receipt)
   S->>API: GET /family-groups/members
   U->>S: 対象者・明細ごとの％/円を編集
   U->>S: 保存
-  S->>API: POST /receipts/items/:id/splits（明細ごと）
+  S->>API: PUT /receipts/:id/splits（レシート単位）
   Note over S,API: buildItemSplitSavePayload() で<br/>端数負担者を配列末尾に並べ替え
   S->>H: onBack
 ```
@@ -242,9 +274,11 @@ sequenceDiagram
 | 1. 対象者選択 | チップ UI（先頭 = 端数負担者） | UI 上は先頭メンバーが端数吸収 |
 | 2. 明細編集 | 行ごとに％/円入力、均等ボタン | `calcItemTotal()` で小計算出 |
 | 3. 一括調整 | 合計行の％/金額 → 全明細にカスケード | — |
-| 4. 保存 | 明細ごとに API 呼び出し | `buildItemSplitSavePayload()` が端数負担者を **配列末尾** に移動してから送信（[domain-model.md](./domain-model.md) §4.4） |
+| 4. 保存 | 按分対象の明細を1回の API 呼び出しで保存 | `buildItemSplitSavePayload()` が端数負担者を **配列末尾** に移動してから送信。サーバーは一つのトランザクションで更新（[domain-model.md](./domain-model.md) §4.4） |
 
-**モバイル制限（Issue #81）:** 狭い画面（`useIsWideLayout()` = false）では `ReceiptDetailComponent` の「➗ 割り勘」ボタンを非表示とする。UI から `split_editor` へ入る導線は **wide レイアウト（768px+）が前提**。
+負額の明細は現在の負担を維持して表示し、按分更新から除外する。按分がない負額明細は支払者の負担となる。均等割りは負額を除いて適用し、負額を含む場合は合計欄の直接入力を無効にする。
+
+レシートの支払者情報がある場合、狭い画面でも詳細から按分画面へ進める。
 
 ### 5.2 精算フロー
 
@@ -255,7 +289,7 @@ sequenceDiagram
   participant Set as SettlementSummaryScreen
   participant API as Backend API
 
-  U->>Home: 精算サマリー（wide 600px+ のみ）
+  U->>Home: 精算サマリー
   Home->>Set: onGoToSettlement
   Set->>API: GET /stats/settlement?month=YYYY-MM
   API-->>Set: メンバー別 balance / 内訳
@@ -272,7 +306,7 @@ sequenceDiagram
 | 送金履歴 | `transferList[]` | `SettlementTransfer` の CRUD |
 | 精算済バッジ | `balance ≈ 0` | — |
 
-**モバイル制限:** ホームの「精算サマリー」リンクは `useIsWideHomeMenu()`（600px 閾値）で非表示。`/settlement` ルートは存在するが、**通常 UI からの導線は wide のみ**。
+家計から「立て替えの精算」を開ける。家計の「この月の履歴を見る」は表示月を指定して買い物履歴を開く。
 
 ### 5.3 issue-87 との整合
 
@@ -315,6 +349,10 @@ sequenceDiagram
 | トレイから | `/tray` | `scanPath(jobId, 'tray')` |
 
 `ReceiptTrayProvider` はジョブ一覧を保持し、確認トレイの表示中かつ解析中ジョブがある間だけ約５秒ごとに状態を更新する。解析完了後、利用者がトレイからスキャン画面を開く。元画像が残る失敗ジョブには再実行操作を表示し、同じ画像で新規ジョブを投入する。
+
+解析結果の保存・取消・取得失敗からの戻る操作は、元の画面が履歴にあればその画面に戻る。直接開いて履歴がない場合は指定された戻り先へ置き換える。確認トレイから連続して保存しても、トレイを追加で履歴に積まない。
+
+解析結果のカテゴリは明細ごとに選択でき、全明細へ一括指定する場合は値引きも対象になる。解析結果の確認と手動登録では商品種別を明細単位で確定できる。保存済みレシートでは「内容を編集」からカテゴリ・商品種別を変更し、商品種別の修正範囲を選択してレシートと一緒に保存する。
 
 スキャン画面では解析結果の店舗電話番号を確認・編集できる。編集値は重複候補の検索と登録に使い、未記載の場合は空欄のまま登録する。
 
@@ -378,7 +416,7 @@ Issue #82〜#85 で共通化された UI 部品。`frontend/src/components/ui/in
 |--------|----------|------|
 | `useResponsive` | `hooks/useResponsive.ts` | `isWideScreen`, `isDesktop`（1024px+） |
 | `useIsWideLayout` | `hooks/useIsWideLayout.ts` | デフォルト breakpoint **768px**（`BREAKPOINTS.TABLET`） |
-| `useIsWideHomeMenu` | `hooks/useIsWideLayout.ts` | ホーム精算メニュー用 **600px** |
+| `useIsWideHomeMenu` | `hooks/useIsWideLayout.ts` | 従来のホーム用 **600px** 判定。現在の精算入口の表示には使用しない |
 | `resolveIsWideLayout` | `utils/displayLayout.ts` | Web のみ `DisplayModeContext` の `auto` / `mobile` / `web` を反映 |
 
 ### 8.3 DisplayMode（Web のみ）
@@ -397,12 +435,12 @@ Native は常に幅ベース判定。永続化は `displayModeService`（AsyncSt
 
 | 画面 | Wide（768px+ 等） | Narrow / Mobile |
 |------|-------------------|-----------------|
-| **Home** | 精算サマリーグリッド表示（600px+） | 精算メニュー非表示 |
+| **Home** | 精算サマリーを表示 | 精算サマリーを表示 |
 | **History** | 左 350px 一覧 + 右詳細ペイン | 一覧 + 詳細は `AppModal`（sheet） |
 | **Statistics** | 2 カラム系レイアウト | 1 カラム + モーダル詳細 |
 | **SplitEditor** | 画像左 + テーブル右（row） | 縦積み（column） |
 | **Settlement** | ヘッダー横並び（月選択 + 送金ボタン） | ヘッダー縦積み |
-| **ReceiptDetail** | 「➗ 割り勘」ボタン表示 | 割り勘ボタン非表示 |
+| **ReceiptDetail** | 支払者情報があれば按分ボタンを表示 | 支払者情報があれば按分ボタンを表示 |
 
 ### 8.5 Platform 分岐のその他
 

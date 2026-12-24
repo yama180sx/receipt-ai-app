@@ -1,23 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAvailableReceiptMonths } from '../../../hooks/useAvailableReceiptMonths';
 import { useWindowDimensions } from 'react-native';
-import { categoryApi, receiptApi, statsApi } from '../../../api';
+import { statsApi } from '../../../api';
 import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 import {
   mapAdvancedStatsResponse,
-  mapCategoryList,
   mapMonthlyStatsResponse,
 } from '../../../mappers/statsMapper';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 import type {
   AdvancedStatsViewModel,
   MonthlyStatsViewModel,
-  StatsCategoryOption,
 } from '../../../types/stats';
 import type { ProductClassificationStatsData } from '../../../api/generated';
-import { showAlert } from '../../../utils/alertMessage';
-import { getApiErrorMessage } from '../../../utils/apiError';
-import { getCurrentYearMonth, getRecentYearMonths, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
-import { useReceiptImageSource } from '../../../utils/receiptImageSource';
+import { getCurrentYearMonth, useMonthSelectOptions } from '../../../utils/monthSelectOptions';
+import { previousYearMonth } from '../utils/monthComparison';
 
 export type StatsChartSlice = {
   name: string;
@@ -28,62 +25,51 @@ export type StatsChartSlice = {
 };
 
 export function useStatistics(currentMemberId: number) {
+  const colors = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
   const isWide = useIsWideLayout();
 
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
+  const [trendMonths, setTrendMonths] = useState(6);
   const [data, setData] = useState<MonthlyStatsViewModel | null>(null);
+  const [previousTotal, setPreviousTotal] = useState<number | null>(null);
+  const [errors, setErrors] = useState({ monthly: false, previous: false, advanced: false, classification: false });
+  const requestId = useRef(0);
   const [advancedData, setAdvancedData] = useState<AdvancedStatsViewModel | null>(null);
   const [productClassificationData, setProductClassificationData] = useState<ProductClassificationStatsData | null>(null);
-  const [allCategories, setAllCategories] = useState<StatsCategoryOption[]>([]);
-  const [isMainModalVisible, setMainModalVisible] = useState(false);
 
-  const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
-  const BASE_URL = API_URL.replace(/\/api\/?$/, '');
-  const latestReceiptImageSource = useReceiptImageSource(data?.latestReceipt?.imagePath);
 
-  const monthOptions = useMemo(() => getRecentYearMonths(12), []);
+  const monthOptions = useAvailableReceiptMonths(12, selectedMonth);
   const monthSelectOptions = useMonthSelectOptions(monthOptions, isWide);
 
   const fetchData = useCallback(async () => {
     if (!currentMemberId) return;
-    try {
-      setLoading(true);
-      const [statsRes, advRes, classificationRes, catRes] = await Promise.all([
+    const id = ++requestId.current;
+    setLoading(true);
+    const [statsRes, previousRes, advRes, classificationRes] = await Promise.allSettled([
         statsApi.getMonthlyStats(selectedMonth),
-        statsApi.getAdvancedStats(),
+        statsApi.getMonthlyStats(previousYearMonth(selectedMonth)),
+        statsApi.getAdvancedStats({ month: selectedMonth, months: trendMonths }),
         statsApi.getProductClassificationStats(selectedMonth),
-        categoryApi.listCategories(),
-      ]);
-
-      if (statsRes.success) {
-        setData(mapMonthlyStatsResponse(statsRes.data, selectedMonth));
-      }
-      if (advRes.success) setAdvancedData(mapAdvancedStatsResponse(advRes.data));
-      if (classificationRes.success) setProductClassificationData(classificationRes.data);
-      if (catRes.success) setAllCategories(mapCategoryList(catRes.data));
-    } catch (error: unknown) {
-      console.error('[DEBUG-STATS] Fetch Error:', error);
-      showAlert('エラー', getApiErrorMessage(error, 'データの取得に失敗しました'));
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedMonth, currentMemberId]);
+    ]);
+    if (id !== requestId.current) return;
+    const monthly = statsRes.status === 'fulfilled' && statsRes.value.success ? mapMonthlyStatsResponse(statsRes.value.data, selectedMonth) : null;
+    const previous = previousRes.status === 'fulfilled' && previousRes.value.success ? mapMonthlyStatsResponse(previousRes.value.data, previousYearMonth(selectedMonth)) : null;
+    const advanced = advRes.status === 'fulfilled' && advRes.value.success ? mapAdvancedStatsResponse(advRes.value.data) : null;
+    const classification = classificationRes.status === 'fulfilled' && classificationRes.value.success ? classificationRes.value.data : null;
+    setData(monthly);
+    setPreviousTotal(previous?.totalAmount ?? null);
+    setAdvancedData(advanced);
+    setProductClassificationData(classification);
+    setErrors({ monthly: monthly === null, previous: previous === null, advanced: advanced === null, classification: classification === null });
+    setLoading(false);
+  }, [selectedMonth, trendMonths, currentMemberId]);
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
+    return () => { requestId.current++; };
   }, [fetchData]);
-
-  const handleCategoryChange = async (itemId: number, categoryId: number | null) => {
-    if (!categoryId) return;
-    try {
-      await receiptApi.updateItemCategory(itemId, Number(categoryId));
-      await fetchData();
-    } catch (error) {
-      showAlert('エラー', getApiErrorMessage(error, 'カテゴリーの更新に失敗しました'));
-    }
-  };
 
   const chartData = useMemo((): StatsChartSlice[] => {
     if (!data?.stats || !Array.isArray(data.stats)) return [];
@@ -99,28 +85,26 @@ export function useStatistics(currentMemberId: number) {
         };
       })
       .filter((s) => s.population > 0);
-  }, [data?.stats]);
+  }, [data?.stats, colors]);
 
   const chartWidth = isWide ? 400 : windowWidth - 60;
 
   return {
     loading,
     data,
+    previousTotal,
+    errors,
     advancedData,
     productClassificationData,
-    allCategories,
     selectedMonth,
     setSelectedMonth,
     monthSelectOptions,
-    isMainModalVisible,
-    setMainModalVisible,
+    trendMonths,
+    setTrendMonths,
     chartData,
     chartWidth,
-    latestReceiptImageSource,
-    BASE_URL,
     isWide,
     fetchData,
-    handleCategoryChange,
   };
 }
 

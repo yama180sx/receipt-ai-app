@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi, type AdminCostStatRow } from '../../../api';
 import { getApiErrorMessage } from '../../../utils/apiError';
+import { aggregateMonthlyCosts } from '../utils/monthlyCosts';
 
 export function useAdminStats() {
   const [loading, setLoading] = useState(true);
@@ -28,10 +29,14 @@ export function useAdminStats() {
     void fetchStats();
   }, [fetchStats]);
 
+  const monthlyCosts = useMemo(() => aggregateMonthlyCosts(stats), [stats]);
+
   return {
     loading,
     stats,
     totalCost,
+    monthlyCosts,
     errorMessage,
+    fetchStats,
   };
 }

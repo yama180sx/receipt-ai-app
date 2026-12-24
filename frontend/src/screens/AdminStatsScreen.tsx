@@ -1,3 +1,6 @@
+import { useThemeColors } from '../hooks/useThemeColors';
+import { useThemedStyles } from '../hooks/useThemedStyles';
+import { useThemedLayout } from '../hooks/useThemedLayout';
 import React from 'react';
 import {
   View,
@@ -6,54 +9,59 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
-import { AppBackButton } from '../components/ui';
+import { AppBackButton, AppButton } from '../components/ui';
 import { useAdminStats } from '../features/admin';
-import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { borderRadius } from '../theme/radii';
 import { shadows } from '../theme/shadows';
 import { cardStyles } from '../theme/cardStyles';
 import { screenLayout } from '../theme/screenLayout';
-import { tableStyles } from '../theme/tableStyles';
+import { MonthlyAmountBars } from '../components/MonthlyAmountBars';
 
 interface AdminStatsScreenProps {
   onBack: () => void;
 }
 
-const adm = colors.semantic.admin;
-
 export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onBack }) => {
+  const { colors, styles } = useThemedStyles(createStyles);
+  const { screen, table: tableStyles } = useThemedLayout();
   const stats = useAdminStats();
 
   if (stats.loading) {
     return (
-      <View style={[screenLayout.container, styles.loadingContainer]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[screen.container, styles.loadingContainer]}>
+        <ActivityIndicator size="large" color={colors.link} />
       </View>
     );
   }
 
   return (
-    <View style={[screenLayout.container, styles.containerAdmin]}>
-      <View style={[screenLayout.header, styles.headerAdmin]}>
+    <View style={[screen.container, styles.containerAdmin]}>
+      <View style={[screen.header, styles.headerAdmin]}>
         <AppBackButton onPress={onBack} />
-        <Text style={screenLayout.headerTitle}>AIコスト統計</Text>
+        <Text style={screen.headerTitle}>AIコスト統計</Text>
         <View style={{ width: 60 }} />
       </View>
 
       <ScrollView contentContainerStyle={[screenLayout.scrollContent, styles.content]}>
         {stats.errorMessage ? (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorTitle}>アクセス権限エラー</Text>
+            <Text style={styles.errorTitle}>AIコスト統計を取得できませんでした</Text>
             <Text style={styles.errorSubText}>{stats.errorMessage}</Text>
+            <AppButton title="再読み込み" variant="outline" onPress={() => void stats.fetchStats()} style={styles.retry} />
           </View>
         ) : (
           <>
             <View style={[cardStyles.summaryCard, styles.primarySummaryCard]}>
               <Text style={styles.summaryLabel}>累計利用コスト (概算)</Text>
               <Text style={styles.summaryAmount}>¥{stats.totalCost.toFixed(2)}</Text>
-              <Text style={styles.summaryNote}>※為替レート150円/$、Gemini 2.0 Flashでの算出</Text>
+              <Text style={styles.summaryNote}>※サーバーで計算した概算額です。</Text>
             </View>
+
+            {stats.monthlyCosts.length ? <View style={[cardStyles.section, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: spacing.md }]}>
+              <Text style={[styles.errorTitle, { color: colors.text.main }]}>月ごとの利用額（概算）</Text>
+              <MonthlyAmountBars entries={stats.monthlyCosts} decimals={2} />
+            </View> : null}
 
             <View style={cardStyles.section}>
               <View style={tableStyles.wrapper}>
@@ -93,7 +101,9 @@ export const AdminStatsScreen: React.FC<AdminStatsScreenProps> = ({ onBack }) =>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const adm = colors.semantic.admin;
+  return StyleSheet.create({
   containerAdmin: { backgroundColor: adm.background },
   loadingContainer: { justifyContent: 'center', alignItems: 'center' },
   headerAdmin: { backgroundColor: adm.surface, borderBottomColor: adm.border },
@@ -116,6 +126,7 @@ const styles = StyleSheet.create({
     color: adm.errorText,
     fontSize: 14,
   },
+  retry: { alignSelf: 'flex-start', marginTop: spacing.sm },
   primarySummaryCard: {
     backgroundColor: colors.primary,
     alignItems: 'flex-start',
@@ -130,3 +141,4 @@ const styles = StyleSheet.create({
   cellSubText: { fontSize: 12, color: colors.text.muted, marginTop: 4 },
   emptyRow: { justifyContent: 'center', paddingVertical: spacing.lg },
 });
+};

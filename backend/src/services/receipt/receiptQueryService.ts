@@ -3,6 +3,8 @@ import {
   findReceiptByIdForTenant,
   findLatestReceipt,
   findReceipts,
+  queryReceiptMonths,
+  summarizeReceipts,
   listFamilyMembers as listFamilyMembersInRepository,
   type ListReceiptsParams,
 } from '../../repositories/receiptRepository';
@@ -12,18 +14,23 @@ import { encodeReceiptCursor } from '../../utils/receiptPaginationCursor';
 export type { ListReceiptsParams };
 
 export async function listReceipts(params: ListReceiptsParams) {
-  const receiptsWithExtra = await findReceipts(params);
+  const [receiptsWithExtra, summary] = await Promise.all([findReceipts(params), summarizeReceipts(params)]);
   const hasNext = receiptsWithExtra.length > params.limit;
   const receipts = receiptsWithExtra.slice(0, params.limit);
   const lastReceipt = hasNext ? receipts.at(-1) : undefined;
 
   return {
     receipts,
+    summary,
     hasNext,
     nextCursor: lastReceipt
       ? encodeReceiptCursor({ date: lastReceipt.date, id: lastReceipt.id }, params)
       : null,
   };
+}
+
+export function listReceiptMonths(familyGroupId: number) {
+  return queryReceiptMonths(familyGroupId);
 }
 
 export async function getReceiptById(receiptId: number, familyGroupId: number) {

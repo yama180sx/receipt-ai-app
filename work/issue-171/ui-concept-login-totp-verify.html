@@ -1,0 +1,69 @@
+<div id="ui171LoginTotp" class="viz-dotted-background" aria-label="二要素認証コード入力画面コンセプト">
+  <style>
+    #ui171LoginTotp { --t-bg: light-dark(#f5f7f8,#171a1e); --t-panel: light-dark(#fff,#22262b); --t-soft: light-dark(#eef3f8,#2b3037); --t-text: light-dark(#17202d,#f1f4f8); --t-muted: light-dark(#687487,#aab3c0); --t-line: light-dark(#dce3ea,#3b424b); --t-blue: light-dark(#2563eb,#82aaff); --t-blue-soft: light-dark(#e8f0ff,#263755); --t-green: light-dark(#17845b,#70d3aa); color: var(--t-text); font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    #ui171LoginTotp * { box-sizing: border-box; }
+    #ui171LoginTotp .intro { margin: 5px 0 16px 4px; } #ui171LoginTotp .intro h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; } #ui171LoginTotp .intro p { margin: 0; color: var(--t-muted); font-size: 13px; }
+    #ui171LoginTotp .screens { display: grid; grid-template-columns: minmax(250px,310px) minmax(600px,1fr); gap: 20px; align-items: start; } #ui171LoginTotp .label { margin: 0 0 7px 4px; color: var(--t-muted); font-size: 12px; }
+    #ui171LoginTotp .phone { max-width: 310px; margin: auto; overflow: hidden; border: 1px solid var(--t-line); border-radius: 30px; background: var(--t-bg); box-shadow: 0 10px 28px rgba(20,30,45,.13); }
+    #ui171LoginTotp .notch { height: 26px; display: grid; place-items: center; } #ui171LoginTotp .notch i { width: 68px; height: 14px; border-radius: 10px; background: light-dark(#20232a,#090a0b); }
+    #ui171LoginTotp .phone-main { min-height: 590px; padding: 22px 16px; background: radial-gradient(ellipse at 50% 0%,var(--t-blue-soft),transparent 50%),var(--t-bg); }
+    #ui171LoginTotp .brand { text-align: center; font-size: 13px; font-weight: 750; } #ui171LoginTotp .dots { display: flex; justify-content: center; gap: 5px; margin: 10px 0 5px; }
+    #ui171LoginTotp .dots i { width: 6px; height: 6px; border-radius: 8px; background: var(--t-line); } #ui171LoginTotp .dots i.done { background: var(--t-blue); } #ui171LoginTotp .dots i.current { width: 18px; background: var(--t-blue); }
+    #ui171LoginTotp .count { color: var(--t-muted); text-align: center; font-size: 7px; }
+    #ui171LoginTotp .family { display: flex; align-items: center; gap: 8px; margin-top: 19px; padding: 9px; border: 1px solid var(--t-line); border-radius: 10px; background: var(--t-panel); }
+    #ui171LoginTotp .home-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 9px; color: var(--t-blue); background: var(--t-blue-soft); font-size: 12px; }
+    #ui171LoginTotp .family small { display: block; color: var(--t-muted); font-size: 6px; } #ui171LoginTotp .family strong { display: block; margin-top: 2px; font-size: 8px; }
+    #ui171LoginTotp .security-mark { width: 48px; height: 48px; display: grid; place-items: center; margin: 20px auto 9px; border-radius: 15px; color: var(--t-blue); background: var(--t-blue-soft); font-size: 21px; }
+    #ui171LoginTotp h3 { margin: 0; text-align: center; font-size: 15px; } #ui171LoginTotp .lead { max-width: 230px; margin: 6px auto 18px; color: var(--t-muted); text-align: center; font-size: 8px; line-height: 1.55; }
+    #ui171LoginTotp .form { padding: 13px; border: 1px solid var(--t-line); border-radius: 13px; background: var(--t-panel); box-shadow: 0 5px 15px rgba(20,30,45,.04); }
+    #ui171LoginTotp .label-input { display: block; margin-bottom: 8px; font-size: 8px; font-weight: 650; }
+    #ui171LoginTotp .code { display: flex; justify-content: center; gap: 6px; padding: 4px 0 9px; }
+    #ui171LoginTotp .digit { width: 29px; height: 36px; display: grid; place-items: center; border: 1px solid var(--t-line); border-radius: 7px; color: var(--t-muted); background: var(--t-bg); font-size: 13px; }
+    #ui171LoginTotp .digit.first { border-color: var(--t-blue); box-shadow: 0 0 0 2px var(--t-blue-soft); }
+    #ui171LoginTotp .primary { width: 100%; min-height: 39px; margin-top: 7px; border: 0; border-radius: 9px; color: #fff; background: var(--t-blue); font: inherit; font-size: 8px; font-weight: 700; }
+    #ui171LoginTotp .helper { display: flex; gap: 6px; margin-top: 11px; padding: 8px; border-radius: 8px; color: var(--t-muted); background: var(--t-soft); font-size: 7px; line-height: 1.45; }
+    #ui171LoginTotp .security-note { margin-top: 15px; color: var(--t-muted); text-align: center; font-size: 6px; }
+    #ui171LoginTotp .browser { overflow: hidden; border: 1px solid var(--t-line); border-radius: 14px; background: var(--t-bg); box-shadow: 0 10px 28px rgba(20,30,45,.10); }
+    #ui171LoginTotp .browserbar { height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid var(--t-line); } #ui171LoginTotp .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--t-line); }
+    #ui171LoginTotp .web-layout { display: grid; grid-template-columns: .9fr 1.1fr; min-height: 520px; background: radial-gradient(ellipse at 15% 40%,var(--t-blue-soft),transparent 55%),var(--t-bg); }
+    #ui171LoginTotp .web-side { display: flex; flex-direction: column; justify-content: center; padding: 28px; border-right: 1px solid var(--t-line); }
+    #ui171LoginTotp .web-brand { font-size: 13px; font-weight: 750; } #ui171LoginTotp .web-side h3 { max-width: 290px; margin: 27px 0 7px; text-align: left; font-size: 22px; line-height: 1.35; }
+    #ui171LoginTotp .web-side p { max-width: 300px; margin: 0; color: var(--t-muted); font-size: 9px; line-height: 1.65; }
+    #ui171LoginTotp .steps { display: grid; gap: 9px; margin-top: 21px; } #ui171LoginTotp .step { display: flex; align-items: center; gap: 8px; color: var(--t-muted); font-size: 8px; }
+    #ui171LoginTotp .step i { width: 21px; height: 21px; display: grid; place-items: center; border: 1px solid var(--t-line); border-radius: 50%; background: var(--t-panel); font-size: 7px; font-style: normal; }
+    #ui171LoginTotp .step.done { color: var(--t-blue); } #ui171LoginTotp .step.done i, #ui171LoginTotp .step.active i { border-color: var(--t-blue); color: #fff; background: var(--t-blue); }
+    #ui171LoginTotp .step.active { color: var(--t-blue); font-weight: 700; }
+    #ui171LoginTotp .web-main { display: grid; place-items: center; padding: 22px; } #ui171LoginTotp .web-form { width: min(100%,360px); padding: 20px; border: 1px solid var(--t-line); border-radius: 15px; background: var(--t-panel); box-shadow: 0 12px 30px rgba(20,30,45,.07); }
+    #ui171LoginTotp .web-form .dots { margin-top: 0; } #ui171LoginTotp .web-form .count { margin-top: 4px; } #ui171LoginTotp .web-form .family { margin: 14px 0; }
+    #ui171LoginTotp .web-form .security-mark { width: 52px; height: 52px; margin-top: 13px; } #ui171LoginTotp .web-form h4 { margin: 0; text-align: center; font-size: 16px; }
+    #ui171LoginTotp .web-form .lead { font-size: 9px; } #ui171LoginTotp .web-form .label-input { font-size: 9px; }
+    #ui171LoginTotp .web-form .digit { width: 39px; height: 45px; font-size: 16px; } #ui171LoginTotp .web-form .primary { min-height: 43px; font-size: 9px; } #ui171LoginTotp .web-form .helper { font-size: 8px; }
+    @media (max-width: 820px) { #ui171LoginTotp .screens { grid-template-columns: 1fr; } #ui171LoginTotp .phone { max-width: 340px; } #ui171LoginTotp .web-layout { grid-template-columns: 1fr; } #ui171LoginTotp .web-side { display: none; } #ui171LoginTotp .web-main { min-height: 450px; padding: 16px; } }
+  </style>
+  <div class="intro"><h2>二要素認証も、次の一歩が分かる</h2><p>認証アプリを開いてコードを入力すれば、ログイン完了です。</p></div>
+  <div class="screens">
+    <section aria-label="スマートフォンの二要素認証">
+      <p class="label">スマートフォン</p>
+      <div class="phone"><div class="notch"><i></i></div><main class="phone-main">
+        <div class="brand">RecAIpt</div><div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="current"></i></div><div class="count">STEP 4 / 4 · 二要素認証</div>
+        <div class="family"><span class="home-icon">⌂</span><span><small>ログインする世帯</small><strong>山本家</strong></span></div>
+        <div class="security-mark">⌑</div><h3>認証コードを入力</h3><p class="lead">認証アプリを開き、表示されている6桁のコードを入力してください。</p>
+        <section class="form"><label class="label-input">6桁の認証コード</label><div class="code"><span class="digit first">　</span><span class="digit">　</span><span class="digit">　</span><span class="digit">　</span><span class="digit">　</span><span class="digit">　</span></div><button class="primary" type="button">確認してログイン</button><div class="helper"><span>ⓘ</span><span>コードが合わない場合は、認証アプリに表示中の最新コードを確認してください。</span></div></section>
+        <p class="security-note">この確認により、ご本人のアカウントでログインします。</p>
+      </main></div>
+    </section>
+    <section class="web" aria-label="Webの二要素認証">
+      <p class="label">Web</p>
+      <div class="browser"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+        <aside class="web-side"><div class="web-brand">RecAIpt</div><h3>あと一つの確認でログインできます。</h3><p>認証アプリに表示されたコードを入力してください。</p><div class="steps"><div class="step done"><i>✓</i>世帯を確認</div><div class="step done"><i>✓</i>メンバーを選択</div><div class="step done"><i>✓</i>パスワード</div><div class="step active"><i>4</i>二要素認証</div></div></aside>
+        <main class="web-main"><section class="web-form">
+          <div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="current"></i></div><div class="count">STEP 4 / 4</div>
+          <div class="family"><span class="home-icon">⌂</span><span><small>ログインする世帯</small><strong>山本家</strong></span></div>
+          <div class="security-mark">⌑</div><h4>認証コードを入力</h4><p class="lead">認証アプリを開き、表示されている6桁のコードを入力してください。</p>
+          <label class="label-input">6桁の認証コード</label><div class="code"><span class="digit first">　</span><span class="digit">　</span><span class="digit">　</span><span class="digit">　</span><span class="digit">　</span><span class="digit">　</span></div>
+          <button class="primary" type="button">確認してログイン</button><div class="helper"><span>ⓘ</span><span>コードが合わない場合は、認証アプリに表示中の最新コードを確認してください。</span></div>
+        </section></main>
+      </div></div>
+    </section>
+  </div>
+</div>

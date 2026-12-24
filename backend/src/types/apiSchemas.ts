@@ -84,6 +84,7 @@ export type ProductClassificationReclassificationRunStatus = 'completed' | 'part
 export type ProductClassificationReclassificationItemOutcome = 'updated' | 'unchanged' | 'failed';
 
 export type CreateProductClassificationReclassificationRunRequest = {
+  requestId?: string;
   statuses?: Array<'unclassified' | 'needs_review'>;
   startDate?: string;
   endDate?: string;
@@ -105,6 +106,8 @@ export type ProductClassificationReclassificationItemAudit = {
 
 export type ProductClassificationReclassificationRun = {
   id: number;
+  recoveryEnabled: boolean;
+  requestId?: string | null;
   statuses: Array<'unclassified' | 'needs_review'>;
   startDate: Date | null;
   endDate: Date | null;
@@ -196,6 +199,7 @@ export type ReceiptDetail = {
 };
 
 export type ReceiptListPage = {
+  summary?: { receiptCount: number; totalAmount: number };
   items: ReceiptDetail[];
   nextCursor: string | null;
   hasNext: boolean;
@@ -266,6 +270,7 @@ export type CategoryStatRow = {
 export type MonthlyStatsData = {
   month: string;
   totalAmount: number;
+  receiptCount?: number;
   stats: CategoryStatRow[];
   latestReceipt: ReceiptDetail | null;
 };

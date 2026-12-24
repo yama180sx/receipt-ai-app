@@ -9,17 +9,12 @@ import {
 } from '../../repositories/globalAiBudgetRepository';
 import { AppError } from '../../utils/appError';
 import { buildThresholdNotificationDeliveries, createThresholdNotifications, enqueuePendingAiBudgetNotifications } from './aiBudgetNotificationService';
+import { currentPacificMonth } from './budgetMonth';
 
 const RESERVATION_TTL_MS = 15 * 60_000;
 
 function total(rows: Array<{ estimatedCostJpy: Prisma.Decimal }>): Prisma.Decimal {
   return rows.reduce((sum, row) => sum.plus(row.estimatedCostJpy), new Prisma.Decimal(0));
-}
-
-function currentPacificMonth(): string {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
-  const value = (name: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === name)?.value;
-  return `${value('year')}-${value('month')}`;
 }
 
 /**

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
-import { homeScreenStyles } from '../styles/homeScreenStyles';
+import { useHomeScreenStyles } from '../styles/homeScreenStyles';
 
 type Props = {
   acceptanceMessage: string | null;
@@ -16,7 +16,9 @@ export const HomeCaptureButton: React.FC<Props> = ({
   pendingBadgeCount,
   trayItemCount,
   onPress,
-}) => (
+}) => {
+  const homeScreenStyles = useHomeScreenStyles();
+  return (
   <>
     {acceptanceMessage ? (
       <View style={homeScreenStyles.acceptanceBanner}>
@@ -24,7 +26,7 @@ export const HomeCaptureButton: React.FC<Props> = ({
       </View>
     ) : null}
 
-    <TouchableOpacity style={homeScreenStyles.captureButton} activeOpacity={0.8} onPress={onPress}>
+    <TouchableOpacity style={homeScreenStyles.captureButton} activeOpacity={0.8} onPress={onPress} accessibilityRole="button">
       <View style={homeScreenStyles.iconCircle}>
         {uploadingCount > 0 ? (
           <ActivityIndicator color="white" />
@@ -33,10 +35,10 @@ export const HomeCaptureButton: React.FC<Props> = ({
         )}
       </View>
       <View style={homeScreenStyles.captureButtonBody}>
-        <Text style={homeScreenStyles.captureButtonText}>レシートを撮影・解析</Text>
+        <Text style={homeScreenStyles.captureButtonText}>今日の買い物を記録</Text>
         {pendingBadgeCount > 0 ? (
           <Text style={homeScreenStyles.captureSubText}>
-            解析中 {pendingBadgeCount} 件 — 続けて撮影できます
+            受付・解析中 {pendingBadgeCount} 件 — 続けて撮影できます
           </Text>
         ) : null}
       </View>
@@ -46,5 +48,7 @@ export const HomeCaptureButton: React.FC<Props> = ({
         </View>
       ) : null}
     </TouchableOpacity>
+    <Text style={homeScreenStyles.captureHelper}>撮影後、内容を確認して保存できます</Text>
   </>
-);
+  );
+};

@@ -39,6 +39,7 @@ import { commitReceipt as commitReceiptService } from '../services/receipt/recei
 import { createManualReceiptForMember } from '../services/receipt/manualReceiptRegistrationService';
 import {
   listReceipts,
+  listReceiptMonths,
   getReceiptById,
   getLatestReceipt as fetchLatestReceipt,
   deleteReceiptById,
@@ -49,7 +50,7 @@ import { correctItemProductClassification } from '../services/productClassificat
 import { listProductClassificationCandidates } from '../services/productClassification/productClassificationCandidateService';
 import { mapProductClassificationCandidatesToSummary } from '../mappers/productClassificationMapper';
 import { listProductClassificationReviewItems } from '../services/productClassification/productClassificationReviewService';
-import { updateItemSplitsById } from '../services/settlement/itemSplitService';
+import { updateItemSplitsById, updateReceiptSplitsById } from '../services/settlement/itemSplitService';
 import {
   getMonthlyStats as fetchMonthlyStats,
   getAdvancedStats as fetchAdvancedStats,
@@ -57,7 +58,7 @@ import {
 import { SplitInput } from '../services/settlement/itemSplitAllocation';
 import { getCleanText } from '../utils/normalizer';
 import { decodeReceiptCursor, type ReceiptPaginationFilters } from '../utils/receiptPaginationCursor';
-import { normalizeYearMonth } from '../utils/yearMonth';
+import { getCurrentYearMonthLocal, normalizeYearMonth } from '../utils/yearMonth';
 import { assertReceiptImageCanBeAnalyzed } from '../services/receipt/receiptImagePreflightService';
 import { findDuplicateCandidates, parseReceiptDate } from '../services/duplicateReceiptService';
 
@@ -233,7 +234,7 @@ export const commitReceipt = asyncHandler(async (req, res) => {
 
 export const createReceipt = asyncHandler(async (req, res) => {
   const ctx = requireTenantContext();
-  const { date, storeName, items, imagePath, memberId: requestedMemberId } = req.body;
+  const { date, storeName, storePhoneNumber, items, imagePath, memberId: requestedMemberId } = req.body;
   let targetMemberId: number | undefined;
 
   if (requestedMemberId !== undefined) {
@@ -247,6 +248,7 @@ export const createReceipt = asyncHandler(async (req, res) => {
   const newReceipt = await createManualReceiptForMember(ctx, targetMemberId, {
     date,
     storeName,
+    storePhoneNumber,
     items: items as ReceiptCreateItemInput[],
     imagePath,
   });
@@ -255,15 +257,9 @@ export const createReceipt = asyncHandler(async (req, res) => {
 });
 
 export const updateReceipt = asyncHandler(async (req, res) => {
-  const { familyGroupId } = requireTenantContext();
+  const { familyGroupId, memberId } = requireTenantContext();
   const id = getRouteParam(req, 'id');
-  const { date, storeName, items } = req.body;
-
-  const result = await updateReceiptById(Number(id), familyGroupId, {
-    date,
-    storeName,
-    items: items as ReceiptCreateItemInput[],
-  });
+  const result = await updateReceiptById(Number(id), familyGroupId, req.body, memberId);
 
   sendSuccess(res, mapReceiptToDetail(result)!);
 });
@@ -332,6 +328,7 @@ export const getReceipts = asyncHandler(async (req, res) => {
   });
   sendSuccess(res, {
     items: mapReceiptList(page.receipts),
+    summary: page.summary,
     nextCursor: page.nextCursor,
     hasNext: page.hasNext,
   });
@@ -348,6 +345,11 @@ export const getReceipt = asyncHandler(async (req, res) => {
   sendSuccess(res, mapReceiptToDetail(receipt));
 });
 
+export const getReceiptMonths = asyncHandler(async (_req, res) => {
+  const { familyGroupId } = requireTenantContext();
+  sendSuccess(res, await listReceiptMonths(familyGroupId));
+});
+
 export const getLatestReceipt = asyncHandler(async (_req, res) => {
   const { familyGroupId } = requireTenantContext();
   const receipt = await fetchLatestReceipt(familyGroupId);
@@ -362,14 +364,21 @@ export const deleteReceipt = asyncHandler(async (req, res) => {
 
 export const getMonthlyStats = asyncHandler(async (req, res) => {
   const { familyGroupId } = requireTenantContext();
-  const month = (req.query.month as string) || new Date().toISOString().slice(0, 7);
+  const month = parseMonth(getOptionalQueryValue(req.query.month, 'InvalidMonth')) ?? getCurrentYearMonthLocal();
   const data = await fetchMonthlyStats(familyGroupId, month);
   sendSuccess(res, mapMonthlyStatsToApi(data));
 });
 
-export const getAdvancedStats = asyncHandler(async (_req, res) => {
+export const getAdvancedStats = asyncHandler(async (req, res) => {
   const { familyGroupId } = requireTenantContext();
-  const data = await fetchAdvancedStats(familyGroupId);
+  const month = parseMonth(getOptionalQueryValue(req.query.month, 'InvalidMonth'));
+  const count = getOptionalQueryValue(req.query.months, 'InvalidMonths');
+  const months = count === undefined ? 6 : Number(count);
+  if (count !== undefined && (!/^[1-9]\d*$/.test(count) || months > 60)) {
+    throw new AppError('InvalidMonths', 400);
+  }
+  const range = month || count !== undefined ? { month: month ?? getCurrentYearMonthLocal(), months } : undefined;
+  const data = await fetchAdvancedStats(familyGroupId, range);
   sendSuccess(res, mapAdvancedStatsToApi(data));
 });
 
@@ -391,4 +400,11 @@ export const updateItemSplits = asyncHandler(async (req, res) => {
   );
 
   sendSuccess(res, mapItemSplitsUpdateResult(result));
+});
+
+export const updateReceiptSplits = asyncHandler(async (req, res) => {
+  const { familyGroupId } = requireTenantContext();
+  const receiptId = Number(getRouteParam(req, 'id'));
+  const result = await updateReceiptSplitsById(receiptId, familyGroupId, req.body.items);
+  sendSuccess(res, result);
 });

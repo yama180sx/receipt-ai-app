@@ -82,8 +82,9 @@ export async function buildReceiptImageSource(
 }
 
 /** 認証付き API から Image source を構築（Web: blob / iOS: リモート+headers / Android: cache） */
-export function useReceiptImageSource(imagePath: string | null | undefined) {
-  const [source, setSource] = useState<ReceiptImageSource | null>(null);
+export function useReceiptImageSourceState(imagePath: string | null | undefined) {
+  const [result, setResult] = useState<{ path: string | null | undefined; source: ReceiptImageSource | null }>({ path: null, source: null });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,7 +100,7 @@ export function useReceiptImageSource(imagePath: string | null | undefined) {
       if (next?.uri.startsWith('blob:')) {
         blobUrl = next.uri;
       }
-      setSource(next);
+      setResult({ path: imagePath, source: next });
     });
 
     return () => {
@@ -108,7 +109,11 @@ export function useReceiptImageSource(imagePath: string | null | undefined) {
         URL.revokeObjectURL(blobUrl);
       }
     };
-  }, [imagePath]);
+  }, [imagePath, attempt]);
 
-  return source;
+  return { source: result.path === imagePath ? result.source : null, loading: Boolean(imagePath) && result.path !== imagePath, retry: () => { setResult({ path: null, source: null }); setAttempt((value) => value + 1); } };
+}
+
+export function useReceiptImageSource(imagePath: string | null | undefined) {
+  return useReceiptImageSourceState(imagePath).source;
 }

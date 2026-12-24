@@ -18,6 +18,8 @@ describe('normalizeYearMonth', () => {
     expect(normalizeYearMonth('2026/05')).toBeNull();
     expect(normalizeYearMonth('')).toBeNull();
     expect(normalizeYearMonth(null)).toBeNull();
+    expect(normalizeYearMonth('2026-00')).toBeNull();
+    expect(normalizeYearMonth('2026-13')).toBeNull();
   });
 });
 

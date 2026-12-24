@@ -1,0 +1,136 @@
+<div id="ui171FamilyReview" class="viz-dotted-background" aria-label="撮影と確認をまとめたRecAIptホーム案">
+  <style>
+    #ui171FamilyReview {
+      --u-bg: light-dark(#f6f7f8, #16181b);
+      --u-panel: light-dark(#ffffff, #22252a);
+      --u-panel-soft: light-dark(#edf3fa, #2b3038);
+      --u-text: light-dark(#17202d, #f1f4f8);
+      --u-muted: light-dark(#687487, #aab3c0);
+      --u-line: light-dark(#dce2e8, #3b424c);
+      --u-blue: light-dark(#2563eb, #82aaff);
+      --u-blue-soft: light-dark(#e8f0ff, #263755);
+      --u-green: light-dark(#197a58, #6ed2a9);
+      --u-warm: light-dark(#fff3df, #423326);
+      --u-radius: 18px;
+      color: var(--u-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #ui171FamilyReview * { box-sizing: border-box; }
+    #ui171FamilyReview section[data-variant] { padding: 14px 8px 26px; }
+    #ui171FamilyReview section[hidden] { display: none; }
+    #ui171FamilyReview .variant-title { font-size: 19px; font-weight: 600; line-height: 1.3; margin: 0 0 5px; }
+    #ui171FamilyReview .variant-note { color: var(--u-muted); font-size: 13px; line-height: 1.45; margin: 0 0 16px; }
+    #ui171FamilyReview .screens { display: grid; grid-template-columns: minmax(220px, 290px) minmax(300px, 1fr); gap: 18px; align-items: start; }
+    #ui171FamilyReview .preview-label { color: var(--u-muted); font-size: 12px; margin: 0 0 7px 4px; }
+    #ui171FamilyReview .phone-wrap { display: flex; justify-content: center; }
+    #ui171FamilyReview .phone { width: 100%; max-width: 280px; border: 1px solid var(--u-line); border-radius: 30px; background: var(--u-bg); overflow: hidden; box-shadow: 0 10px 28px rgba(20, 30, 45, .13); }
+    #ui171FamilyReview .phone-top { height: 26px; display: flex; justify-content: center; align-items: center; }
+    #ui171FamilyReview .notch { width: 68px; height: 14px; border-radius: 10px; background: light-dark(#20232a, #090a0b); }
+    #ui171FamilyReview .phone-content { padding: 9px 15px 12px; min-height: 495px; }
+    #ui171FamilyReview .topline { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 13px; }
+    #ui171FamilyReview .brand { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+    #ui171FamilyReview .household { color: var(--u-muted); font-size: 11px; }
+    #ui171FamilyReview .avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--u-blue-soft); color: var(--u-blue); font-size: 11px; font-weight: 600; }
+    #ui171FamilyReview h3 { font-size: 18px; line-height: 1.3; margin: 0 0 5px; font-weight: 600; }
+    #ui171FamilyReview .sub { font-size: 11px; color: var(--u-muted); margin: 0; line-height: 1.4; }
+    #ui171FamilyReview .summary { background: var(--u-panel); border-radius: var(--u-radius); padding: 14px; margin: 14px 0 12px; }
+    #ui171FamilyReview .summary-kicker { font-size: 10px; color: var(--u-muted); margin-bottom: 4px; }
+    #ui171FamilyReview .summary-value { font-size: 25px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    #ui171FamilyReview .summary-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 9px; font-size: 10px; color: var(--u-muted); }
+    #ui171FamilyReview .bar { height: 5px; border-radius: 4px; background: var(--u-panel-soft); margin-top: 8px; overflow: hidden; }
+    #ui171FamilyReview .bar > i { display: block; height: 100%; width: 68%; border-radius: inherit; background: var(--u-blue); }
+    #ui171FamilyReview .primary-action { width: 100%; min-height: 48px; border: 0; border-radius: 16px; background: var(--u-blue); color: #fff; display: flex; align-items: center; justify-content: center; gap: 9px; font: inherit; font-size: 14px; font-weight: 600; margin: 11px 0; }
+    #ui171FamilyReview .action-sub { font-size: 10px; color: var(--u-muted); text-align: center; margin: -5px 0 13px; }
+    #ui171FamilyReview .section-head { display: flex; align-items: center; justify-content: space-between; margin: 15px 1px 7px; }
+    #ui171FamilyReview .section-head strong { font-size: 12px; font-weight: 600; }
+    #ui171FamilyReview .section-head span { color: var(--u-blue); font-size: 10px; }
+    #ui171FamilyReview .row { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--u-line); padding: 9px 2px; }
+    #ui171FamilyReview .thumb { width: 35px; height: 40px; border-radius: 8px; background: var(--u-warm); display: grid; place-items: center; color: var(--u-muted); flex: 0 0 auto; }
+    #ui171FamilyReview .row-main { flex: 1; min-width: 0; }
+    #ui171FamilyReview .row-title { font-size: 11px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ui171FamilyReview .row-meta { color: var(--u-muted); font-size: 9px; margin-top: 3px; }
+    #ui171FamilyReview .row-value { font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #ui171FamilyReview .pending { color: var(--u-green); background: light-dark(#e8f6ef, #20382f); border-radius: 20px; padding: 4px 7px; font-size: 9px; white-space: nowrap; }
+    #ui171FamilyReview .bottom-nav { border-top: 1px solid var(--u-line); background: var(--u-panel); display: flex; justify-content: space-around; align-items: end; min-height: 57px; padding: 7px 3px 8px; }
+    #ui171FamilyReview .navitem { color: var(--u-muted); text-align: center; font-size: 8px; line-height: 1.3; min-width: 37px; }
+    #ui171FamilyReview .navitem i { display: block; font-size: 15px; font-style: normal; line-height: 1.2; margin-bottom: 2px; }
+    #ui171FamilyReview .navitem.active { color: var(--u-blue); font-weight: 600; }
+    #ui171FamilyReview .navitem.capture { color: var(--u-blue); font-weight: 600; }
+    #ui171FamilyReview .navitem.capture i { margin: -19px auto 3px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--u-blue); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, .25); }
+    #ui171FamilyReview .web { border: 1px solid var(--u-line); border-radius: 14px; background: var(--u-bg); overflow: hidden; box-shadow: 0 10px 28px rgba(20, 30, 45, .10); }
+    #ui171FamilyReview .browserbar { height: 28px; border-bottom: 1px solid var(--u-line); display: flex; gap: 5px; align-items: center; padding: 0 10px; }
+    #ui171FamilyReview .browserbar b { width: 6px; height: 6px; border-radius: 50%; background: var(--u-line); }
+    #ui171FamilyReview .web-layout { display: grid; grid-template-columns: 118px 1fr; min-height: 480px; }
+    #ui171FamilyReview .web-side { background: var(--u-panel); border-right: 1px solid var(--u-line); padding: 15px 9px; }
+    #ui171FamilyReview .web-brand { font-size: 12px; font-weight: 650; margin: 0 0 16px 5px; }
+    #ui171FamilyReview .web-link { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 5px 7px; border-radius: 8px; color: var(--u-muted); font-size: 10px; margin: 3px 0; }
+    #ui171FamilyReview .web-link.active { background: var(--u-blue-soft); color: var(--u-blue); font-weight: 600; }
+    #ui171FamilyReview .web-main { padding: 17px 18px; min-width: 0; }
+    #ui171FamilyReview .web-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px; }
+    #ui171FamilyReview .web-top h3 { font-size: 17px; }
+    #ui171FamilyReview .web-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(150px, .8fr); gap: 13px; }
+    #ui171FamilyReview .web-box { background: var(--u-panel); border-radius: 13px; padding: 13px; margin-bottom: 10px; }
+    #ui171FamilyReview .web-box h4 { font-size: 11px; margin: 0 0 8px; font-weight: 600; }
+    #ui171FamilyReview .web-box .summary-value { font-size: 22px; }
+    #ui171FamilyReview .web-box .row { padding: 7px 0; }
+    #ui171FamilyReview .web-box .thumb { width: 28px; height: 32px; }
+    #ui171FamilyReview .web-action { border: 0; border-radius: 11px; background: var(--u-blue); color: #fff; padding: 10px 13px; font: inherit; font-size: 11px; font-weight: 600; }
+    #ui171FamilyReview .review-list { background: var(--u-panel); border-radius: 13px; padding: 11px 13px; }
+    #ui171FamilyReview .review-list .row { padding: 8px 0; }
+    #ui171FamilyReview .two-people { display: flex; align-items: center; gap: 6px; color: var(--u-muted); font-size: 10px; }
+    #ui171FamilyReview .chip { display: inline-flex; align-items: center; padding: 4px 7px; border-radius: 20px; background: var(--u-blue-soft); color: var(--u-blue); font-size: 9px; white-space: nowrap; }
+    #ui171FamilyReview .timeline-date { display: flex; align-items: baseline; gap: 7px; margin: 12px 0 4px; }
+    #ui171FamilyReview .timeline-date strong { font-size: 12px; }
+    #ui171FamilyReview .timeline-date span { color: var(--u-muted); font-size: 9px; }
+    #ui171FamilyReview .receipt-card { background: var(--u-panel); border-radius: 12px; padding: 10px; display: flex; gap: 9px; margin: 7px 0; }
+    #ui171FamilyReview .receipt-photo { width: 42px; height: 50px; border-radius: 7px; background: var(--u-warm); display: grid; place-items: center; flex: 0 0 auto; }
+    #ui171FamilyReview .receipt-copy { flex: 1; min-width: 0; }
+    #ui171FamilyReview .receipt-copy strong { display: block; font-size: 10px; }
+    #ui171FamilyReview .receipt-copy small { color: var(--u-muted); display: block; font-size: 9px; margin-top: 4px; }
+    #ui171FamilyReview .receipt-total { font-size: 10px; font-weight: 600; white-space: nowrap; }
+    @media (max-width: 620px) {
+      #ui171FamilyReview section[data-variant] { padding: 12px 4px 26px; }
+      #ui171FamilyReview .screens { grid-template-columns: 1fr; }
+      #ui171FamilyReview .phone { max-width: 310px; }
+      #ui171FamilyReview .web { max-width: 100%; }
+      #ui171FamilyReview .web-layout { grid-template-columns: 85px 1fr; min-height: 360px; }
+      #ui171FamilyReview .web-side { padding: 12px 5px; }
+      #ui171FamilyReview .web-link { font-size: 9px; gap: 4px; padding: 5px; }
+      #ui171FamilyReview .web-main { padding: 12px 9px; }
+      #ui171FamilyReview .web-cols { grid-template-columns: 1fr; gap: 0; }
+      #ui171FamilyReview .web-top h3 { font-size: 14px; }
+    }
+  </style>
+  <section data-variant="撮影と確認" aria-label="撮影と家族確認をまとめたホームのコンセプト">
+    <h2 class="variant-title">撮影と確認をひと目で</h2>
+    <p class="variant-note">撮影の入口を目立たせながら、家族からの確認依頼と最近の買い物も見つけやすくする。</p>
+    <div class="screens">
+      <div>
+        <p class="preview-label">スマートフォン</p>
+        <div class="phone-wrap"><div class="phone">
+          <div class="phone-top"><span class="notch"></span></div>
+          <div class="phone-content">
+            <div class="topline"><div><div class="brand">RecAIpt</div><div class="household">山本家の家計</div></div><span class="avatar">山</span></div>
+            <h3>今月の買い物</h3><p class="sub">家族みんなの記録がまとまっています</p>
+            <div class="summary"><div class="summary-kicker">今月の支出</div><div class="summary-value">¥68,420</div><div class="summary-foot"><span>先月より少なめ</span><span>あとで詳しく見る ›</span></div></div>
+            <button class="primary-action" type="button"><i data-lucide="camera" aria-hidden="true"></i> 今日の買い物を記録</button>
+            <p class="action-sub">レシートを撮影し、内容を確認して保存できます</p>
+            <div class="section-head"><strong>あなたの確認が必要です</strong><span class="chip">2件</span></div>
+            <div class="row"><span class="thumb"><i data-lucide="receipt-text" aria-hidden="true"></i></span><div class="row-main"><div class="row-title">解析結果を確認</div><div class="row-meta">今日 · スーパーみなみ</div></div><span class="pending">確認する</span></div>
+            <div class="section-head"><strong>最近の買い物</strong><span>履歴へ ›</span></div>
+            <div class="row"><span class="thumb"><i data-lucide="shopping-bag" aria-hidden="true"></i></span><div class="row-main"><div class="row-title">スーパーみなみ</div><div class="row-meta">昨日 · 食品など 8点</div></div><div class="row-value">¥3,842</div></div>
+          </div>
+          <nav class="bottom-nav" aria-label="主要メニュー"><div class="navitem active"><i>⌂</i>ホーム</div><div class="navitem"><i>▤</i>買い物</div><div class="navitem capture"><i>＋</i>撮影</div><div class="navitem"><i>◉</i>家計</div><div class="navitem"><i>•••</i>その他</div></nav>
+        </div></div>
+      </div>
+      <div>
+        <p class="preview-label">Web</p>
+        <div class="web"><div class="browserbar"><b></b><b></b><b></b></div><div class="web-layout">
+          <aside class="web-side"><div class="web-brand">RecAIpt</div><div class="web-link active">⌂　ホーム</div><div class="web-link">▤　買い物履歴</div><div class="web-link">◉　家計を見る</div><div class="web-link">⚙　設定</div></aside>
+          <main class="web-main"><div class="web-top"><div><h3>山本家の買い物</h3><p class="sub">今月の記録と確認待ち</p></div><button class="web-action" type="button">＋ 今日の買い物を記録</button></div><div class="web-cols"><div><div class="web-box"><h4>今月の支出</h4><div class="summary-value">¥68,420</div><div class="bar"><i></i></div><div class="summary-foot"><span>前月比を確認</span><span>家計を見る ›</span></div></div><div class="web-box"><h4>最近の買い物</h4><div class="row"><span class="thumb">▤</span><div class="row-main"><div class="row-title">スーパーみなみ</div><div class="row-meta">昨日 · 食品など 8点</div></div><div class="row-value">¥3,842</div></div></div></div><div><div class="review-list"><h4>あなたの確認が必要です <span class="chip">2件</span></h4><div class="row"><div class="row-main"><div class="row-title">今日 · スーパーみなみ</div><div class="row-meta">解析結果を確認</div></div><span class="pending">内容を確認</span></div></div></div></div></main>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+</div>

@@ -1,0 +1,20 @@
+/* Shared visual rules for the review illustrations. Embedded in the output. */
+:root{--u-bg:light-dark(#f6f7f8,#16181b);--u-surface:light-dark(#fff,#22252a);--u-soft:light-dark(#edf3fa,#2b3038);--u-text:light-dark(#17202d,#f1f4f8);--u-muted:light-dark(#526274,#c3ccd7);--u-line:light-dark(#dce2e8,#495563);--u-link:light-dark(#245ce5,#a6c4ff);--u-primary:#245ce5;--u-warn:light-dark(#fff1df,#473521);--u-warn-text:light-dark(#87520b,#ffcf94);--u-danger:light-dark(#fcebec,#4b3037);--u-danger-text:light-dark(#a12d37,#ffc0c0)}
+:is(.phone,.browser,.frame){background:var(--u-bg)!important;border-color:var(--u-line)!important;color:var(--u-text)!important;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important}
+:is(.phone,.browser,.frame) :is(.topbar,.phonehead,.phone-top,.top,.sidebar,.side,.bottom-nav,.nav,.phone-footer,.footer){background:var(--u-surface)!important;border-color:var(--u-line)!important;color:var(--u-text)}
+:is(.phone,.browser,.frame) :is(.card,.web-card,.menu-card,.list-card,.item-card,.template,.panel,.review-extra){background:var(--u-surface)!important;border-color:var(--u-line)!important;border-radius:12px!important;color:var(--u-text)!important}
+:is(.phone,.browser,.frame) :is(.field,.input,.select,.editor-text,.month-switch){background:var(--u-surface)!important;border-color:var(--u-line)!important;border-radius:8px!important;color:var(--u-text)!important}
+:is(.phone,.browser,.frame) :is(.back,.chevron,.side-link.active,.sideitem.active,.navitem.active,.navitem.capture,.nav .active,.link){color:var(--u-link)!important}
+:is(.phone,.browser,.frame) :is(.side-link.active,.sideitem.active,.tab.active){background:var(--u-soft)!important}
+:is(.phone,.browser,.frame) :is(.side-link,.sideitem){border-radius:9px!important}
+:is(.phone,.browser,.frame) :is(.button,.save,.test){border-radius:9px!important}
+:is(.phone,.browser,.frame) :is(.button,.test){background:var(--u-surface)!important;border-color:var(--u-line)!important;color:var(--u-text)!important}
+:is(.phone,.browser,.frame) :is(.button.primary,.save:not(.secondary),.action,.primary:not(.mini)){background:var(--u-primary)!important;border-color:var(--u-primary)!important;color:#fff!important}
+:is(.phone,.browser,.frame) :is(.button.danger){background:var(--u-danger)!important;color:var(--u-danger-text)!important}
+:is(.phone,.browser,.frame) :is(.button.neutral,.save.secondary){background:var(--u-surface)!important;border:1px solid var(--u-line)!important;color:var(--u-text)!important}
+:is(.phone,.browser,.frame) :is(.notice,.reason,.web-notice,.web-note,.hint.warning){background:var(--u-warn)!important;color:var(--u-warn-text)!important}
+:is(.phone,.browser,.frame) :is(.intro p,.lead,.sub,.muted,.family,.note,.foot,.tip){color:var(--u-muted)!important}
+:is(.phone,.browser,.frame) :is(.item-copy,.row-copy,.receipt-copy,.member-copy){min-width:0;overflow-wrap:anywhere}
+:is(.phone,.browser,.frame) :is(.button,.save,.action,.primary,.test){line-height:1.4}
+:is(.phone,.browser) :is(.phone-main,.phonebody){padding:14px!important}
+:is(.phone,.browser) :is(.web-main,.webbody,.webarea){padding:20px!important}

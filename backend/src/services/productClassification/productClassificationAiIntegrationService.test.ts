@@ -86,6 +86,23 @@ describe('applyProductClassificationAiToItems', () => {
     );
   });
 
+  it('AIで商品種別が確定しても明示的に選択したカテゴリを維持する', async () => {
+    aiMocks.classifyProductsWithAi.mockResolvedValue({
+      response: { items: [{ itemId: 10, productTypeId: 11, confidence: 'high' }] },
+      modelId: 'mock',
+      usage: { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 },
+    });
+    receiptRepositoryMocks.findProductClassificationAiTargetInTx.mockResolvedValueOnce({
+      ...target, categoryId: 7, categoryManuallySelected: true,
+    });
+
+    await applyProductClassificationAiToItems(1, [10]);
+
+    expect(receiptRepositoryMocks.updateItemProductClassificationInTx).toHaveBeenCalledWith(
+      expect.anything(), 10, expect.objectContaining({ categoryId: 7, productTypeId: 11 }),
+    );
+  });
+
   it.each([
     { productTypeId: 11, confidence: 'medium' as const, expectedConfidence: ClassificationConfidence.MEDIUM },
     { productTypeId: null, confidence: 'low' as const, expectedConfidence: ClassificationConfidence.LOW },

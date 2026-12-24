@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 
+import { useAppNavigation } from '../../../src/features/app/hooks/useAppNavigation';
 import { AppScreenShell } from '../../../src/features/app/components/AppScreenShell';
 import {
   parseScanReturnTo,
@@ -10,63 +10,36 @@ import {
 import { useAppSessionContext } from '../../../src/features/app/contexts/AppSessionContext';
 import { useReceiptTray } from '../../../src/contexts/ReceiptTrayContext';
 import { ReceiptScanScreen } from '../../../src/screens/ReceiptScanScreen';
-import { theme } from '../../../src/theme';
+import { RouteLoadState } from '../../../src/components/RouteLoadState';
+import { useRouteData } from '../../../src/hooks/useRouteData';
 import { fetchReceiptScanInitialData } from '../../../src/utils/receiptJobActions';
-import type { ReceiptScanInitialData } from '../../../src/types/receiptScan';
 
 export default function ScanRoute() {
-  const router = useRouter();
+  const { router, goBackOrReplace } = useAppNavigation();
   const { jobId, returnTo: returnToParam } = useLocalSearchParams<{
     jobId: string;
     returnTo?: string;
   }>();
   const { categories } = useAppSessionContext();
   const { refresh } = useReceiptTray();
-  const [initialData, setInitialData] = useState<ReceiptScanInitialData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const loadScan = useCallback(() => jobId ? fetchReceiptScanInitialData(jobId) : Promise.resolve(null), [jobId]);
+  const { data: initialData, loading, retry } = useRouteData(loadScan);
 
   const returnTo = parseScanReturnTo(returnToParam);
   const returnPath = returnPathForScan(returnTo);
-
-  useEffect(() => {
-    if (!jobId) {
-      setLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    void (async () => {
-      setLoading(true);
-      const data = await fetchReceiptScanInitialData(jobId);
-      if (!cancelled) {
-        setInitialData(data);
-        setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [jobId]);
+  const leaveScan = () => goBackOrReplace(returnPath);
 
   if (!jobId) {
     router.replace(returnPath);
     return null;
   }
 
-  if (loading) {
+  if (loading || !initialData) {
     return (
       <AppScreenShell fullWidth>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
+        <RouteLoadState loading={loading} message="解析結果を取得できませんでした。" onRetry={retry} onBack={leaveScan} />
       </AppScreenShell>
     );
-  }
-
-  if (!initialData) {
-    router.replace(returnPath);
-    return null;
   }
 
   return (
@@ -76,20 +49,10 @@ export default function ScanRoute() {
         categories={categories}
         onSuccess={() => {
           void refresh({ userInitiated: true });
-          router.replace(returnPath);
+          leaveScan();
         }}
-        onCancel={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.replace(returnPath);
-          }
-        }}
+        onCancel={leaveScan}
       />
     </AppScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-});

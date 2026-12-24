@@ -91,7 +91,7 @@ async function findMatchedProductType(
 /** 完全一致分類。類似検索・AI・ユーザー修正の学習は後続Phaseで扱う。 */
 export async function classifyItemByExactMatch(
   tx: PrismaTx,
-  input: { familyGroupId: number; itemName: string; price?: number; categoryId?: number | null }
+  input: { familyGroupId: number; itemName: string; price?: number; categoryId?: number | null; categoryManuallySelected?: boolean }
 ): Promise<ProductClassificationResult> {
   // 値引き・アプリ適用行は、世帯辞書・標準ルール・類似検索・AIより先に除外する。
   // 家計簿カテゴリと金額は呼び出し元でそのまま保存される。
@@ -117,7 +117,9 @@ export async function classifyItemByExactMatch(
       select: { id: true },
     });
     return {
-      categoryId: legacyCategory?.id ?? input.categoryId ?? null,
+      categoryId: input.categoryManuallySelected && input.categoryId != null
+        ? input.categoryId
+        : legacyCategory?.id ?? input.categoryId ?? null,
       standardCategoryId: matched.standardCategoryId,
       productTypeId: matched.productTypeId,
       productTypeStatus: ProductTypeStatus.CLASSIFIED,
@@ -181,7 +183,7 @@ const candidateSourceMap: Record<
  */
 export async function classifyItemWithSimilarityCandidates(
   tx: PrismaTx,
-  input: { familyGroupId: number; itemName: string; price?: number; categoryId?: number | null }
+  input: { familyGroupId: number; itemName: string; price?: number; categoryId?: number | null; categoryManuallySelected?: boolean }
 ): Promise<ProductClassificationWithCandidatesResult> {
   const classification = await classifyItemByExactMatch(tx, input);
   if (classification.productTypeStatus !== ProductTypeStatus.UNCLASSIFIED) {

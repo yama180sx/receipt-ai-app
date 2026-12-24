@@ -185,7 +185,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * 世帯内の再分類実行履歴を取得（管理者）
+         * @description 新しい順に最大10件を返す。completedAtがnullの場合は処理中または途中で中断された可能性がある。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: components["schemas"]["ProductClassificationReclassificationRun"][];
+                        };
+                    };
+                };
+            };
+        };
         put?: never;
         /**
          * 世帯内の既存明細を再分類（管理者）
@@ -204,6 +229,49 @@ export interface paths {
                     "application/json": components["schemas"]["CreateProductClassificationReclassificationRunRequest"];
                 };
             };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: components["schemas"]["ProductClassificationReclassificationRun"];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/product-classification/reclassification-runs/{runId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 世帯内の再分類実行を再開（管理者）
+         * @description 保存済みの対象と進捗から再開する。完了済みなら結果を返す。旧形式の実行は再開できない。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    runId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -567,6 +635,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/totp/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ログイン中メンバーの二要素認証状態を取得 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: components["schemas"]["TotpStatus"];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/totp/setup": {
         parameters: {
             query?: never;
@@ -755,6 +861,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/receipts/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 世帯内でレシートが登録されている購入月の一覧 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description YYYY-MMの配列を新しい月から返す */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: string[];
+                        };
+                    };
+                };
+                /** @description 未認証 */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/receipts": {
         parameters: {
             query?: never;
@@ -931,7 +1082,10 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** レシート全体編集 */
+        /**
+         * レシート全体編集
+         * @description 値引き・アプリ適用行のカテゴリを明示的に変更すると、選択した世帯内カテゴリで保存する。
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -957,6 +1111,27 @@ export interface paths {
                             data?: components["schemas"]["ReceiptDetail"];
                         };
                     };
+                };
+                /** @description 入力不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description レシート・明細・カテゴリが存在しない */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description 金額変更に対する按分の確認が必要 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -1053,6 +1228,20 @@ export interface paths {
                             data?: components["schemas"]["ReceiptDetail"];
                         };
                     };
+                };
+                /** @description 入力不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description 手動指定したカテゴリが世帯内に存在しない */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description 重複レシート */
                 409: {
@@ -1334,7 +1523,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** 明細カテゴリ更新 */
+        /**
+         * 明細カテゴリ更新
+         * @description 値引き・アプリ適用行も選択した世帯内カテゴリで保存する。カテゴリを解除すると調整カテゴリを適用する。
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1405,6 +1597,13 @@ export interface paths {
                         };
                     };
                 };
+                /** @description 値引き・アプリ適用行は商品種別の対象外 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         trace?: never;
@@ -1449,6 +1648,76 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receipts/{id}/splits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * レシートの明細按分を一括保存
+         * @description 同一レシートに属する正額またはゼロの明細の按分を一つのトランザクションで更新し、失敗時は全件を取り消す。負額の明細を含む要求は拒否する。
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveReceiptSplitsRequest"];
+                };
+            };
+            responses: {
+                /** @description 全件保存済み */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                            data?: {
+                                message: string;
+                            };
+                        };
+                    };
+                };
+                /** @description 入力不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description 世帯外のメンバー */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description レシートまたは明細が存在しない */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -1570,6 +1839,13 @@ export interface paths {
                         };
                     };
                 };
+                /** @description 月の指定が不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
@@ -1590,7 +1866,12 @@ export interface paths {
         /** トレンド・パレート分析 */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description 集計期間の末尾と費目別分析に使う年月（YYYY-MM）。省略時は当月。 */
+                    month?: string;
+                    /** @description 末尾の月を含めてさかのぼる月数。月のみ指定した場合は6か月。 */
+                    months?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1607,6 +1888,13 @@ export interface paths {
                             data?: components["schemas"]["AdvancedStatsData"];
                         };
                     };
+                };
+                /** @description 年月または月数が不正 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -2547,6 +2835,9 @@ export interface components {
             memberId: number;
             password: string;
         };
+        TotpStatus: {
+            totpEnabled: boolean;
+        };
         LoginMember: {
             id: number;
             name: string;
@@ -2672,6 +2963,8 @@ export interface components {
         /** @enum {string} */
         ProductClassificationReclassificationItemOutcome: "updated" | "unchanged" | "failed";
         CreateProductClassificationReclassificationRunRequest: {
+            /** @description 再送時に同一の実行を識別するクライアント生成ID。同じIDを別の条件で再利用しない。 */
+            requestId?: string;
             /** @description 対象にする未確定状態。省略時は unclassified と needs_review。 */
             statuses?: ("unclassified" | "needs_review")[];
             /** Format: date-time */
@@ -2695,6 +2988,8 @@ export interface components {
         };
         ProductClassificationReclassificationRun: {
             id: number;
+            recoveryEnabled: boolean;
+            requestId?: string | null;
             statuses: ("unclassified" | "needs_review")[];
             /** Format: date-time */
             startDate?: string | null;
@@ -2753,25 +3048,54 @@ export interface components {
             items: components["schemas"]["ReceiptDetail"][];
             nextCursor: string | null;
             hasNext: boolean;
+            /** @description カーソルを除く検索条件に一致する世帯内の全件集計。 */
+            summary?: {
+                receiptCount: number;
+                totalAmount: number;
+            };
         };
         ManualReceiptRequest: {
             date: string;
             /** @description 登録先メンバーID。ログイン本人以外を指定できるのは二要素認証済み管理者のみ。 */
             memberId?: number;
             storeName: string;
+            /** @description 店舗電話番号。空欄はnullとして保存する。 */
+            storePhoneNumber?: string | null;
             imagePath?: string;
             items: components["schemas"]["ReceiptItemInput"][];
         };
+        /** @description 明細はIDを指定して更新し、追加・削除はそれぞれnewItems・deletedItemIdsで明示する。省略した明細は保持する。 */
         UpdateReceiptRequest: {
             date?: string;
             storeName?: string;
-            items?: components["schemas"]["ReceiptItemInput"][];
+            /** @description 店舗電話番号。空欄はnullとして保存する。 */
+            storePhoneNumber?: string | null;
+            /** @description 外税・加算額。明細や外税の変更時に合計を再計算する。 */
+            taxAmount?: number;
+            items?: components["schemas"]["ReceiptUpdateItem"][];
+            newItems?: components["schemas"]["ReceiptItemInput"][];
+            deletedItemIds?: number[];
+        };
+        ReceiptUpdateItem: components["schemas"]["ReceiptItemInput"] & {
+            id: number;
+            /**
+             * @description 明細の保存と同時に適用する商品種別の修正範囲。省略時はこの明細だけ。
+             * @enum {string}
+             */
+            productTypeScope?: "item_only" | "same_ocr_name";
+            /** @description 按分済み明細の単価または数量を変更する場合に利用者が確認した負担額。省略時は既存按分を維持する。 */
+            splits?: {
+                familyMemberId: number;
+                amount: number;
+            }[];
         };
         ReceiptItemInput: {
             name: string;
             price: number;
             quantity: number;
             categoryId?: number | null;
+            /** @description 利用者が確定した商品種別。省略時は従来の分類を適用する。 */
+            productTypeId?: number;
         };
         DuplicateReceiptCandidate: {
             id: number;
@@ -2809,6 +3133,10 @@ export interface components {
             price: number;
             quantity: number;
             categoryId?: number | null;
+            /** @description true と categoryId を指定すると、選択した世帯内カテゴリを分類の候補より優先して保存する。 */
+            categoryManuallySelected?: boolean;
+            /** @description 利用者が確定した商品種別。省略時は従来の分類を適用する。 */
+            selectedProductTypeId?: number;
         };
         ReceiptValidation: {
             isSuspicious: boolean;
@@ -2871,6 +3199,12 @@ export interface components {
             productTypeId: number;
             scope: components["schemas"]["ClassificationCorrectionScope"];
         };
+        SaveReceiptSplitsRequest: {
+            items: {
+                itemId: number;
+                splits: components["schemas"]["ItemSplitInput"][];
+            }[];
+        };
         SaveItemSplitsRequest: {
             splits: components["schemas"]["ItemSplitInput"][];
         };
@@ -2886,6 +3220,8 @@ export interface components {
         MonthlyStatsData: {
             month: string;
             totalAmount: number;
+            /** @description 対象月の世帯内に保存されたレシート件数。 */
+            receiptCount?: number;
             stats: components["schemas"]["CategoryStatRow"][];
             latestReceipt: components["schemas"]["ReceiptDetail"] | null;
         };
@@ -3072,8 +3408,10 @@ export interface components {
             totpEnabled: boolean;
         };
         GlobalAiBudgetOverview: {
-            setting?: Record<string, never> | null;
-            usage?: components["schemas"]["AdminCostStatRow"][];
+            /** @description サーバーが米国太平洋時間で判定した予算対象月。 */
+            currentMonth: string;
+            setting: Record<string, never> | null;
+            usage: components["schemas"]["AdminCostStatRow"][];
         };
         HealthResponse: {
             status: string;

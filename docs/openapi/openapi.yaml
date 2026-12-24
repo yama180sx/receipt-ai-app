@@ -144,6 +144,25 @@ paths:
                         $ref: '#/components/schemas/ProductClassificationLearningData'
 
   /admin/product-classification/reclassification-runs:
+    get:
+      tags: [product-classification]
+      summary: 世帯内の再分類実行履歴を取得（管理者）
+      description: 新しい順に最大10件を返す。completedAtがnullの場合は処理中または途中で中断された可能性がある。
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductClassificationReclassificationRun'
     post:
       tags: [product-classification]
       summary: 世帯内の既存明細を再分類（管理者）
@@ -158,6 +177,30 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateProductClassificationReclassificationRunRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProductClassificationReclassificationRun'
+
+  /admin/product-classification/reclassification-runs/{runId}/resume:
+    post:
+      tags: [product-classification]
+      summary: 世帯内の再分類実行を再開（管理者）
+      description: 保存済みの対象と進捗から再開する。完了済みなら結果を返す。旧形式の実行は再開できない。
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
       responses:
         '200':
           description: OK
@@ -368,6 +411,25 @@ paths:
         '429':
           description: 短時間の操作上限を超過（Retry-After秒後に再試行）
 
+  /auth/totp/status:
+    get:
+      tags: [auth]
+      summary: ログイン中メンバーの二要素認証状態を取得
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TotpStatus'
+
   /auth/totp/setup:
     post:
       tags: [auth]
@@ -460,6 +522,29 @@ paths:
           description: OK
         '429':
           description: 短時間の操作上限を超過（Retry-After秒後に再試行）
+
+  /receipts/months:
+    get:
+      tags: [receipts]
+      summary: 世帯内でレシートが登録されている購入月の一覧
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: YYYY-MMの配列を新しい月から返す
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: string
+        '401':
+          description: 未認証
 
   /receipts:
     get:
@@ -588,6 +673,7 @@ paths:
     patch:
       tags: [receipt]
       summary: レシート全体編集
+      description: 値引き・アプリ適用行のカテゴリを明示的に変更すると、選択した世帯内カテゴリで保存する。
       security:
         - bearerAuth: []
       parameters:
@@ -614,6 +700,9 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/ReceiptDetail'
+        '400': { description: 入力不正 }
+        '404': { description: レシート・明細・カテゴリが存在しない }
+        '409': { description: 金額変更に対する按分の確認が必要 }
     delete:
       tags: [receipt]
       summary: レシート削除
@@ -697,6 +786,8 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/ReceiptDetail'
+        '400': { description: 入力不正 }
+        '404': { description: 手動指定したカテゴリが世帯内に存在しない }
         '409':
           description: 重複レシート
           content:
@@ -845,6 +936,7 @@ paths:
     patch:
       tags: [receipt]
       summary: 明細カテゴリ更新
+      description: 値引き・アプリ適用行も選択した世帯内カテゴリで保存する。カテゴリを解除すると調整カテゴリを適用する。
       security:
         - bearerAuth: []
       parameters:
@@ -902,6 +994,7 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/ReceiptItemDetail'
+        '409': { description: 値引き・アプリ適用行は商品種別の対象外 }
 
   /receipts/items/{itemId}/product-classification-candidates:
     get:
@@ -931,6 +1024,43 @@ paths:
                           $ref: '#/components/schemas/ProductClassificationCandidateSummary'
         '404':
           description: Not Found
+
+  /receipts/{id}/splits:
+    put:
+      tags: [receipt]
+      summary: レシートの明細按分を一括保存
+      description: 同一レシートに属する正額またはゼロの明細の按分を一つのトランザクションで更新し、失敗時は全件を取り消す。負額の明細を含む要求は拒否する。
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveReceiptSplitsRequest'
+      responses:
+        '200':
+          description: 全件保存済み
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [message]
+                        properties:
+                          message: { type: string }
+        '400': { description: 入力不正 }
+        '403': { description: 世帯外のメンバー }
+        '404': { description: レシートまたは明細が存在しない }
 
   /receipts/items/{itemId}/splits:
     post:
@@ -1002,7 +1132,7 @@ paths:
           in: query
           schema:
             type: string
-            pattern: '^\d{4}-\d{2}$'
+            pattern: '^(0[1-9][0-9]{2}|[1-9][0-9]{3})-(0?[1-9]|1[0-2])$'
       responses:
         '200':
           description: OK
@@ -1015,6 +1145,8 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/MonthlyStatsData'
+        '400':
+          description: 月の指定が不正
 
   /stats/advanced:
     get:
@@ -1022,7 +1154,22 @@ paths:
       summary: トレンド・パレート分析
       security:
         - bearerAuth: []
+      parameters:
+        - name: month
+          in: query
+          description: 集計期間の末尾と費目別分析に使う年月（YYYY-MM）。省略時は当月。
+          schema:
+            type: string
+        - name: months
+          in: query
+          description: 末尾の月を含めてさかのぼる月数。月のみ指定した場合は6か月。
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
       responses:
+        '400':
+          description: 年月または月数が不正
         '200':
           description: OK
           content:
@@ -1578,6 +1725,13 @@ components:
         password:
           type: string
 
+    TotpStatus:
+      type: object
+      required: [totpEnabled]
+      properties:
+        totpEnabled:
+          type: boolean
+
     LoginMember:
       type: object
       required: [id, name, familyGroupId, role]
@@ -1822,6 +1976,11 @@ components:
     CreateProductClassificationReclassificationRunRequest:
       type: object
       properties:
+        requestId:
+          type: string
+          minLength: 16
+          maxLength: 128
+          description: 再送時に同一の実行を識別するクライアント生成ID。同じIDを別の条件で再利用しない。
         statuses:
           type: array
           description: 対象にする未確定状態。省略時は unclassified と needs_review。
@@ -1875,10 +2034,15 @@ components:
 
     ProductClassificationReclassificationRun:
       type: object
-      required: [id, statuses, limit, selectedCount, updatedCount, unchangedCount, failedCount, status, createdAt, completedAt, itemAudits]
+      required: [id, statuses, limit, selectedCount, updatedCount, unchangedCount, failedCount, status, createdAt, completedAt, itemAudits, recoveryEnabled]
       properties:
         id:
           type: integer
+        recoveryEnabled:
+          type: boolean
+        requestId:
+          type: string
+          nullable: true
         statuses:
           type: array
           items:
@@ -2023,6 +2187,13 @@ components:
           nullable: true
         hasNext:
           type: boolean
+        summary:
+          type: object
+          description: カーソルを除く検索条件に一致する世帯内の全件集計。
+          required: [receiptCount, totalAmount]
+          properties:
+            receiptCount: { type: integer, minimum: 0 }
+            totalAmount: { type: number }
 
     ManualReceiptRequest:
       type: object
@@ -2036,6 +2207,10 @@ components:
           description: 登録先メンバーID。ログイン本人以外を指定できるのは二要素認証済み管理者のみ。
         storeName:
           type: string
+        storePhoneNumber:
+          type: string
+          nullable: true
+          description: 店舗電話番号。空欄はnullとして保存する。
         imagePath:
           type: string
         items:
@@ -2045,15 +2220,52 @@ components:
 
     UpdateReceiptRequest:
       type: object
+      description: 明細はIDを指定して更新し、追加・削除はそれぞれnewItems・deletedItemIdsで明示する。省略した明細は保持する。
       properties:
         date:
           type: string
         storeName:
           type: string
+        storePhoneNumber:
+          type: string
+          nullable: true
+          description: 店舗電話番号。空欄はnullとして保存する。
+        taxAmount:
+          type: number
+          minimum: 0
+          description: 外税・加算額。明細や外税の変更時に合計を再計算する。
         items:
           type: array
           items:
+            $ref: '#/components/schemas/ReceiptUpdateItem'
+        newItems:
+          type: array
+          items:
             $ref: '#/components/schemas/ReceiptItemInput'
+        deletedItemIds:
+          type: array
+          items: { type: integer, minimum: 1 }
+
+    ReceiptUpdateItem:
+      allOf:
+        - $ref: '#/components/schemas/ReceiptItemInput'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: integer, minimum: 1 }
+            productTypeScope:
+              type: string
+              enum: [item_only, same_ocr_name]
+              description: 明細の保存と同時に適用する商品種別の修正範囲。省略時はこの明細だけ。
+            splits:
+              type: array
+              description: 按分済み明細の単価または数量を変更する場合に利用者が確認した負担額。省略時は既存按分を維持する。
+              items:
+                type: object
+                required: [familyMemberId, amount]
+                properties:
+                  familyMemberId: { type: integer, minimum: 1 }
+                  amount: { type: integer, minimum: 0 }
 
     ReceiptItemInput:
       type: object
@@ -2068,6 +2280,11 @@ components:
         categoryId:
           type: integer
           nullable: true
+
+        productTypeId:
+          type: integer
+          minimum: 1
+          description: 利用者が確定した商品種別。省略時は従来の分類を適用する。
 
     DuplicateReceiptCandidate:
       type: object
@@ -2143,6 +2360,14 @@ components:
         categoryId:
           type: integer
           nullable: true
+        categoryManuallySelected:
+          type: boolean
+          description: true と categoryId を指定すると、選択した世帯内カテゴリを分類の候補より優先して保存する。
+
+        selectedProductTypeId:
+          type: integer
+          minimum: 1
+          description: 利用者が確定した商品種別。省略時は従来の分類を適用する。
 
     ReceiptValidation:
       type: object
@@ -2265,6 +2490,22 @@ components:
         scope:
           $ref: '#/components/schemas/ClassificationCorrectionScope'
 
+    SaveReceiptSplitsRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [itemId, splits]
+            properties:
+              itemId: { type: integer, minimum: 1 }
+              splits:
+                type: array
+                items: { $ref: '#/components/schemas/ItemSplitInput' }
+
     SaveItemSplitsRequest:
       type: object
       required: [splits]
@@ -2302,6 +2543,10 @@ components:
           type: string
         totalAmount:
           type: number
+        receiptCount:
+          type: integer
+          minimum: 0
+          description: 対象月の世帯内に保存されたレシート件数。
         stats:
           type: array
           items:
@@ -2685,7 +2930,12 @@ components:
 
     GlobalAiBudgetOverview:
       type: object
+      required: [setting, usage, currentMonth]
       properties:
+        currentMonth:
+          type: string
+          pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
+          description: サーバーが米国太平洋時間で判定した予算対象月。
         setting:
           type: object
           nullable: true

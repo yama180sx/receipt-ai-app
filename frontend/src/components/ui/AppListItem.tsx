@@ -7,6 +7,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { listItemStyles } from '../../theme/tableStyles';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export type AppListItemVariant = 'default' | 'nav';
 
@@ -21,7 +22,7 @@ export interface AppListItemProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** カテゴリー色などリスト左端のドット */
+/** カテゴリ色などリスト左端のドット */
 export const AppListColorDot: React.FC<{ color: string }> = ({ color }) => (
   <View style={[listItemStyles.colorDot, { backgroundColor: color }]} />
 );
@@ -36,18 +37,19 @@ export const AppListItem: React.FC<AppListItemProps> = ({
   variant = 'default',
   style,
 }) => {
+  const c = useThemeColors();
   const trailing =
-    right ?? (variant === 'nav' ? <Text style={listItemStyles.chevron}>›</Text> : null);
+    right ?? (variant === 'nav' ? <Text style={[listItemStyles.chevron, { color: c.text.muted }]}>›</Text> : null);
 
   const content = (
     <>
       {left}
       <View style={listItemStyles.main}>
-        <Text style={listItemStyles.title} numberOfLines={2}>
+        <Text style={[listItemStyles.title, { color: c.text.main }]} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={listItemStyles.subtitle} numberOfLines={2}>
+          <Text style={[listItemStyles.subtitle, { color: c.text.muted }]} numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}
@@ -60,8 +62,9 @@ export const AppListItem: React.FC<AppListItemProps> = ({
   if (onPress) {
     return (
       <TouchableOpacity
-        style={[listItemStyles.row, style]}
+        style={[listItemStyles.row, { backgroundColor: c.surface, borderColor: c.border }, style]}
         onPress={onPress}
+        accessibilityRole="button"
         activeOpacity={0.7}
       >
         {content}
@@ -69,5 +72,5 @@ export const AppListItem: React.FC<AppListItemProps> = ({
     );
   }
 
-  return <View style={[listItemStyles.row, style]}>{content}</View>;
+  return <View style={[listItemStyles.row, { backgroundColor: c.surface, borderColor: c.border }, style]}>{content}</View>;
 };

@@ -107,4 +107,21 @@ describe('correctItemProductClassification', () => {
     expect(repositoryMocks.updateItemCategoryInTx).not.toHaveBeenCalled();
     expect(repositoryMocks.createClassificationCorrectionInTx).not.toHaveBeenCalled();
   });
+
+  it('does not replace the selected category on a discount with a product type category', async () => {
+    repositoryMocks.findItemWithReceiptInTx.mockResolvedValueOnce({
+      id: 10,
+      name: 'まとめ売り値引',
+      price: -100,
+      categoryId: 2,
+      receipt: { familyGroupId: 1 },
+    });
+
+    await expect(correctItemProductClassification(10, 1, 7, {
+      productTypeId: 11,
+      scope: ClassificationCorrectionScope.ITEM_ONLY,
+    })).rejects.toThrow('値引き・アプリ適用の明細は商品種別の対象外です。');
+    expect(repositoryMocks.updateItemCategoryInTx).not.toHaveBeenCalled();
+    expect(repositoryMocks.createClassificationCorrectionInTx).not.toHaveBeenCalled();
+  });
 });

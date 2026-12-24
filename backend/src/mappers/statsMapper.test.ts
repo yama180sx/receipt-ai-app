@@ -6,6 +6,7 @@ describe('statsMapper', () => {
     const result = mapMonthlyStatsToApi({
       month: '2026-01',
       totalAmount: 5000,
+      receiptCount: 3,
       stats: [
         {
           categoryId: 1,
@@ -20,6 +21,7 @@ describe('statsMapper', () => {
     expect(result).toEqual({
       month: '2026-01',
       totalAmount: 5000,
+      receiptCount: 3,
       stats: [
         {
           categoryId: 1,

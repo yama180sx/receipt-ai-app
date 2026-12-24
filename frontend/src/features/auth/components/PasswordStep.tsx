@@ -1,7 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { formStyles } from '../../../theme';
-import { authScreenStyles } from '../styles/authScreenStyles';
+import { useAuthScreenStyles } from '../styles/authScreenStyles';
+import { useThemeColors } from '../../../hooks/useThemeColors';
 
 type Props = {
   familyName?: string;
@@ -25,15 +26,18 @@ export const PasswordStep: React.FC<Props> = ({
   onSubmit,
   onBackToMember,
   onResetToInvite,
-}) => (
+}) => {
+  const authScreenStyles = useAuthScreenStyles();
+  const colors = useThemeColors();
+  return (
   <>
     <Text style={authScreenStyles.familyLabel}>{familyName}</Text>
-    <Text style={authScreenStyles.subtitle}>{memberName} としてログイン</Text>
+    <Text style={authScreenStyles.subtitle}>{memberName} としてログイン。ご本人のパスワードを入力してください。</Text>
     <View style={[formStyles.field, authScreenStyles.inputWrapper]}>
       <TextInput
         style={authScreenStyles.input}
         placeholder="パスワードを入力"
-        placeholderTextColor="rgba(255,255,255,0.6)"
+        placeholderTextColor={colors.text.muted}
         secureTextEntry
         value={password}
         onChangeText={onPasswordChange}
@@ -41,24 +45,30 @@ export const PasswordStep: React.FC<Props> = ({
         autoCorrect={false}
         editable={!loading}
         onSubmitEditing={onSubmit}
+        accessibilityLabel="パスワード"
+        autoComplete="current-password"
       />
     </View>
     <TouchableOpacity
-      style={[authScreenStyles.primaryButton, loading && authScreenStyles.buttonDisabled]}
+      style={[authScreenStyles.primaryButton, { backgroundColor: accentColor }, loading && authScreenStyles.buttonDisabled]}
       onPress={onSubmit}
       disabled={loading}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: loading, busy: loading }}
     >
       {loading ? (
-        <ActivityIndicator color={accentColor} />
+        <ActivityIndicator color={colors.text.inverse} />
       ) : (
-        <Text style={[authScreenStyles.primaryButtonText, { color: accentColor }]}>ログイン</Text>
+        <Text style={authScreenStyles.primaryButtonText}>ログインして次へ</Text>
       )}
     </TouchableOpacity>
-    <TouchableOpacity style={authScreenStyles.secondaryButton} onPress={onBackToMember} disabled={loading}>
+    <Text style={authScreenStyles.helper}>次に二要素認証を行います。初回は設定画面が表示されます。</Text>
+    <TouchableOpacity style={authScreenStyles.secondaryButton} onPress={onBackToMember} disabled={loading} accessibilityRole="button">
       <Text style={authScreenStyles.secondaryButtonText}>メンバー選択に戻る</Text>
     </TouchableOpacity>
-    <TouchableOpacity style={authScreenStyles.linkButton} onPress={onResetToInvite} disabled={loading}>
+    <TouchableOpacity style={authScreenStyles.linkButton} onPress={onResetToInvite} disabled={loading} accessibilityRole="button">
       <Text style={authScreenStyles.linkButtonText}>別の世帯でログイン</Text>
     </TouchableOpacity>
   </>
-);
+  );
+};

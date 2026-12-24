@@ -1,15 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 
 import { AppBackButton, AppButton } from '../components/ui';
-import { colors } from '../theme/colors';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { screenLayout } from '../theme/screenLayout';
 import {
   usePromptEditor,
   PromptEditorForm,
   PromptEditorList,
 } from '../features/admin';
-import { promptEditorStyles as styles } from '../features/admin/styles/promptEditorStyles';
+import { usePromptEditorStyles } from '../features/admin/styles/promptEditorStyles';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 
 interface PromptEditorScreenProps {
   onBack: () => void;
@@ -17,21 +19,26 @@ interface PromptEditorScreenProps {
 
 export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }) => {
   const editor = usePromptEditor();
+  const styles = usePromptEditorStyles();
+  const { screen } = useThemedLayout();
+  const colors = useThemeColors();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  useEffect(() => onEditStateChange(editor.isDirty, editor.isSaving), [editor.isDirty, editor.isSaving, onEditStateChange]);
 
   if (editor.isLoading && editor.templates.length === 0) {
     return (
-      <View style={[screenLayout.container, styles.center]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[screen.container, styles.center]}>
+        <ActivityIndicator size="large" color={colors.link} />
         <Text style={styles.loadingText}>プロンプトを読み込み中...</Text>
       </View>
     );
   }
 
   return (
-    <View style={[screenLayout.container, styles.containerAdmin]}>
-      <View style={[screenLayout.header, styles.headerAdmin]}>
-        <AppBackButton onPress={onBack} />
-        <Text style={screenLayout.headerTitle}>プロンプト管理</Text>
+    <View style={[screen.container, styles.containerAdmin]}>
+      <View style={[screen.header, styles.headerAdmin]}>
+        <AppBackButton onPress={() => guardNavigation(onBack)} />
+        <Text style={screen.headerTitle}>プロンプト管理</Text>
         <View style={{ width: 60 }} />
       </View>
 
@@ -40,6 +47,12 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
           <AppButton title="初回解析" onPress={() => editor.setSelectedKey('RECEIPT_ANALYSIS')} variant={editor.selectedKey === 'RECEIPT_ANALYSIS' ? 'primary' : 'outline'} />
           <AppButton title="再解析" onPress={() => editor.setSelectedKey('RECEIPT_ANALYSIS_REPAIR')} variant={editor.selectedKey === 'RECEIPT_ANALYSIS_REPAIR' ? 'primary' : 'outline'} />
         </View> : null}
+        {editor.loadError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{editor.loadError}</Text>
+            <AppButton title="再読み込み" variant="outline" onPress={() => void editor.fetchPrompts()} />
+          </View>
+        ) : null}
         {editor.error ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{editor.error}</Text>
@@ -52,18 +65,19 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
             form={editor.form}
             isSaving={editor.isSaving}
             onFieldChange={editor.updateFormField}
-            onCancel={editor.cancelForm}
+            onCancel={() => guard(editor.cancelForm)}
             onSave={(mode) => void editor.handleSave(mode)}
           />
-        ) : (
+        ) : !editor.loadError ? (
           <PromptEditorList
             templates={editor.templates}
+            disabled={editor.isMutating}
             onCreate={editor.openCreateForm}
             onEdit={editor.openEditForm}
             onActivate={(id) => void editor.handleActivate(id)}
             onDelete={editor.handleDelete}
           />
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );

@@ -3,13 +3,14 @@ import multer from 'multer';
 import { authMiddleware } from '../middleware/authMiddleware';
 import { restoreTenantContextMiddleware, tenantMiddleware } from '../middleware/tenantMiddleware';
 import { validate } from '../middleware/validate';
-import { deactivateProductClassificationLearningDataSchema, manualReceiptSchema, productClassificationCorrectionSchema, uploadReceiptSchema } from '../schemas/receiptSchema';
+import { deactivateProductClassificationLearningDataSchema, manualReceiptSchema, productClassificationCorrectionSchema, receiptSplitsSchema, updateReceiptSchema, uploadReceiptSchema } from '../schemas/receiptSchema';
 import { isReceiptAnalysisMaintenanceMode } from '../config/receiptAnalysisMaintenance';
 import { AppError } from '../utils/appError';
 import { receiptUploadRateLimit } from '../middleware/rateLimitMiddleware';
 
 import {
   getReceipts,
+  getReceiptMonths,
   getReceipt,
   createReceipt,
   updateReceipt,
@@ -29,6 +30,7 @@ import {
   getDuplicateCandidates,
   getFamilyMembers,
   updateItemSplits,
+  updateReceiptSplits,
   uploadReceipt,
 } from '../controllers/receiptController';
 import { serveReceiptImage } from '../controllers/uploadController';
@@ -78,6 +80,7 @@ router.get('/product-classification/learning-data', getProductClassificationLear
 router.patch('/product-classification/learning-data/:type/:id/deactivate', validate(deactivateProductClassificationLearningDataSchema), deactivateProductClassificationLearningData);
 
 router.get('/receipts', getReceipts);
+router.get('/receipts/months', getReceiptMonths);
 router.get('/receipts/jobs', getReceiptJobs);
 router.delete('/receipts/jobs/:jobId', discardReceiptJob);
 router.post('/receipts/jobs/:jobId/retry', retryReceiptJob);
@@ -89,7 +92,8 @@ router.post('/receipts', validate(manualReceiptSchema), createReceipt);
 router.post('/receipts/duplicate-candidates', getDuplicateCandidates);
 router.get('/receipts/:id', getReceipt);
 router.delete('/receipts/:id', deleteReceipt);
-router.patch('/receipts/:id', updateReceipt);
+router.patch('/receipts/:id', validate(updateReceiptSchema), updateReceipt);
+router.put('/receipts/:id/splits', validate(receiptSplitsSchema), updateReceiptSplits);
 router.patch('/receipts/items/:id', updateItemCategory);
 router.patch(
   '/receipts/items/:itemId/product-classification',

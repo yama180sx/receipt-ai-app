@@ -40,7 +40,9 @@ export interface ParsedReceipt {
 }
 
 /** commit / saveParsedReceipt 入力 */
-export type ReceiptCommitPayload = ParsedReceipt;
+export type ReceiptCommitPayload = Omit<ParsedReceipt, 'items'> & {
+  items: Array<ParsedItem & { categoryManuallySelected?: boolean; selectedProductTypeId?: number }>;
+};
 
 /** 重複チェック read-only 判定用（部分データを許容） */
 export type ReceiptDuplicateCheckInput = {
@@ -57,4 +59,5 @@ export interface ReceiptCreateItemInput {
   price: number | string;
   quantity?: number | string;
   categoryId?: number | null;
+  productTypeId?: number;
 }

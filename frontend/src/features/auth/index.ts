@@ -7,4 +7,4 @@ export { MemberSelectStep } from './components/MemberSelectStep';
 export { PasswordStep } from './components/PasswordStep';
 export { TotpSetupStep } from './components/TotpSetupStep';
 export { TotpVerifyStep } from './components/TotpVerifyStep';
-export { authScreenStyles } from './styles/authScreenStyles';
+export { useAuthScreenStyles } from './styles/authScreenStyles';

@@ -1,12 +1,11 @@
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { AppBackButton, AppButton } from '../../../components/ui';
-import { colors } from '../../../theme/colors';
 import { screenLayout } from '../../../theme/screenLayout';
 import type { ReceiptScanFlow } from '../hooks/useReceiptScan';
 
-const c = colors;
-const s = colors.semantic.scan;
 
 type Props = {
   onCancel: () => void;
@@ -14,6 +13,7 @@ type Props = {
 };
 
 export function ReceiptScanHeader({ onCancel, scan }: Props) {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={[screenLayout.header, styles.headerScan]}>
       <AppBackButton onPress={onCancel} style={styles.headerBack} />
@@ -29,8 +29,12 @@ export function ReceiptScanHeader({ onCancel, scan }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const c = colors;
+  const s = colors.semantic.scan;
+  return StyleSheet.create({
   headerScan: { backgroundColor: c.surface, borderBottomColor: s.borderLight },
   headerTitleScan: { fontSize: 17, color: s.textTitle },
   headerBack: { minWidth: 50 },
 });
+};

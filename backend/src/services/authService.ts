@@ -20,6 +20,7 @@ import {
   findFamilyGroupByInviteCode,
   findMemberById,
   findMemberByIdWithFamily,
+  findMemberTotpStatus,
   findMembersByFamilyGroupId,
   saveMemberTotpSetup,
 } from '../repositories/memberRepository';
@@ -29,6 +30,12 @@ import {
   type TotpConfirmAccessDomain,
   toAuthMemberRecord,
 } from '../mappers/authMapper';
+
+export async function getTotpStatusForMember(memberId: number, familyGroupId: number) {
+  const status = await findMemberTotpStatus(memberId, familyGroupId);
+  if (!status) throw new AppError('メンバーが見つかりません。', 404);
+  return status;
+}
 
 type AuthMemberSource = AuthMemberRecord & {
   password_hash?: string | null;

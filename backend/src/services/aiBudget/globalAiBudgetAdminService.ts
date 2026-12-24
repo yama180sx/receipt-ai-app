@@ -5,9 +5,10 @@ import { getGlobalAiCostStats } from './globalAiCostService';
 import { createTestNotifications, validNotificationEmail } from './aiBudgetNotificationService';
 import { AiBudgetNotificationChannel } from '#prisma';
 import { listNotificationDeliveries } from '../../repositories/aiBudgetNotificationRepository';
+import { currentPacificMonth } from './budgetMonth';
 
 export async function getGlobalAiBudgetOverview() {
-  return { setting: await findGlobalAiBudgetSetting(), usage: await getGlobalAiCostStats() };
+  return { setting: await findGlobalAiBudgetSetting(), usage: await getGlobalAiCostStats(), currentMonth: currentPacificMonth() };
 }
 
 export async function getGlobalAiBudgetManagers() { return listGlobalAiBudgetManagers(); }

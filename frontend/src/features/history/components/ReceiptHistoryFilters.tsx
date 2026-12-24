@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { AppSelect, AppTextInput } from '../../../components/ui';
 import type { AppSelectOption } from '../../../components/ui/AppSelect';
-import { receiptHistoryStyles as styles } from '../styles/receiptHistoryStyles';
+import { useReceiptHistoryStyles } from '../styles/receiptHistoryStyles';
 
 type ReceiptHistoryFiltersProps = {
   isWide: boolean;
@@ -27,11 +27,13 @@ export function ReceiptHistoryFilters({
   onMonthChange,
   onMemberChange,
 }: ReceiptHistoryFiltersProps) {
+  const styles = useReceiptHistoryStyles();
   return (
     <View style={[styles.filterContainer, isWide ? styles.filterContainerWide : styles.filterContainerMobile]}>
       <View style={[styles.filterSelectWrap, isWide && styles.filterSelectWrapWide]}>
         <AppTextInput
           value={searchQuery}
+          accessibilityLabel="店舗名・商品名で検索"
           onChangeText={onSearchQueryChange}
           placeholder="店舗名・商品名で検索"
           autoCapitalize="none"
@@ -41,6 +43,7 @@ export function ReceiptHistoryFilters({
       <View style={[styles.filterSelectWrap, isWide && styles.filterSelectWrapWide]}>
         <AppSelect<string>
           selectedValue={selectedMonth}
+          accessibilityLabel="購入月"
           onValueChange={onMonthChange}
           options={monthSelectOptions}
           placeholder="全期間"
@@ -50,6 +53,7 @@ export function ReceiptHistoryFilters({
       <View style={[styles.filterSelectWrap, isWide && styles.filterSelectWrapWide]}>
         <AppSelect<string>
           selectedValue={selectedMember}
+          accessibilityLabel="購入したメンバー"
           onValueChange={onMemberChange}
           options={memberSelectOptions}
           placeholder="世帯全体"

@@ -1,3 +1,4 @@
+import { useProductTypes } from '../../../hooks/useProductTypes';
 import { useEffect, useMemo, useState } from 'react';
 import { receiptApi } from '../../../api/receiptApi';
 import type { DuplicateCandidate } from '../../../api/generated';
@@ -5,7 +6,7 @@ import type { ParsedReceiptItemInput } from '../../../types/receipt';
 import type { ReceiptScanInitialData } from '../../../types/receiptScan';
 import { showAlert } from '../../../utils/alertMessage';
 import { getApiErrorMessage, getApiErrorResponseData } from '../../../utils/apiError';
-import { useReceiptImageSource } from '../../../utils/receiptImageSource';
+import { useReceiptImageSourceState } from '../../../utils/receiptImageSource';
 import { isValidReceiptDate, resolveReviewButton } from '../utils/receiptReviewButton';
 
 type ReceiptFormData = ReceiptScanInitialData['parsedData'] & {
@@ -25,6 +26,7 @@ export function useReceiptScan({
   onSuccess,
   onCancel,
 }: UseReceiptScanOptions) {
+  const productTypeOptions = useProductTypes();
   const [loading, setLoading] = useState(false);
   const [totalOverride, setTotalOverride] = useState(() => initialData.parsedData.totalAmount == null ? '' : String(initialData.parsedData.totalAmount));
   const [candidates, setCandidates] = useState<DuplicateCandidate[] | null>(null);
@@ -32,6 +34,14 @@ export function useReceiptScan({
     ...initialData.parsedData,
     taxAmount: initialData.parsedData.taxAmount ?? '0',
   });
+  const originalReceiptData = useMemo<ReceiptFormData>(() => ({
+    ...initialData.parsedData,
+    taxAmount: initialData.parsedData.taxAmount ?? '0',
+  }), [initialData]);
+  const originalTotalOverride = initialData.parsedData.totalAmount == null ? '' : String(initialData.parsedData.totalAmount);
+  const isDirty = useMemo(() => (
+    JSON.stringify(receiptData) !== JSON.stringify(originalReceiptData) || totalOverride !== originalTotalOverride
+  ), [originalReceiptData, originalTotalOverride, receiptData, totalOverride]);
   const [lookup, setLookup] = useState<{ key: string; status: 'ready' | 'error'; count: number }>({ key: '', status: 'ready', count: 0 });
   const [lookupAttempt, setLookupAttempt] = useState(0);
 
@@ -40,7 +50,8 @@ export function useReceiptScan({
     [categories]
   );
 
-  const imageSource = useReceiptImageSource(initialData.imagePath);
+  const image = useReceiptImageSourceState(initialData.imagePath);
+  const imageSource = image.source;
 
   const calculatedTotal = useMemo(() => {
     const itemsTotal = receiptData.items.reduce((sum, item) => {
@@ -62,8 +73,10 @@ export function useReceiptScan({
     return { storeName, storePhoneNumber, purchaseDate, totalAmount };
   }, [receiptData.storeName, receiptData.storePhoneNumber, receiptData.purchaseDate, receiptData.totalAmount, totalOverride, calculatedTotal]);
   const lookupKey = lookupInput ? JSON.stringify(lookupInput) : '';
+  const lookupCurrent = lookup.key === lookupKey;
   useEffect(() => {
-    if (!lookupInput) return undefined;
+    if (!lookupInput || (lookup.key === lookupKey && lookup.status === 'ready')) return undefined;
+    setLookup((current) => current.key === lookupKey ? current : { key: lookupKey, status: 'error', count: 0 });
     let cancelled = false;
     const timer = setTimeout(() => {
       receiptApi.findDuplicateCandidates(lookupInput).then((result) => {
@@ -73,19 +86,29 @@ export function useReceiptScan({
       });
     }, 500);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [lookupKey, lookupAttempt]);
-  const reviewButton = resolveReviewButton(lookupKey, lookup);
+  }, [lookupKey, lookupAttempt, lookupInput, lookup.key, lookup.status]);
+  const reviewButton = !lookupInput
+    ? { pending: false, failed: false, label: '入力内容を確認' }
+    : !lookupCurrent
+      ? { pending: true, failed: false, label: '重複を確認中' }
+      : resolveReviewButton(lookupKey, lookup);
   const lookupPending = reviewButton.pending;
   const lookupFailed = reviewButton.failed;
 
-  const updateItem = (
-    index: number,
-    key: keyof ParsedReceiptItemInput,
-    value: ParsedReceiptItemInput[keyof ParsedReceiptItemInput]
-  ) => {
-    const newItems = [...receiptData.items];
-    newItems[index] = { ...newItems[index], [key]: value };
-    setReceiptData({ ...receiptData, items: newItems });
+  const updateItem = <Key extends keyof ParsedReceiptItemInput>(index: number, key: Key, value: ParsedReceiptItemInput[Key]) => {
+    setReceiptData((current) => ({
+      ...current,
+      items: current.items.map((item, itemIndex) => itemIndex === index
+        ? { ...item, [key]: value, ...(key === 'categoryId' ? { categoryManuallySelected: true } : {}) }
+        : item),
+    }));
+  };
+
+  const applyCategoryToAll = (categoryId: number) => {
+    setReceiptData((current) => ({
+      ...current,
+      items: current.items.map((item) => ({ ...item, categoryId, categoryManuallySelected: true })),
+    }));
   };
 
   const removeItem = (index: number) => {
@@ -109,6 +132,14 @@ export function useReceiptScan({
       showAlert('購入日時を確認してください', '実在する日付を YYYY-MM-DD または YYYY-MM-DD HH:mm の形式で入力してください。');
       return;
     }
+    if (receiptData.items.some((item) => !item.name.trim() || !String(item.price).trim() || !String(item.quantity).trim() || !Number.isFinite(Number(item.price)) || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0)) {
+      showAlert('明細を確認してください', '商品名、単価、数量を確認してください。');
+      return;
+    }
+    if (!String(receiptData.taxAmount).trim() || !Number.isFinite(Number(receiptData.taxAmount)) || Number(receiptData.taxAmount) < 0) {
+      showAlert('外税を確認してください', '0円以上の外税を入力してください。');
+      return;
+    }
     if ((receiptData.totalAmount == null || !Number.isFinite(Number(receiptData.totalAmount))) && totalOverride.trim() === '') {
       showAlert('合計金額を確認してください', 'レシートの合計金額を入力してください。');
       return;
@@ -117,15 +148,16 @@ export function useReceiptScan({
     try {
       const totalAmount = totalOverride.trim() === '' ? calculatedTotal : Number(totalOverride);
       if (!Number.isFinite(totalAmount) || !Number.isInteger(totalAmount) || totalAmount < 0) { showAlert('金額を確認してください', '正しい合計金額を入力してください。'); return; }
-      if (!reviewed) {
+      if (reviewed === undefined) {
         const result = await receiptApi.findDuplicateCandidates({
           storeName: receiptData.storeName,
           storePhoneNumber: receiptData.storePhoneNumber?.trim() || null,
           purchaseDate: receiptData.purchaseDate,
           totalAmount,
         });
-        if (result.hasMore) { showAlert('候補が多すぎます', '履歴で確認してください。'); return; }
-        if (result.candidates.length) { setCandidates(result.candidates); return; }
+        if (result.hasMore) { setCandidates(null); showAlert('候補が多すぎます', '履歴で確認してください。'); return; }
+        setCandidates(result.candidates);
+        if (result.candidates.length) return;
       }
       const payload = {
         jobId: initialData.jobId,
@@ -136,7 +168,9 @@ export function useReceiptScan({
           totalAmount,
           taxAmount: parseFloat(String(receiptData.taxAmount)) || 0,
           items: receiptData.items.map((item) => ({
-            ...item,
+            name: item.name,
+            selectedProductTypeId: item.selectedProductTypeId,
+            categoryManuallySelected: item.categoryManuallySelected,
             price: parseFloat(String(item.price)) || 0,
             quantity: parseFloat(String(item.quantity)) || 0,
             categoryId: item.categoryId ? Number(item.categoryId) : null,
@@ -171,11 +205,16 @@ export function useReceiptScan({
   };
 
   return {
+    ...productTypeOptions,
     loading,
+    isDirty,
     receiptData,
     setReceiptData,
     categorySelectOptions,
     imageSource,
+    imageLoading: image.loading,
+    imageAvailable: Boolean(initialData.imagePath),
+    retryImage: image.retry,
     calculatedTotal,
     totalOverride,
     setTotalOverride,
@@ -183,12 +222,13 @@ export function useReceiptScan({
     closeCandidates: () => setCandidates(null),
     confirmCandidates: () => { if (candidates) { const ids = candidates.map((candidate) => candidate.id); setCandidates(null); void handleCommit(ids); } },
     updateItem,
+    applyCategoryToAll,
     removeItem,
     addItem,
     handleCommit,
     lookupPending,
     lookupFailed,
-    showDuplicate: Boolean(lookupKey) && !lookupPending && !lookupFailed && lookup.count > 0,
+    showDuplicate: Boolean(lookupKey) && lookupCurrent && !lookupPending && !lookupFailed && lookup.count > 0,
     submitLabel: reviewButton.label,
     handleSubmit: () => {
       if (lookupPending) return;

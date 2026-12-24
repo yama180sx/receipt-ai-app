@@ -1,6 +1,17 @@
 import { ClassificationCorrectionScope, ProductTypeStatus } from '#prisma';
 import { z } from 'zod';
 
+export const receiptSplitsSchema = z.object({
+  items: z.array(z.object({
+    itemId: z.number().int().positive(),
+    splits: z.array(z.object({
+      familyMemberId: z.number().int().positive(),
+      ratio: z.number().finite().nonnegative().optional(),
+      amount: z.number().finite().nonnegative().optional(),
+    })),
+  })).min(1),
+});
+
 /**
  * 1. レシート明細（Item）のバリデーション
  */
@@ -9,6 +20,28 @@ export const receiptItemSchema = z.object({
   price: z.coerce.number(),
   quantity: z.coerce.number().default(1),
   categoryId: z.coerce.number().int().nullable().optional(),
+  productTypeId: z.number().int().positive().optional(),
+});
+
+const receiptEditItemSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string().trim().min(1),
+  price: z.number().finite(),
+  quantity: z.number().finite().positive(),
+  categoryId: z.number().int().positive().nullable().optional(),
+  productTypeId: z.number().int().positive().optional(),
+  productTypeScope: z.enum(['item_only', 'same_ocr_name']).optional(),
+  splits: z.array(z.object({ familyMemberId: z.number().int().positive(), amount: z.number().int().nonnegative() })).optional(),
+});
+
+export const updateReceiptSchema = z.object({
+  date: z.string().min(1).optional(),
+  storeName: z.string().trim().min(1).optional(),
+  storePhoneNumber: z.string().nullable().optional(),
+  taxAmount: z.number().finite().nonnegative().optional(),
+  items: z.array(receiptEditItemSchema).optional(),
+  newItems: z.array(receiptEditItemSchema.omit({ id: true, splits: true, productTypeScope: true })).optional(),
+  deletedItemIds: z.array(z.number().int().positive()).optional(),
 });
 
 /**
@@ -45,6 +78,7 @@ const reclassificationStatusMap = {
 
 export const productClassificationReclassificationSchema = z
   .object({
+    requestId: z.string().min(16).max(128).regex(/^[a-zA-Z0-9_-]+$/).optional(),
     statuses: z.array(z.enum(['unclassified', 'needs_review'])).min(1).max(2).optional(),
     startDate: z.coerce.date().optional(),
     endDate: z.coerce.date().optional(),
@@ -107,6 +141,7 @@ export const createReceiptSchema = z.object({
 export const manualReceiptSchema = z.object({
   memberId: z.coerce.number().int().positive().optional(),
   storeName: z.string().trim().min(1, '店舗名は必須です'),
+  storePhoneNumber: z.string().trim().nullable().optional(),
   date: z.string().trim().min(1, '購入日は必須です'),
   items: z.array(receiptItemSchema).min(1, '明細が必要です'),
 });

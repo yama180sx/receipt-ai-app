@@ -42,4 +42,10 @@ describe('validateSettlementTransferForm', () => {
     });
     expect(errors.amount).toBeDefined();
   });
+
+  it('rejects decimals and reports amount and member errors together', () => {
+    const errors = validateSettlementTransferForm({ transferFrom: 1, transferTo: 1, transferAmount: '1.5' });
+    expect(errors.to).toBeDefined();
+    expect(errors.amount).toBeDefined();
+  });
 });

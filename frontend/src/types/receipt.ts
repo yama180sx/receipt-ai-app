@@ -36,6 +36,8 @@ export interface ParsedReceiptItemInput {
   price: number | string;
   quantity: number | string;
   categoryId: number | null;
+  categoryManuallySelected?: boolean;
+  selectedProductTypeId?: number;
   productTypeId?: number | null;
   productTypeName?: string | null;
   productTypeStatus?: string;

@@ -1,19 +1,27 @@
 import React, { useEffect } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AppBackButton } from '../components/ui';
+import { AppBackButton, AppButton } from '../components/ui';
 import { useAppSessionContext } from '../features/app/contexts/AppSessionContext';
 import { ManualReceiptForm, useManualReceipt } from '../features/manualReceipt';
 import { colors } from '../theme/colors';
 import { screenLayout } from '../theme/screenLayout';
 import { showAlert } from '../utils/alertMessage';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
+import { useThemedLayout } from '../hooks/useThemedLayout';
+import { useThemeColors } from '../hooks/useThemeColors';
 
 type Props = { onBack: () => void; onDenied: () => void };
 
 export function ManualReceiptScreen({ onBack, onDenied }: Props) {
   const { currentUserRole } = useAppSessionContext();
-  const form = useManualReceipt(onBack);
+  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard();
+  const form = useManualReceipt(() => allowNavigationAfterSave(onBack));
+  const { screen } = useThemedLayout();
+  const c = useThemeColors();
   const isAdmin = currentUserRole === 'ADMIN';
+
+  useEffect(() => onEditStateChange(form.isDirty, form.isSaving), [form.isDirty, form.isSaving, onEditStateChange]);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -23,18 +31,19 @@ export function ManualReceiptScreen({ onBack, onDenied }: Props) {
   }, [isAdmin, onDenied]);
 
   if (!isAdmin || form.isLoading) {
-    return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
+    return <View style={styles.center}><ActivityIndicator size="large" color={c.link} /></View>;
   }
 
   return (
-    <View style={screenLayout.container}>
-      <View style={screenLayout.header}>
-        <AppBackButton onPress={onBack} />
-        <Text style={screenLayout.headerTitle}>手動レシート登録</Text>
+    <View style={screen.container}>
+      <View style={screen.header}>
+        <AppBackButton onPress={() => guardNavigation(onBack)} />
+        <Text style={screen.headerTitle}>手動レシート登録</Text>
         <View style={styles.headerSpacer} />
       </View>
       <ScrollView contentContainerStyle={screenLayout.scrollContent} keyboardShouldPersistTaps="handled">
-        <Text style={styles.description}>AI解析を使わず、選択した世帯メンバーのレシートを手入力で登録します。</Text>
+        <Text style={[styles.description, { color: c.text.muted }]}>AI解析を使わず、選択した世帯メンバーのレシートを手入力で登録します。</Text>
+        {form.memberLoadError ? <View style={screenLayout.scrollContent}><Text style={{ color: c.text.main }}>メンバーを取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void form.loadMembers()} /></View> : null}
         <ManualReceiptForm form={form} />
       </ScrollView>
     </View>

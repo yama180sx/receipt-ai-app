@@ -13,6 +13,14 @@ const members = [
 ];
 
 describe('settlementAggregation', () => {
+  it('按分のない値引きを支払者の負担として精算し、ほかの按分を維持する', () => {
+    const result = computeSettlementMemberSummaries(members, [{ memberId: 1, items: [
+      { price: 100, quantity: 1, splits: [{ familyMemberId: 1, amount: 50 }, { familyMemberId: 2, amount: 50 }] },
+      { price: -20, quantity: 1, splits: [] },
+    ] }], []);
+    expect(result.find((member) => member.memberId === 1)).toMatchObject({ totalPaid: 80, totalOwed: 30, balance: 50 });
+    expect(result.find((member) => member.memberId === 2)).toMatchObject({ totalPaid: 0, totalOwed: 50, balance: -50 });
+  });
   it('assigns implicit default owed to payer when item has no splits', () => {
     const stats = initMemberStats(members);
     aggregateReceiptsIntoStats(stats, [

@@ -1,16 +1,22 @@
 /** Core palette (Tailwind/Slate系 — メイン画面) */
 const palette = {
-  primary: '#2563eb',
+  primary: '#245ce5',
+  link: '#245ce5',
   secondary: '#64748b',
   accent: '#f59e0b',
-  background: '#f8fafc',
+  background: '#f6f7f8',
   surface: '#ffffff',
   error: '#ef4444',
   success: '#10b981',
-  border: '#e2e8f0',
+  successButton: '#17694d',
+  failureBadge: '#dc2626',
+  queuedBadge: '#475569',
+  readyBadge: '#047857',
+  duplicateBadge: '#92400e',
+  border: '#dce2e8',
   text: {
-    main: '#0f172a',
-    muted: '#64748b',
+    main: '#17202d',
+    muted: '#526274',
     inverse: '#ffffff',
   },
 } as const;
@@ -29,12 +35,12 @@ const semantic = {
   surplus: {
     bg: '#f0fdf4',
     border: '#bbf7d0',
-    text: '#16a34a',
+    text: '#15803d',
   },
   deficit: {
     bg: '#fef2f2',
     border: '#fecaca',
-    text: '#dc2626',
+    text: '#b91c1c',
   },
   warning: {
     bg: '#fffbeb',
@@ -47,10 +53,10 @@ const semantic = {
     headerBg: '#f8f9fa',
   },
   active: {
-    bg: '#f0f7ff',
+    bg: '#edf3fa',
   },
   settled: {
-    badgeBg: '#94a3b8',
+    badgeBg: '#475569',
     border: '#cbd5e1',
     bg: '#f8fafc',
   },

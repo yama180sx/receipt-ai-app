@@ -3,6 +3,7 @@ import { Modal, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { modalStyles } from '../../theme/modalStyles';
 import { AppModalCloseButton } from './AppModalCloseButton';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export type AppModalVariant = 'dialog' | 'sheet';
 
@@ -20,14 +21,15 @@ export interface AppModalProps {
   sheetPresentation?: AppModalSheetPresentation;
 }
 
-const SheetHeader: React.FC<{ title: string; onClose: () => void }> = ({ title, onClose }) => (
-  <View style={modalStyles.sheetHeader}>
-    <Text style={modalStyles.sheetHeaderTitle} numberOfLines={1}>
+const SheetHeader: React.FC<{ title: string; onClose: () => void }> = ({ title, onClose }) => {
+  const c = useThemeColors();
+  return <View style={[modalStyles.sheetHeader, { backgroundColor: c.surface, borderColor: c.border }]}>
+    <Text style={[modalStyles.sheetHeaderTitle, { color: c.text.main }]} numberOfLines={1}>
       {title}
     </Text>
     <AppModalCloseButton onPress={onClose} />
   </View>
-);
+  };
 
 /** dialog: 中央ダイアログ（送金記録等） / sheet: レシート詳細等 */
 export const AppModal: React.FC<AppModalProps> = ({
@@ -40,6 +42,7 @@ export const AppModal: React.FC<AppModalProps> = ({
   footer,
   sheetPresentation = 'fullscreen',
 }) => {
+  const c = useThemeColors();
   if (variant === 'dialog') {
     return (
       <Modal
@@ -49,10 +52,10 @@ export const AppModal: React.FC<AppModalProps> = ({
         onRequestClose={onRequestClose}
       >
         <View style={modalStyles.overlay}>
-          <View style={modalStyles.dialog}>
-            <Text style={modalStyles.title}>{title}</Text>
+          <View style={[modalStyles.dialog, { backgroundColor: c.surface }]}>
+            <Text style={[modalStyles.title, { color: c.text.main }]}>{title}</Text>
             {description ? (
-              <Text style={modalStyles.description}>{description}</Text>
+              <Text style={[modalStyles.description, { color: c.text.muted }]}>{description}</Text>
             ) : null}
             {children}
             {footer ? <View style={modalStyles.footer}>{footer}</View> : null}
@@ -73,13 +76,13 @@ export const AppModal: React.FC<AppModalProps> = ({
     >
       {isWideSheet ? (
         <View style={modalStyles.sheetOverlay}>
-          <SafeAreaView style={modalStyles.sheetWide}>
+          <SafeAreaView style={[modalStyles.sheetWide, { backgroundColor: c.background }]}>
             <SheetHeader title={title} onClose={onRequestClose} />
             <View style={modalStyles.sheetBody}>{children}</View>
           </SafeAreaView>
         </View>
       ) : (
-        <SafeAreaView style={modalStyles.sheetContainer}>
+        <SafeAreaView style={[modalStyles.sheetContainer, { backgroundColor: c.background }]}>
           <SheetHeader title={title} onClose={onRequestClose} />
           <View style={modalStyles.sheetBody}>{children}</View>
         </SafeAreaView>

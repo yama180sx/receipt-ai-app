@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, ViewStyle, StyleProp } from 'react-native';
 import { BUTTON_LABELS } from '../../constants/buttonLabels';
 import { theme } from '../../theme';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export interface AppModalCloseButtonProps {
   onPress: () => void;
@@ -17,7 +18,9 @@ export const AppModalCloseButton: React.FC<AppModalCloseButtonProps> = ({
   onPress,
   accessibilityLabel = BUTTON_LABELS.close,
   style,
-}) => (
+}) => {
+  const c = useThemeColors();
+  return (
   <TouchableOpacity
     onPress={onPress}
     style={[styles.wrap, style]}
@@ -25,11 +28,12 @@ export const AppModalCloseButton: React.FC<AppModalCloseButtonProps> = ({
     accessibilityRole="button"
     accessibilityLabel={accessibilityLabel}
   >
-    <Text style={styles.icon} accessible={false}>
+    <Text style={[styles.icon, { color: c.text.muted }]} accessible={false}>
       {BUTTON_LABELS.closeIcon}
     </Text>
   </TouchableOpacity>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   wrap: {

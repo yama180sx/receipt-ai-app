@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyRemainderToFirst,
+  applyCascadePercentToItems,
   buildInitialSplits,
   parseNonNegativeInt,
   parsePercentInt,
+  getSplitEditableItems,
+  getNegativeItemMemberIds,
   splitAmountEqually,
   sumMemberAmountsAcrossItems,
   updateItemAmount,
@@ -17,6 +20,29 @@ const members = [
 ];
 
 describe('splitEditorMutations', () => {
+  it('値引きを送信対象から除き、既存の支払者負担を維持する', () => {
+    const receipt: ReceiptForSplitEditor = { id: 1, memberId: 1, items: [
+      { id: 10, name: '商品', price: 100, quantity: 1, splits: [] },
+      { id: 11, name: '値引き', price: -20, quantity: 1, splits: [] },
+    ] };
+    const initial = buildInitialSplits(receipt, members);
+    expect(getSplitEditableItems(receipt.items).map((item) => item.id)).toEqual([10]);
+    expect(getNegativeItemMemberIds(receipt)).toEqual(new Set([1]));
+    expect(sumMemberAmountsAcrossItems(receipt.items, initial, 1)).toBe(80);
+    const changed = applyCascadePercentToItems(initial, receipt.items, 2, 50, 1, [1, 2]);
+    expect(changed[10]).toEqual({ 1: 50, 2: 50 });
+    expect(changed[11]).toEqual({ 1: -20, 2: 0 });
+    expect(sumMemberAmountsAcrossItems(receipt.items, changed, 1)).toBe(30);
+    expect(sumMemberAmountsAcrossItems(receipt.items, changed, 2)).toBe(50);
+  });
+
+  it('負額明細に既存の按分がある場合はその負担者を保護する', () => {
+    const receipt: ReceiptForSplitEditor = { id: 1, memberId: 1, items: [
+      { id: 11, price: -20, quantity: 1, splits: [{ familyMemberId: 2, amount: -20 }] },
+    ] };
+    expect(getNegativeItemMemberIds(receipt)).toEqual(new Set([2]));
+    expect(getSplitEditableItems(receipt.items)).toHaveLength(0);
+  });
   it('parseNonNegativeInt strips non-digits and clamps to max', () => {
     expect(parseNonNegativeInt('12a3', 100)).toBe(100);
     expect(parseNonNegativeInt('', 50)).toBe(0);

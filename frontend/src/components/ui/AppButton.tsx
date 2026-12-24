@@ -9,6 +9,7 @@ import {
   TextStyle,
 } from 'react-native';
 import { theme } from '../../theme';
+import { useThemeColors } from '../../hooks/useThemeColors';
 
 export type AppButtonVariant =
   | 'primary'
@@ -28,6 +29,7 @@ export interface AppButtonProps {
   size?: AppButtonSize;
   disabled?: boolean;
   loading?: boolean;
+  selected?: boolean;
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
@@ -45,8 +47,7 @@ const FONT_SIZES: Record<AppButtonSize, number> = {
   lg: 16,
 };
 
-function getVariantStyle(variant: AppButtonVariant): { container: ViewStyle; text: TextStyle } {
-  const c = theme.colors;
+function getVariantStyle(variant: AppButtonVariant, c: ReturnType<typeof useThemeColors>): { container: ViewStyle; text: TextStyle } {
   const adm = c.semantic.admin;
 
   switch (variant) {
@@ -57,7 +58,7 @@ function getVariantStyle(variant: AppButtonVariant): { container: ViewStyle; tex
       };
     case 'success':
       return {
-        container: { backgroundColor: adm.success, borderWidth: 0 },
+        container: { backgroundColor: c.successButton, borderWidth: 0 },
         text: { color: c.text.inverse },
       };
     case 'secondary':
@@ -67,8 +68,8 @@ function getVariantStyle(variant: AppButtonVariant): { container: ViewStyle; tex
       };
     case 'outline':
       return {
-        container: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.primary },
-        text: { color: c.primary },
+        container: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.link },
+        text: { color: c.link },
       };
     case 'danger':
       return {
@@ -77,7 +78,7 @@ function getVariantStyle(variant: AppButtonVariant): { container: ViewStyle; tex
       };
     case 'dangerFilled':
       return {
-        container: { backgroundColor: c.error, borderWidth: 0 },
+        container: { backgroundColor: c.failureBadge, borderWidth: 0 },
         text: { color: c.text.inverse },
       };
     case 'ghost':
@@ -100,17 +101,21 @@ export const AppButton: React.FC<AppButtonProps> = ({
   size = 'md',
   disabled = false,
   loading = false,
+  selected,
   fullWidth = false,
   style,
   textStyle,
 }) => {
   const isDisabled = disabled || loading;
-  const variantStyle = useMemo(() => getVariantStyle(variant), [variant]);
+  const c = useThemeColors();
+  const variantStyle = useMemo(() => getVariantStyle(variant, c), [variant, c]);
 
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading, ...(selected === undefined ? {} : { selected }) }}
       activeOpacity={0.7}
       style={[
         styles.base,

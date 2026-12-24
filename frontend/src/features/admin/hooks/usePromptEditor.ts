@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { adminApi, type PromptTemplate } from '../../../api';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
@@ -30,11 +30,16 @@ export function usePromptEditor() {
   const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [form, setForm] = useState<PromptEditorFormState>(emptyForm);
+  const [savedForm, setSavedForm] = useState<PromptEditorFormState>(emptyForm());
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isMutating, setIsMutating] = useState(false);
+  const mutationRef = useRef(false);
 
   const isFormVisible = editingTemplate !== null || isCreatingNew;
+  const isDirty = useMemo(() => isFormVisible && JSON.stringify(form) !== JSON.stringify(savedForm), [form, isFormVisible, savedForm]);
 
   const fetchPrompts = useCallback(async () => {
     setIsLoading(true);
@@ -42,8 +47,9 @@ export function usePromptEditor() {
     try {
       const response = await adminApi.listPrompts();
       setTemplates(response.data ?? []);
+      setLoadError(null);
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err));
+      setLoadError(getApiErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
@@ -55,11 +61,15 @@ export function usePromptEditor() {
 
   const handleActivate = useCallback(
     async (id: number) => {
+      if (mutationRef.current) return;
+      mutationRef.current = true; setIsMutating(true);
       try {
         await adminApi.activatePrompt(id);
         await fetchPrompts();
       } catch (err: unknown) {
         showAlert('エラー', getApiErrorMessage(err, 'デフォルトの切り替えに失敗しました。'));
+      } finally {
+        mutationRef.current = false; setIsMutating(false);
       }
     },
     [fetchPrompts]
@@ -68,11 +78,15 @@ export function usePromptEditor() {
   const handleDelete = useCallback(
     (id: number) => {
       const executeDelete = async () => {
+        if (mutationRef.current) return;
+        mutationRef.current = true; setIsMutating(true);
         try {
           await adminApi.deletePrompt(id);
           await fetchPrompts();
         } catch (err: unknown) {
           showAlert('エラー', getApiErrorMessage(err, '削除に失敗しました。'));
+        } finally {
+          mutationRef.current = false; setIsMutating(false);
         }
       };
 
@@ -87,23 +101,27 @@ export function usePromptEditor() {
   const openEditForm = useCallback((template: PromptTemplate) => {
     setEditingTemplate(template);
     setIsCreatingNew(false);
-    setForm({
+    const nextForm = {
       name: template.name || '',
       description: template.description || '',
       systemPrompt: template.systemPrompt,
       domainHints: template.domainHints
         ? JSON.stringify(template.domainHints, null, 2)
         : '',
-    });
+    };
+    setForm(nextForm);
+    setSavedForm(nextForm);
   }, []);
 
   const openCreateForm = useCallback(() => {
     setEditingTemplate(null);
     setIsCreatingNew(true);
-    setForm({
+    const nextForm = {
       ...emptyForm(),
       name: '新規プロンプト',
-    });
+    };
+    setForm(nextForm);
+    setSavedForm(nextForm);
   }, []);
 
   const cancelForm = useCallback(() => {
@@ -120,6 +138,7 @@ export function usePromptEditor() {
   );
 
   const handleSave = useCallback(async (mode: 'activate' | 'draft' | 'overwrite' = 'activate') => {
+    if (mutationRef.current) return;
     if (!form.systemPrompt.trim() || !form.name.trim()) {
       showAlert('入力エラー', '名前とシステムプロンプトは必須です。');
       return;
@@ -140,7 +159,7 @@ export function usePromptEditor() {
       }
     }
 
-    setIsSaving(true);
+    mutationRef.current = true; setIsSaving(true);
     setError(null);
 
     try {
@@ -168,11 +187,12 @@ export function usePromptEditor() {
 
       setEditingTemplate(null);
       setIsCreatingNew(false);
+      setSavedForm(form);
       await fetchPrompts();
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, '保存に失敗しました。'));
     } finally {
-      setIsSaving(false);
+      mutationRef.current = false; setIsSaving(false);
     }
   }, [editingTemplate, fetchPrompts, form, isCreatingNew, selectedKey]);
 
@@ -183,8 +203,12 @@ export function usePromptEditor() {
     form,
     isLoading,
     isSaving,
+    isMutating,
     error,
+    loadError,
+    fetchPrompts,
     isFormVisible,
+    isDirty,
     isCreatingNew,
     updateFormField,
     openEditForm,

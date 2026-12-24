@@ -17,8 +17,8 @@ export const statsApi = {
     return requireSuccessResponse<MonthlyStatsData>('/stats/monthly', res?.data);
   },
 
-  async getAdvancedStats(): Promise<ApiSuccessResponse<AdvancedStatsData>> {
-    const res = await apiClient.get('/stats/advanced');
+  async getAdvancedStats(range?: { month: string; months: number }): Promise<ApiSuccessResponse<AdvancedStatsData>> {
+    const res = await apiClient.get('/stats/advanced', { params: range });
     return requireSuccessResponse<AdvancedStatsData>('/stats/advanced', res?.data);
   },
 

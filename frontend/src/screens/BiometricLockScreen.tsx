@@ -6,9 +6,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { authScreenStyles } from '../features/auth';
+import { useAuthScreenStyles } from '../features/auth';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { authenticateWithBiometric } from '../services/biometricService';
-import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
 type Props = {
@@ -18,6 +18,8 @@ type Props = {
 };
 
 export function BiometricLockScreen({ memberName, onUnlocked, onUsePassword }: Props) {
+  const authScreenStyles = useAuthScreenStyles();
+  const colors = useThemeColors();
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -43,8 +45,10 @@ export function BiometricLockScreen({ memberName, onUnlocked, onUsePassword }: P
   }, [tryUnlock]);
 
   return (
-    <View style={styles.container}>
-      <Text style={authScreenStyles.title}>ロック中</Text>
+    <View style={[authScreenStyles.container, styles.container]}>
+      <View style={authScreenStyles.content}>
+      <Text style={authScreenStyles.title}>おかえりなさい</Text>
+      <View style={authScreenStyles.panel}>
       {memberName ? (
         <Text style={authScreenStyles.subtitle}>{memberName} としてログイン済み</Text>
       ) : (
@@ -52,35 +56,35 @@ export function BiometricLockScreen({ memberName, onUnlocked, onUsePassword }: P
       )}
 
       {isAuthenticating ? (
-        <ActivityIndicator size="large" color={colors.text.inverse} style={styles.spinner} />
+        <ActivityIndicator size="large" color={colors.link} style={styles.spinner} />
       ) : (
-        <TouchableOpacity style={authScreenStyles.primaryButton} onPress={tryUnlock}>
-          <Text style={[authScreenStyles.primaryButtonText, { color: colors.primary }]}>生体認証で解除</Text>
+        <TouchableOpacity style={authScreenStyles.primaryButton} onPress={tryUnlock} accessibilityRole="button">
+          <Text style={authScreenStyles.primaryButtonText}>顔・指紋でロック解除</Text>
         </TouchableOpacity>
       )}
 
-      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+      {errorMessage ? <Text style={[styles.error, { color: colors.semantic.deficit.text }]}>{errorMessage}</Text> : null}
 
-      <TouchableOpacity style={authScreenStyles.linkButton} onPress={onUsePassword} disabled={isAuthenticating}>
+      <TouchableOpacity style={authScreenStyles.linkButton} onPress={onUsePassword} disabled={isAuthenticating} accessibilityRole="button">
         <Text style={authScreenStyles.linkButtonText}>パスワードでログイン</Text>
       </TouchableOpacity>
+      <Text style={authScreenStyles.helper}>認証情報は端末のOSで確認されます。</Text>
+      </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    ...authScreenStyles.container,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.primary,
     padding: spacing.xl + spacing.sm,
   },
   spinner: {
     marginVertical: spacing.lg,
   },
   error: {
-    color: 'rgba(255, 204, 204, 1)',
     fontSize: 14,
     textAlign: 'center',
     marginBottom: spacing.md - 4,

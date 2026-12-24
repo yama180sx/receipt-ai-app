@@ -1,80 +1,49 @@
-import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { borderRadius } from '../../../theme/radii';
 import { screenLayout } from '../../../theme/screenLayout';
 import { spacing } from '../../../theme/spacing';
 import { typography } from '../../../theme/typography';
 
-/** Issue #100-9 (#433): ホーム画面の固有スタイル（screenLayout / cardStyles 準拠） */
-export const homeScreenStyles = StyleSheet.create({
-  container: screenLayout.container,
-  scrollContent: {
-    ...screenLayout.scrollContent,
-    paddingBottom: 40,
-  },
+const createHomeScreenStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
+  container: { ...screenLayout.container, backgroundColor: colors.background },
+  scrollContent: { padding: spacing.md },
+  wideScrollContent: Platform.select<ViewStyle>({
+    web: screenLayout.scrollContent,
+    default: { ...screenLayout.scrollContent, width: '100%', maxWidth: 1160, alignSelf: 'center' },
+  }),
+  dashboardColumns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
+  dashboardMain: { flex: 3, minWidth: 0 },
+  dashboardAside: { flex: 2, minWidth: 0 },
   header: {
-    marginBottom: spacing.lg,
-    marginTop: spacing.md,
+    gap: spacing.xs,
+    marginBottom: spacing.md,
   },
   headerDev: {
     borderLeftWidth: 4,
     borderLeftColor: '#b45309',
     paddingLeft: spacing.sm,
   },
-  headerSubtitle: {
-    ...typography.caption,
-    color: colors.text.muted,
-    letterSpacing: 0.5,
-  },
-  headerTitle: {
-    ...typography.h1,
-    color: colors.text.main,
-    marginTop: spacing.xs,
-  },
+  headerSubtitle: { ...typography.caption, color: colors.text.muted },
+  headerTitle: { ...typography.h1, color: colors.text.main },
   summaryCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    padding: spacing.xl,
-    marginBottom: spacing.lg,
-    elevation: 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.xs,
   },
-  summaryLabel: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  summaryAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    marginTop: 5,
-  },
-  summarySymbol: {
-    color: colors.text.inverse,
-    fontSize: 20,
-    marginRight: spacing.xs,
-    fontWeight: 'bold',
-  },
-  summaryAmount: {
-    color: colors.text.inverse,
-    fontSize: 36,
-    fontWeight: 'bold',
-  },
-  summaryDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    marginVertical: spacing.md,
-  },
-  summaryLinkButton: {
-    alignSelf: 'flex-end',
-    marginTop: spacing.xs,
-    backgroundColor: 'transparent',
-    borderColor: 'rgba(255,255,255,0.7)',
-  },
-  summaryLinkText: {
-    color: colors.text.inverse,
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  summaryLabel: { ...typography.label, color: colors.text.muted },
+  summaryAmountRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing.xs },
+  summarySymbol: { ...typography.h2, color: colors.text.main },
+  summaryAmount: { color: colors.text.main, fontSize: 30, fontWeight: '700' },
+  summaryFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  summaryLinkButton: { minHeight: 44, marginLeft: 'auto', backgroundColor: colors.surface },
+  retryButton: { alignSelf: 'flex-start', marginTop: spacing.sm },
   acceptanceBanner: {
     backgroundColor: colors.semantic.surplus.bg,
     borderRadius: borderRadius.md,
@@ -83,145 +52,60 @@ export const homeScreenStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.semantic.surplus.border,
   },
-  acceptanceBannerText: {
-    color: colors.semantic.surplus.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  acceptanceBannerText: { ...typography.label, color: colors.semantic.surplus.text },
   captureButton: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primary,
     borderRadius: borderRadius.lg,
-    padding: spacing.lg,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.lg,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    borderStyle: 'dashed',
+    gap: spacing.sm,
+    minHeight: 56,
   },
-  captureButtonBody: {
-    flex: 1,
-  },
+  captureHelper: { ...typography.caption, color: colors.text.muted, textAlign: 'center', marginTop: spacing.xs, marginBottom: spacing.md },
+  captureButtonBody: { flex: 1 },
   iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.primary,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: spacing.md,
   },
-  captureButtonText: {
-    ...typography.h2,
-    color: colors.primary,
-  },
-  captureSubText: {
-    fontSize: 12,
-    color: colors.text.muted,
-    marginTop: spacing.xs,
-  },
+  captureButtonText: { ...typography.button, color: colors.text.inverse },
+  captureSubText: { fontSize: 12, color: colors.text.inverse, marginTop: spacing.xs },
   captureCountBadge: {
     minWidth: 28,
-    height: 28,
+    minHeight: 28,
     borderRadius: 14,
-    backgroundColor: colors.primary,
+    backgroundColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
   },
-  captureCountBadgeText: {
-    color: colors.text.inverse,
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  captureCountBadgeText: { color: colors.text.inverse, fontSize: 12, fontWeight: '700' },
   traySection: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
+    gap: spacing.xs,
   },
-  traySectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
-  trayOpenLink: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  gridCountBadge: {
-    minWidth: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  gridCountBadgeText: {
-    color: colors.text.inverse,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  gridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  gridCard: {
-    flexGrow: 1,
-    minWidth: 100,
-    flexBasis: '30%',
-  },
-  gridEmoji: {
-    fontSize: 28,
-  },
-  section: {
-    marginTop: spacing.lg,
-  },
-  sectionTitle: {
-    ...typography.h2,
-    color: colors.text.main,
-    marginBottom: spacing.sm,
-  },
-  settingsIconWrapper: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  latestCard: {
-    marginBottom: 0,
-  },
-  latestCardEmpty: {
-    marginBottom: 0,
-    justifyContent: 'center',
-  },
-  amountText: {
-    ...typography.h2,
-    color: colors.primary,
-    fontWeight: 'bold',
-  },
-  dateText: {
-    ...typography.caption,
-    color: colors.text.muted,
-  },
-  sourcePickerActions: {
-    gap: 10,
-    width: '100%',
-  },
-  loadingIndicator: {
-    marginTop: 10,
-  },
-  adminListItem: {
-    backgroundColor: colors.semantic.icon.adminSettings,
-  },
+  trayError: { gap: spacing.sm, alignItems: 'flex-start' },
+  sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: spacing.sm },
+  sectionTitle: { ...typography.h2, color: colors.text.main, flexShrink: 1 },
+  sectionAction: { minHeight: 44, justifyContent: 'center', marginLeft: 'auto' },
+  sectionLink: { ...typography.label, color: colors.link },
+  recentSection: { gap: spacing.xs },
+  amountText: { ...typography.label, color: colors.link, fontWeight: '700' },
+  detailText: { ...typography.caption, color: colors.text.muted },
+  sourcePickerActions: { gap: 10, width: '100%' },
 });
+
+export function useHomeScreenStyles() {
+  return useThemedStyles(createHomeScreenStyles).styles;
+}

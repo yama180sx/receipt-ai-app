@@ -1,0 +1,160 @@
+ID	対象	観点	状態	根拠・結果	修正対象
+C01	共通ナビ・遷移・権限	横断	確認済	PrimaryNavigation・AppGroupLayout・OtherScreen：主要メニュー、画面幅による配置、認証と管理者入口を確認。キーボード表示時は未対応候補。	共通ナビ：キーボード表示時
+C02	共通デザイン・レスポンシブ	横断	確認済	useThemedLayout・useThemedStyles・PrimaryNavigation・各画面：共通テーマ、幅別配置と発見した画面差分を照合。色・幅の実表示は端末で別途確認。	画像と明細の比較／解析結果の確認：Webの画像比較／共通ナビ：キーボード表示時
+C03	明暗設定・端末保存	横断	確認済	ColorSchemeContext・ColorSchemeSettings・colorSchemeService：端末設定への追従、保存・復元と失敗時の再試行を確認。実機のOS変更は別途。	既に修正された項目：明暗切替
+C04	未保存変更・離脱	横断	確認済	useUnsavedChangesGuard・unsavedChangesRegistry・AppGroupLayout：アプリ内、Web戻る・ページ離脱、Android戻るを確認。詳細内の分類修正に差分。	レシート詳細の商品種別修正：未保存確認
+C05	読み込み・空・失敗・再試行	横断	確認済	review-screen-states.py・各画面の状態失敗欄：読込・空・取得失敗・保存失敗・再試行を照合し、不足を一覧に記録。通信断の実操作は別途確認。	手動登録／履歴／プロンプト管理／家計画像／標準分類ルールの失敗・空状態
+C06	読み上げ・拡大・キーボード	横断	確認済	AppButton・AppTextInput・AppSelect・各画面：操作役割、ラベル、フォーカスと人数別入力を照合。不足候補を記録。読み上げ・文字拡大は実機確認。	按分：Webのキーボード操作／分類学習データ：絞り込みの読み上げ／共通ナビ：キーボード表示時
+C07	当初の内部処理・共通機能一覧との照合	横断	確認済	ui-implementation-inventory.md・implementation-followups.mdの方針をcompletion-audit.mdの対応表へ記録。採用済み保存方針・不足・実機確認を区別。	当初の内部処理・共通機能一覧との対応
+S01-1	ホーム	表示	確認済	HomeDashboardCard / HomeCaptureButton / HomeTrayPreview / HomeMenuGrid：支出・前月比・撮影・確認トレイ・最近の買い物を確認。最近の買い物はローカル変更。	既に修正された項目：ホーム
+S01-2	ホーム	操作	確認済	HomeScreen / HomeMenuGrid：撮影・家計・トレイ・履歴・精算に接続。最近の各行はIDを渡さず履歴へ遷移する差分あり。	ホーム：最近の買い物の遷移
+S01-3	ホーム	内部処理	確認済	useHomeDashboard / receiptReadRepository.findReceipts：世帯の購入日順3件、当月・前月支出と比較を取得。3件化はローカル変更。	既に修正された項目：ホーム
+S01-4	ホーム	状態・失敗	確認済	HomeDashboardCard / HomeMenuGrid / HomeTrayPreview：各取得失敗、空、再読み込みの表示を確認。	―
+S02-1	買い物履歴	表示	確認済	ReceiptHistoryFilters / ReceiptHistoryList：検索・月・メンバー、日付・店舗・時刻・支払者・金額、件数・合計を確認。日付ごとの件数は未表示。	履歴：日付ごとの件数
+S02-2	買い物履歴	操作	確認済	HistoryScreen / useReceiptHistory：フィルター、詳細選択、追加読み込み、未保存確認と按分導線を確認。	―
+S02-3	買い物履歴	内部処理	確認済	useReceiptHistory / receiptReadRepository：条件・カーソルと集計、リクエスト順序の制御。PR #1012でdevelop反映。	既に修正された項目：履歴
+S02-4	買い物履歴	状態・失敗	確認済	ReceiptHistoryList / useReceiptHistory：履歴の取得・追加取得失敗と再試行を確認。カテゴリ・メンバー失敗の再取得は不足。	履歴：カテゴリ・メンバー取得失敗
+S03-1	レシート詳細	表示	確認済	ReceiptDetailHeader・ItemList：店名、日時、電話、明細、カテゴリ、合計、画像を確認。支払者表示に差分。	レシート詳細：支払者
+S03-2	レシート詳細	操作	確認済	ReceiptDetailActions・ImagePanel：編集、按分、画像開閉・拡大と分類修正。閲覧用比較導線と未保存確認に差分。	画像と明細の比較／商品種別修正：未保存確認
+S03-3	レシート詳細	内部処理	確認済	useReceiptDetail・useReceiptEdit：画像取得、カテゴリと商品種別修正を接続。分類モーダルの未保存状態は親へ未登録。	レシート詳細の商品種別修正：未保存確認
+S03-4	レシート詳細	状態・失敗	確認済	ReceiptDetailImagePanel・useReceiptEdit：画像の欠落・取得失敗・再取得、編集開始失敗を表示。	―
+S04-1	レシート編集	表示	確認済	ReceiptDetailHeader・ItemList：店舗・日時・電話・明細・カテゴリ・外税と合計を表示。画像は広い編集時に併置。	―
+S04-2	レシート編集	操作	確認済	ReceiptDetailActions・useReceiptEdit：編集、明細追加削除、保存、取消確認と按分再確認を接続。	―
+S04-3	レシート編集	内部処理	確認済	useReceiptEdit.handleSave / receiptUpdateService.applyFullReceiptUpdateInTx / receipt.integration.test.ts：電話・外税、既存ID維持、按分確認・削除・再計算を確認。develop反映済み。	既に修正された項目：レシート編集
+S04-4	レシート編集	状態・失敗	確認済	useReceiptEdit：編集開始失敗、入力検証、未保存破棄確認、保存失敗時の入力保持を確認。実画面確認は別途。	既に修正された項目：レシート編集
+S05-1	画像と明細	表示	確認済	ReceiptDetailComponent・ImagePanel：画像と明細を表示するが、閲覧時のWeb左右比較はない。	画像と明細の比較
+S05-2	画像と明細	操作	確認済	ImagePanel・ReceiptImageViewer：画像開閉、拡大・縮小を提供。閲覧専用の比較入口は不足。	画像と明細の比較
+S05-3	画像と明細	内部処理	確認済	useReceiptImageSourceState・useReceiptDetail：画像pathから認証付き取得と表示を行う。	―
+S05-4	画像と明細	状態・失敗	確認済	ReceiptDetailImagePanel・ReceiptImageViewer：画像なし、読込中、失敗と再読み込みを区別。	―
+S06-1	確認トレイ	表示	確認済	ReceiptTrayScreen・ReceiptTrayPanel・ReceiptJobTrayRow：確認待ち・解析中・失敗の分類、件数、行の状態を表示。	―
+S06-2	確認トレイ	操作	確認済	ReceiptTrayScreen・ReceiptTrayPanel：状態更新、確認、破棄、条件付き再実行を接続。	―
+S06-3	確認トレイ	内部処理	確認済	ReceiptTrayScreen・ReceiptTrayContext：表示中の進行ジョブを5秒ごとに更新し、操作後に再取得。	―
+S06-4	確認トレイ	状態・失敗	確認済	ReceiptTrayScreen：初回読込、0件、取得失敗と再取得、古い一覧の注意を確認。	―
+S07-1	解析結果の確認	表示	確認済	ReceiptScanScreen・ReceiptScanForm・ItemList：画像、店舗、電話、日時、明細、外税と合計を表示。Web横並びと一致表示に差分。	解析結果の確認：Webの画像比較／合計の一致表示
+S07-2	解析結果の確認	操作	確認済	ReceiptScanHeader・Form・ItemList：入力、明細追加削除、画像拡大、重複確認と保存を接続。	―
+S07-3	解析結果の確認	内部処理	確認済	useReceiptScan：入力変更に応じて重複候補を確認し、保存前に再照合。空欄数値の検証に差分。	解析結果：空欄の金額検証
+S07-4	解析結果の確認	状態・失敗	確認済	useReceiptScan・ReceiptScanPreview：画像取得再試行、重複検索の再確認、保存失敗の案内と入力保持。	解析結果：空欄の金額検証
+S08-1	重複候補の確認	表示	確認済	DuplicateReceiptReview：候補理由・店名・電話・日時・金額・画像を表示。日時ラベルとWeb画像配置に差分。	重複候補：日時の表記／画像比較
+S08-2	重複候補の確認	操作	確認済	DuplicateReceiptReview：候補の前後移動・画像位置移動・拡大・全候補確認後の登録を確認。	重複候補：画像比較
+S08-3	重複候補の確認	内部処理	確認済	useReceiptScan / DuplicateReceiptReview：候補ID確認、候補過多時の保存中止、保存直前の再照合。	―
+S08-4	重複候補の確認	状態・失敗	確認済	DuplicateReceiptReview.CandidateImage：画像なし・取得失敗・読み込み中・再取得を確認。	―
+S09-1	未保存時の確認	表示	確認済	unsavedChangesRegistry.guardUnsavedNavigation：変更破棄の確認、編集継続と破棄を表示。	―
+S09-2	未保存時の確認	操作	確認済	useUnsavedChangesGuard・PrimaryNavigation：画面内とルート操作を確認処理に接続。Web標準のページ離脱確認も設定。	レシート詳細の商品種別修正：未保存確認
+S09-3	未保存時の確認	内部処理	確認済	useUnsavedChangesGuard / unsavedChangesRegistry：画面内・ルート移動・Web戻るを制御し、Android戻るとbeforeunloadに接続。PR #1011反映。	既に修正された項目：未保存時のブラウザー内戻る
+S09-4	未保存時の確認	状態・失敗	確認済	unsavedChangesRegistry：保存中は遷移を止め、未変更時はそのまま遷移。	―
+S10-1	家計	表示	確認済	StatisticsScreen・StatsSummaryCard・StatsTrendSection：月合計、件数、内訳、分類、推移を表示。棒グラフと画像状態に差分。	家計：月ごとの変化／最近のレシート画像／未確定分類の文言
+S10-2	家計	操作	確認済	StatisticsScreen：月選択、詳細表示とカテゴリ修正、取得失敗の再読み込みを接続。	―
+S10-3	家計	内部処理	確認済	useStatistics・receiptStatsService：月次・前月・高度統計・分類・カテゴリを個別取得し、前月比較を計算。	既に修正された項目：家計
+S10-4	家計	状態・失敗	確認済	StatisticsScreen：取得元別エラーと再試行。StatsLatestReceiptPreviewの画像取得状態には差分。	家計：最近のレシート画像
+S11-1	精算	表示	確認済	SettlementSummaryHeader・SettlementMemberCards・SettlementTransferHistory：月、支払・負担・残額・履歴を表示。	―
+S11-2	精算	操作	確認済	SettlementSummaryScreen・useSettlementSummary：月切替、送金記録、取消確認を接続。	―
+S11-3	精算	内部処理	確認済	useSettlementSummary：月別API取得、送金の登録・取消後の再取得と古い応答の抑止。	―
+S11-4	精算	状態・失敗	確認済	SettlementSummaryScreen・useSettlementSummary：読込失敗の再試行、送金結果不明時の再送抑止。	―
+S12-1	送金を記録	表示	確認済	SettlementTransferModal：送った人・受け取った人・金額と実送金しない説明、保存と取消を表示。	―
+S12-2	送金を記録	操作	確認済	SettlementSummaryScreen / SettlementTransferModal：入力・保存・取消と未保存時の確認を接続。	―
+S12-3	送金を記録	内部処理	確認済	useSettlementSummary：入力を検証し送金記録APIへ送信。送信中の二重操作防止と結果不明時の履歴確認を実装。	―
+S12-4	送金を記録	状態・失敗	確認済	useSettlementSummary / SettlementTransferModal：入力エラー、保存失敗、通信結果不明時の再送抑止を確認。	―
+S13-1	明細を分ける	表示	確認済	SplitEditorScreen・SplitEditorItemTable・SplitEditorMobileList：参加者・明細・金額・割合・合計を幅に応じて表示。3〜6人の静的描画テストあり。	按分：Webのキーボード操作
+S13-2	明細を分ける	操作	確認済	useSplitEditor・SplitEditorMemberChips：参加者追加削除、明細・全品均等割り、金額・割合編集、保存。	―
+S13-3	明細を分ける	内部処理	確認済	useSplitEditor.handleSave / receiptSplitsService / receipt.integration.test.ts：全明細をレシート単位で保存し、途中失敗時はロールバック。旧サンプルの部分保存案より確定方針を優先。	既に修正された項目：按分の一括保存
+S13-4	明細を分ける	状態・失敗	確認済	SplitEditorScreen・useSplitEditor：メンバー・画像の取得失敗と再取得、保存失敗時の入力保持。	―
+S14-1	人数が増えた場合	表示	確認済	SplitEditorScreen・SplitEditorItemTable・SplitEditorMobileList：参加者・明細・金額・割合・合計を幅に応じて表示。3〜6人の静的描画テストあり。	按分：Webのキーボード操作
+S14-2	人数が増えた場合	操作	確認済	useSplitEditor・SplitEditorMemberChips：参加者追加削除、明細・全品均等割り、金額・割合編集、保存。	―
+S14-3	人数が増えた場合	内部処理	確認済	useSplitEditor.handleSave / receiptSplitsService / receipt.integration.test.ts：全明細をレシート単位で保存し、途中失敗時はロールバック。旧サンプルの部分保存案より確定方針を優先。	既に修正された項目：按分の一括保存
+S14-4	人数が増えた場合	状態・失敗	確認済	SplitEditorScreen・useSplitEditor：メンバー・画像の取得失敗と再取得、保存失敗時の入力保持。	―
+S15-1	3人で分ける	表示	確認済	SplitEditorScreen・SplitEditorItemTable・SplitEditorMobileList：参加者・明細・金額・割合・合計を幅に応じて表示。3〜6人の静的描画テストあり。	按分：Webのキーボード操作
+S15-2	3人で分ける	操作	確認済	useSplitEditor・SplitEditorMemberChips：参加者追加削除、明細・全品均等割り、金額・割合編集、保存。	―
+S15-3	3人で分ける	内部処理	確認済	useSplitEditor.handleSave / receiptSplitsService / receipt.integration.test.ts：全明細をレシート単位で保存し、途中失敗時はロールバック。旧サンプルの部分保存案より確定方針を優先。	既に修正された項目：按分の一括保存
+S15-4	3人で分ける	状態・失敗	確認済	SplitEditorScreen・useSplitEditor：メンバー・画像の取得失敗と再取得、保存失敗時の入力保持。	―
+S16-1	4人で分ける（両画面）	表示	確認済	SplitEditorScreen・SplitEditorItemTable・SplitEditorMobileList：参加者・明細・金額・割合・合計を幅に応じて表示。3〜6人の静的描画テストあり。	按分：Webのキーボード操作
+S16-2	4人で分ける（両画面）	操作	確認済	useSplitEditor・SplitEditorMemberChips：参加者追加削除、明細・全品均等割り、金額・割合編集、保存。	―
+S16-3	4人で分ける（両画面）	内部処理	確認済	useSplitEditor.handleSave / receiptSplitsService / receipt.integration.test.ts：全明細をレシート単位で保存し、途中失敗時はロールバック。旧サンプルの部分保存案より確定方針を優先。	既に修正された項目：按分の一括保存
+S16-4	4人で分ける（両画面）	状態・失敗	確認済	SplitEditorScreen・useSplitEditor：メンバー・画像の取得失敗と再取得、保存失敗時の入力保持。	―
+S17-1	5人で分ける	表示	確認済	SplitEditorScreen・SplitEditorItemTable・SplitEditorMobileList：参加者・明細・金額・割合・合計を幅に応じて表示。3〜6人の静的描画テストあり。	按分：Webのキーボード操作
+S17-2	5人で分ける	操作	確認済	useSplitEditor・SplitEditorMemberChips：参加者追加削除、明細・全品均等割り、金額・割合編集、保存。	―
+S17-3	5人で分ける	内部処理	確認済	useSplitEditor.handleSave / receiptSplitsService / receipt.integration.test.ts：全明細をレシート単位で保存し、途中失敗時はロールバック。旧サンプルの部分保存案より確定方針を優先。	既に修正された項目：按分の一括保存
+S17-4	5人で分ける	状態・失敗	確認済	SplitEditorScreen・useSplitEditor：メンバー・画像の取得失敗と再取得、保存失敗時の入力保持。	―
+S18-1	6人で分ける	表示	確認済	SplitEditorScreen・SplitEditorItemTable・SplitEditorMobileList：参加者・明細・金額・割合・合計を幅に応じて表示。3〜6人の静的描画テストあり。	按分：Webのキーボード操作
+S18-2	6人で分ける	操作	確認済	useSplitEditor・SplitEditorMemberChips：参加者追加削除、明細・全品均等割り、金額・割合編集、保存。	―
+S18-3	6人で分ける	内部処理	確認済	useSplitEditor.handleSave / receiptSplitsService / receipt.integration.test.ts：全明細をレシート単位で保存し、途中失敗時はロールバック。旧サンプルの部分保存案より確定方針を優先。	既に修正された項目：按分の一括保存
+S18-4	6人で分ける	状態・失敗	確認済	SplitEditorScreen・useSplitEditor：メンバー・画像の取得失敗と再取得、保存失敗時の入力保持。	―
+S19-1	その他	表示	確認済	OtherScreen：確認トレイ・分類・セキュリティ・表示設定・管理者向けの各入口とメンバー名を表示。	―
+S19-2	その他	操作	確認済	OtherScreen / OtherScreen.test.ts：各入口を接続し、管理者以外には管理メニューを出さない。	―
+S19-3	その他	内部処理	確認済	OtherScreen / MainToolbar：表示用の権限判定と既存のログアウト・生体認証オフ・表示幅設定を確認。サーバー認可は別途確認。	―
+S19-4	その他	状態・失敗	確認済	OtherScreen：静的な入口の画面で一覧取得・保存は行わない。遷移先の失敗は各画面で確認。	―
+S20-1	表示設定	表示	確認済	ColorSchemeSettings：端末に合わせる・明るい・暗いと現在の選択状態を表示。	既に修正された項目：明暗切替
+S20-2	表示設定	操作	確認済	ColorSchemeSettings：3選択を保存処理に接続し、処理中の連続操作を抑止。	既に修正された項目：明暗切替
+S20-3	表示設定	内部処理	確認済	ColorSchemeContext / colorSchemeService：端末設定追従、保存・復元と順序制御を確認。	既に修正された項目：明暗切替
+S20-4	表示設定	状態・失敗	確認済	ColorSchemeSettings：読み込み失敗時の再試行、保存失敗の案内、保存中の重複防止を確認。	既に修正された項目：明暗切替
+S21-1	商品分類の確認	表示	確認済	ProductClassificationReviewFilters・List：状態・カテゴリ・月、明細と分類状態を表示。件数とカテゴリ文言に差分。	商品分類の確認：状態別件数／文言
+S21-2	商品分類の確認	操作	確認済	ProductClassificationReviewScreen：絞り込み、明細選択、商品種別と適用範囲の修正を接続。	―
+S21-3	商品分類の確認	内部処理	確認済	useProductClassificationReview：条件取得と修正保存後の再取得。古い並行応答による上書きの懸念あり。	商品分類の確認：取得順序
+S21-4	商品分類の確認	状態・失敗	確認済	ProductClassificationReviewScreen：一覧・カテゴリの取得失敗時に個別再取得。修正失敗は入力を残して案内。	―
+S22-1	分類学習データ	表示	確認済	LearningDataFilters・List：すべて・世帯辞書・確定履歴、状態・理由と更新情報を表示。	分類学習データ：絞り込みの読み上げ
+S22-2	分類学習データ	操作	確認済	ProductClassificationLearningDataScreen：種別切替、理由付き無効化、取消時の変更確認。	―
+S22-3	分類学習データ	内部処理	確認済	useProductClassificationLearningData：世帯辞書のみ無効化し、確定履歴を参照専用にする。	―
+S22-4	分類学習データ	状態・失敗	確認済	LearningDataScreen・hook：取得再試行、理由必須、保存中の抑止、失敗時の入力保持。	―
+S23-1	セキュリティ	表示	確認済	TotpSettingsScreen：認証状態、認証アプリの説明、世帯とメンバーを表示。	―
+S23-2	セキュリティ	操作	確認済	TotpSettingsScreen：戻る、必要時のセットアップ開始・認証コード確認を接続。	―
+S23-3	セキュリティ	内部処理	確認済	useTotpSettings：状態取得、セットアップ、確認後の再取得をloginServiceに接続。	―
+S23-4	セキュリティ	状態・失敗	確認済	TotpSettingsScreen・useTotpSettings：状態取得の失敗・再試行、設定失敗の案内を確認。	―
+S24-1	招待コード	表示	確認済	LoginScreen・InviteCodeStep：進行段階、招待コード、案内と送信を表示。	―
+S24-2	招待コード	操作	確認済	InviteCodeStep・useLoginFlow：入力・送信から世帯確認へ進む。	―
+S24-3	招待コード	内部処理	確認済	useLoginFlow.handleResolveFamily：世帯解決後にメンバーを取得し、完了まで再送抑止。	―
+S24-4	招待コード	状態・失敗	確認済	InviteCodeStep / useLoginFlow.handleResolveFamily：空欄・通信失敗を案内、送信中の再送を抑止。 実機操作は別途確認。	―
+S25-1	メンバー選択	表示	確認済	LoginScreen・MemberSelectStep：世帯名、メンバー一覧、0件案内を表示。	―
+S25-2	メンバー選択	操作	確認済	MemberSelectStep：メンバー選択と別世帯への戻りを接続。	―
+S25-3	メンバー選択	内部処理	確認済	useLoginFlow：選択時と世帯変更時に選択・パスワードなどの状態を整理。	―
+S25-4	メンバー選択	状態・失敗	確認済	MemberSelectStep / useLoginFlow：0件を案内、世帯・メンバー取得失敗時は招待コード画面で再試行。 実機操作は別途確認。	―
+S26-1	パスワード	表示	確認済	LoginScreen・PasswordStep：選択メンバー、パスワード、進行状況と戻る操作を表示。	―
+S26-2	パスワード	操作	確認済	PasswordStep：送信、メンバー選択・世帯確認への戻りを接続。	―
+S26-3	パスワード	内部処理	確認済	useLoginFlow.handleLogin：認証結果から二要素認証または初回設定へ分岐し、失敗時にパスワードを消去。	―
+S26-4	パスワード	状態・失敗	確認済	PasswordStep / useLoginFlow.handleLogin：処理中を表示し、認証失敗時はパスワード消去。 実機操作は別途確認。	―
+S27-1	認証コード	表示	確認済	LoginScreen・TotpVerifyStep：6桁入力、進行状況と認証アプリの案内を表示。	―
+S27-2	認証コード	操作	確認済	TotpVerifyStep：入力、OSのワンタイムコード自動入力指定、確認を接続。	―
+S27-3	認証コード	内部処理	確認済	useLoginFlow.handleVerifyTotp：保留トークンとコードで認証し、成功時にログインを完了。	―
+S27-4	認証コード	状態・失敗	確認済	TotpVerifyStep / useLoginFlow.handleVerifyTotp：処理中を表示し、失敗時は認証コード消去。 実機操作は別途確認。	―
+S28-1	二要素認証の初期設定	表示	確認済	LoginScreen・TotpSetupStep：設定手順、選択可能なキー、6桁入力を表示。	―
+S28-2	二要素認証の初期設定	操作	確認済	TotpSetupStep：キー選択、コード入力と設定完了を接続。	―
+S28-3	二要素認証の初期設定	内部処理	確認済	useLoginFlow：初回設定を開始し、コード確認後にログインを完了。	―
+S28-4	二要素認証の初期設定	状態・失敗	確認済	TotpSetupStep / useLoginFlow.handleConfirmTotpSetup：処理中を表示し、確認失敗時は認証コード消去。 実機操作は別途確認。	―
+S29-1	生体認証	表示	確認済	BiometricLockScreen：メンバー、生体認証、失敗案内、パスワードへの入口を表示。	―
+S29-2	生体認証	操作	確認済	BiometricLockScreen：起動時認証、再試行、パスワードでのログインを接続。	―
+S29-3	生体認証	内部処理	確認済	BiometricLockScreen・biometricService：端末OSによる生体認証を利用。Webでは表示しない。	―
+S29-4	生体認証	状態・失敗	確認済	BiometricLockScreen：認証中・失敗・再試行・パスワードによる再ログインを表示。 実機操作は別途確認。	―
+S30-1	管理メニュー	表示	確認済	AdminMenuScreen：手動登録、分類ルール・再分類、AI予算・プロンプト・コスト統計を表示。	―
+S30-2	管理メニュー	操作	確認済	AdminMenuScreen：各管理画面への入口を接続。	―
+S30-3	管理メニュー	内部処理	確認済	OtherScreen・admin API：管理者向け入口は管理者に表示し、各APIのサーバー認可を利用。	―
+S30-4	管理メニュー	状態・失敗	確認済	AdminMenuScreen：静的な入口の画面で一覧取得・保存は行わない。遷移先の失敗は各画面で確認。	―
+S31-1	手動レシート登録	表示	確認済	ManualReceiptForm：メンバー・店舗・購入日・明細・任意カテゴリと合計を表示。	―
+S31-2	手動レシート登録	操作	確認済	ManualReceiptForm・ManualReceiptScreen：明細追加削除、登録、未保存時の離脱確認。	―
+S31-3	手動レシート登録	内部処理	確認済	useManualReceipt：代理登録APIへ送信。初期日付と数値の検証に差分。	手動登録：日付と入力検証
+S31-4	手動レシート登録	状態・失敗	確認済	useManualReceipt：メンバー取得失敗は再入画面を案内し、保存例外は一般エラーを表示しない。	手動登録：保存失敗／世帯メンバー取得
+S32-1	標準分類ルール	表示	確認済	StandardProductClassificationRulesScreen：キーワード・商品種別・優先度・理由とルール一覧。0件案内に差分。	標準分類ルール・プロンプト：0件
+S32-2	標準分類ルール	操作	確認済	StandardProductClassificationRulesScreen：登録・編集・無効化・自世帯プレビュー。無効化確認に差分。	標準分類ルール：無効化
+S32-3	標準分類ルール	内部処理	確認済	useStandardProductClassificationRules：検証、管理API、対象世帯プレビューを利用。無効化理由は固定。	標準分類ルール：無効化
+S32-4	標準分類ルール	状態・失敗	確認済	StandardProductClassificationRulesScreen：取得失敗再試行と保存エラーを案内。0件表示は不足。	標準分類ルール・プロンプト：0件
+S33-1	既存明細の再分類	表示	確認済	ProductClassificationReclassificationScreen：状態・期間・上限、実行結果、監査、履歴を表示。	既に修正された項目：再分類
+S33-2	既存明細の再分類	操作	確認済	ProductClassificationReclassificationScreen：条件指定、実行確認、履歴更新、中断後の再開を接続。	既に修正された項目：再分類
+S33-3	既存明細の再分類	内部処理	確認済	useProductClassificationReclassification・ADR-025：識別子を保存し、世帯単位の排他と再開APIを使用。	既に修正された項目：再分類
+S33-4	既存明細の再分類	状態・失敗	確認済	useProductClassificationReclassification：入力検証、履歴取得失敗、結果不明時に履歴確認を案内。	―
+S34-1	AI予算・通知	表示	確認済	GlobalAiBudgetScreen：当月概算、予算・しきい値、通知、管理者、配送履歴を表示。	既に修正された項目：AI予算
+S34-2	AI予算・通知	操作	確認済	GlobalAiBudgetScreen：設定保存、通知試験、管理者追加削除を接続。通知等の二重操作に差分。	AI予算・通知：操作中の重複
+S34-3	AI予算・通知	内部処理	確認済	GlobalAiBudgetScreen・aiBudgetSummary：サーバーが返す当月の記録済み概算を集計し設定APIへ保存。	既に修正された項目：AI予算
+S34-4	AI予算・通知	状態・失敗	確認済	GlobalAiBudgetScreen：取得・保存の失敗を案内し、再取得時も編集中の設定を保持。	AI予算・通知：操作中の重複
+S35-1	プロンプト管理	表示	確認済	PromptEditorScreen・PromptEditorList・Form：解析種類、版、使用中状態と編集入力を表示。0件案内に差分。	標準分類ルール・プロンプト：0件
+S35-2	プロンプト管理	操作	確認済	PromptEditorForm・List：新規版・下書き・上書き・使用開始・削除を接続。二重操作に差分。	プロンプト管理：使用開始・削除の二重操作
+S35-3	プロンプト管理	内部処理	確認済	usePromptEditor：入力・JSON検証、管理APIと変更状態を管理。	―
+S35-4	プロンプト管理	状態・失敗	確認済	PromptEditorScreen・usePromptEditor：保存失敗時は編集内容を保持。初回取得失敗の再試行が不足。	プロンプト管理：初回取得失敗
+S36-1	AIコスト統計	表示	確認済	AdminStatsScreen：累計、年月・モデル別トークンと概算額の表。サンプルの月別棒グラフはない。	AIコスト統計：表示案との差
+S36-2	AIコスト統計	操作	確認済	AdminStatsScreen：戻ると取得失敗時の再読み込みを接続。	―
+S36-3	AIコスト統計	内部処理	確認済	useAdminStats：サーバー算出の月・モデル別概算を取得し累計。月別グラフ用集計は未実装。	AIコスト統計：表示案との差
+S36-4	AIコスト統計	状態・失敗	確認済	AdminStatsScreen：読込中・0件・取得失敗と再読み込みを区別。	―
+S37-1	読み込み・空・エラー	表示	確認済	review-screen-states.py：画面別に読込・空・取得失敗・画像失敗・保存失敗・入力確認の例。各実画面で表示する。	手動登録／プロンプト管理／標準分類ルールの失敗・0件
+S37-2	読み込み・空・エラー	操作	確認済	各画面の再読み込み、保存・再試行を確認。手動登録・プロンプト・履歴の取得失敗時に不足あり。	手動登録：世帯メンバー取得／プロンプト管理：初回取得失敗／履歴：カテゴリ・メンバー取得失敗
+S37-3	読み込み・空・エラー	内部処理	確認済	独立APIはなく各画面の取得・保存状態を使用。詳細は各画面の内部処理欄と失敗欄を参照。	―
+S37-4	読み込み・空・エラー	状態・失敗	確認済	各画面の状態・失敗欄を照合。候補は照合表に登録し、実際の通信断操作は未検証。	手動登録：保存失敗／家計：最近のレシート画像
+S38-1	管理画面の編集例	表示	確認済	review-screen-states.py・管理画面各Screen：管理画面の共通状態例。独立したアプリ画面ではない。	標準分類ルール・プロンプト：0件
+S38-2	管理画面の編集例	操作	確認済	PromptEditorScreen・StandardProductClassificationRulesScreen・GlobalAiBudgetScreen：編集・保存・再試行を確認。未対応を別記。	プロンプト管理：初回取得失敗／標準分類ルール：無効化／AI予算・通知：操作中の重複
+S38-3	管理画面の編集例	内部処理	確認済	独立した内部処理はない。管理画面ごとのAPIと入力検証を各画面欄に記録。	―
+S38-4	管理画面の編集例	状態・失敗	確認済	各管理画面の保存失敗・再取得・0件表示を確認し、未対応箇所を照合表に記録。実操作は別途。	手動登録：保存失敗／プロンプト管理：初回取得失敗

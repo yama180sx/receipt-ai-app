@@ -16,7 +16,7 @@ import { requireSuccessResponse } from './responseContract';
 
 /** 管理 API（/api/admin/*）— ADMIN + TOTP 必須 */
 export const adminApi = {
-  async getGlobalAiBudget(): Promise<ApiSuccessResponse<{ setting: GlobalAiBudgetSetting | null }>> {
+  async getGlobalAiBudget(): Promise<ApiSuccessResponse<{ setting: GlobalAiBudgetSetting | null; usage: AdminCostStatRow[]; currentMonth: string }>> {
     const res = await apiClient.get('/admin/ai-budget'); return requireSuccessResponse('/admin/ai-budget', res?.data);
   },
   async updateGlobalAiBudget(input: UpdateGlobalAiBudgetInput): Promise<ApiSuccessResponse<GlobalAiBudgetSetting>> {
@@ -73,6 +73,13 @@ export const adminApi = {
     return res.data;
   },
 
+  async listProductClassificationReclassificationRuns(): Promise<ApiSuccessResponse<ProductClassificationReclassificationRun[]>> {
+    const res = await apiClient.get('/admin/product-classification/reclassification-runs');
+    return requireSuccessResponse<ProductClassificationReclassificationRun[]>(
+      '/admin/product-classification/reclassification-runs', res.data
+    );
+  },
+
   async createProductClassificationReclassificationRun(
     input: CreateProductClassificationReclassificationRunRequest
   ): Promise<ApiSuccessResponse<ProductClassificationReclassificationRun>> {
@@ -81,6 +88,12 @@ export const adminApi = {
       '/admin/product-classification/reclassification-runs',
       res?.data
     );
+  },
+
+  async resumeProductClassificationReclassificationRun(runId: number): Promise<ApiSuccessResponse<ProductClassificationReclassificationRun>> {
+    const path = `/admin/product-classification/reclassification-runs/${runId}/resume`;
+    const res = await apiClient.post(path);
+    return requireSuccessResponse<ProductClassificationReclassificationRun>(path, res.data);
   },
 
   async listStandardProductClassificationRules(includeInactive = true): Promise<ApiSuccessResponse<StandardProductClassificationRule[]>> {

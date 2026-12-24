@@ -1,6 +1,6 @@
+import { useThemedLayout } from '../../../hooks/useThemedLayout';
 import React from 'react';
 import { View, ScrollView } from 'react-native';
-import { tableStyles } from '../../../theme';
 import { calcItemTotal } from '../../../domain/settlement';
 import type {
   FamilyMemberSummary,
@@ -9,13 +9,16 @@ import type {
 import { SplitEditorTableHeader } from './SplitEditorTableHeader';
 import { SplitEditorItemRow } from './SplitEditorItemRow';
 import { SplitEditorTotalRow } from './SplitEditorTotalRow';
-import { splitEditorItemTableStyles as styles } from '../styles/splitEditorItemTableStyles';
+import { useSplitEditorItemTableStyles } from '../styles/splitEditorItemTableStyles';
+import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
+import { SplitEditorMobileList } from './SplitEditorMobileList';
 
-interface SplitEditorItemTableProps {
+export interface SplitEditorItemTableProps {
   receipt: ReceiptForSplitEditor;
   activeMembers: FamilyMemberSummary[];
   editSplits: Record<number, Record<number, number>>;
   receiptTotalAmount: number;
+  hasNegativeItems: boolean;
   onAmountChange: (
     itemId: number,
     memberId: number,
@@ -40,6 +43,7 @@ export const SplitEditorItemTable: React.FC<SplitEditorItemTableProps> = ({
   activeMembers,
   editSplits,
   receiptTotalAmount,
+  hasNegativeItems,
   onAmountChange,
   onPercentChange,
   onSplitItemEqually,
@@ -47,7 +51,12 @@ export const SplitEditorItemTable: React.FC<SplitEditorItemTableProps> = ({
   onTotalPercentChange,
   onSplitWholeReceiptEqually,
   getMemberTotalAmount,
-}) => (
+}: SplitEditorItemTableProps) => {
+  const { table: tableStyles } = useThemedLayout();
+  const styles = useSplitEditorItemTableStyles();
+  const isWide = useIsWideLayout();
+  if (!isWide) return <SplitEditorMobileList {...{ receipt, activeMembers, editSplits, receiptTotalAmount, hasNegativeItems, onAmountChange, onPercentChange, onSplitItemEqually, onTotalAmountChange, onTotalPercentChange, onSplitWholeReceiptEqually, getMemberTotalAmount }} />;
+  return (
   <ScrollView style={styles.tableScroll} horizontal={false}>
     <ScrollView horizontal contentContainerStyle={{ flexDirection: 'column' }}>
       <View style={tableStyles.wrapper}>
@@ -69,6 +78,7 @@ export const SplitEditorItemTable: React.FC<SplitEditorItemTableProps> = ({
         <SplitEditorTotalRow
           activeMembers={activeMembers}
           receiptTotalAmount={receiptTotalAmount}
+          hasNegativeItems={hasNegativeItems}
           getMemberTotalAmount={getMemberTotalAmount}
           onTotalAmountChange={onTotalAmountChange}
           onTotalPercentChange={onTotalPercentChange}
@@ -77,4 +87,5 @@ export const SplitEditorItemTable: React.FC<SplitEditorItemTableProps> = ({
       </View>
     </ScrollView>
   </ScrollView>
-);
+  );
+};

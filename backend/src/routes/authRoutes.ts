@@ -3,6 +3,7 @@ import {
   confirmTotpSetup,
   disableTotp,
   getFamilyMembers,
+  getTotpStatus,
   login,
   resolveFamily,
   startTotpSetup,
@@ -22,6 +23,7 @@ const router = Router();
 router.post('/resolve-family', authResolveRateLimit, resolveFamily);
 router.get('/families/:familyGroupId/members', authMembersRateLimit, getFamilyMembers);
 router.post('/login', authLoginRateLimit, login);
+router.get('/totp/status', authMiddleware, getTotpStatus);
 
 router.post(
   '/totp/setup',

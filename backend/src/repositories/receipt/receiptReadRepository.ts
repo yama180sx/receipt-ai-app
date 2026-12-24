@@ -49,10 +49,8 @@ function buildListWhere(params: ListReceiptsParams): Prisma.ReceiptWhereInput {
  * 店舗名・明細名を pg_trgm で検索する。検索候補は必ず世帯で絞り込み、
  * 呼び出し側の月・メンバー条件は通常の Prisma where と合成する。
  */
-async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<number[]> {
-  const { familyGroupId, memberId, month, query, cursor, limit } = params;
-  if (!query) return [];
-
+function receiptListFilterSql(params: ListReceiptsParams) {
+  const { memberId, month, query } = params;
   const monthClause = month
     ? (() => {
       const { start, end } = getLocalMonthDateRange(month);
@@ -62,6 +60,16 @@ async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<n
   const memberClause = memberId !== undefined
     ? Prisma.sql`AND receipt."memberId" = ${memberId}`
     : Prisma.empty;
+  const queryClause = query ? Prisma.sql`AND (
+    receipt."normalizedStoreName" % ${query}
+    OR EXISTS (SELECT 1 FROM "Item" AS item WHERE item."receiptId" = receipt.id AND item."normalizedName" % ${query})
+  )` : Prisma.empty;
+  return Prisma.sql`${memberClause} ${monthClause} ${queryClause}`;
+}
+
+async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<number[]> {
+  const { familyGroupId, query, cursor, limit } = params;
+  if (!query) return [];
   const cursorClause = cursor
     ? Prisma.sql`AND (receipt.date < ${cursor.date} OR (receipt.date = ${cursor.date} AND receipt.id < ${cursor.id}))`
     : Prisma.empty;
@@ -70,23 +78,24 @@ async function findReceiptIdsByFuzzyQuery(params: ListReceiptsParams): Promise<n
     SELECT receipt.id
     FROM "Receipt" AS receipt
     WHERE receipt."familyGroupId" = ${familyGroupId}
-      ${memberClause}
-      ${monthClause}
+      ${receiptListFilterSql(params)}
       ${cursorClause}
-      AND (
-        receipt."normalizedStoreName" % ${query}
-        OR EXISTS (
-          SELECT 1
-          FROM "Item" AS item
-          WHERE item."receiptId" = receipt.id
-            AND item."normalizedName" % ${query}
-        )
-      )
     ORDER BY receipt.date DESC, receipt.id DESC
     LIMIT ${limit + 1}
   `;
 
   return rows.map((row) => row.id);
+}
+
+/** Cursor-independent totals use the same tenant, month, member and search filters. */
+export async function summarizeReceipts(params: ListReceiptsParams) {
+  const rows = await prisma.$queryRaw<{ receiptCount: number; totalAmount: number }[]>`
+    SELECT COUNT(*)::integer AS "receiptCount", COALESCE(SUM(receipt."totalAmount"), 0)::double precision AS "totalAmount"
+    FROM "Receipt" AS receipt
+    WHERE receipt."familyGroupId" = ${params.familyGroupId}
+      ${receiptListFilterSql(params)}
+  `;
+  return rows[0] ?? { receiptCount: 0, totalAmount: 0 };
 }
 
 export async function findReceipts(params: ListReceiptsParams) {
@@ -217,9 +226,47 @@ export async function findReceiptByIdForTenantInTx(
   return existing;
 }
 
-export async function findItemWithReceiptInTx(tx: PrismaTx, itemId: number) {
+/** 編集対象のレシートと明細・按分を世帯で限定して取得する。 */
+export async function findReceiptForEditInTx(tx: PrismaTx, receiptId: number, familyGroupId: number) {
+  const receipt = await tx.receipt.findFirst({
+    where: { id: receiptId, familyGroupId },
+    include: { items: { include: { splits: true } } },
+  });
+  if (!receipt) throw new AppError('ReceiptNotFound', 404);
+  return receipt;
+}
+
+/** 同じレシートの編集と按分保存を直列化する。 */
+export async function lockReceiptForTenantInTx(tx: PrismaTx, receiptId: number, familyGroupId: number) {
+  const rows = await tx.$queryRaw<Array<{ id: number }>>`
+    SELECT id FROM "Receipt" WHERE id = ${receiptId} AND "familyGroupId" = ${familyGroupId} FOR UPDATE
+  `;
+  if (rows.length !== 1) throw new AppError('ReceiptNotFound', 404);
+}
+
+export async function findItemWithReceiptInTx(tx: PrismaTx, itemId: number, editingFamilyGroupId?: number) {
+  if (editingFamilyGroupId !== undefined) {
+    // 個別更新でもレシート全体編集と同じロックを使い、カテゴリと商品種別を直列化する。
+    await tx.$queryRaw`
+      SELECT r.id FROM "Receipt" r JOIN "Item" i ON i."receiptId" = r.id
+      WHERE i.id = ${itemId} AND r."familyGroupId" = ${editingFamilyGroupId} FOR UPDATE OF r
+    `;
+  }
   return tx.item.findUnique({
-    where: { id: itemId },
+    where: { id: itemId, ...(editingFamilyGroupId === undefined ? {} : { receipt: { familyGroupId: editingFamilyGroupId } }) },
+    include: { receipt: true },
+  });
+}
+
+/** 一括按分では明細をレシートと世帯の両方に限定して取得する。 */
+export async function findItemForReceiptInTenantInTx(
+  tx: PrismaTx,
+  itemId: number,
+  receiptId: number,
+  familyGroupId: number
+) {
+  return tx.item.findFirst({
+    where: { id: itemId, receiptId, receipt: { familyGroupId } },
     include: { receipt: true },
   });
 }
@@ -256,6 +303,7 @@ export async function findProductClassificationAiTargetInTx(
   itemId: number,
   familyGroupId: number
 ) {
+  await tx.$queryRaw`SELECT i.id FROM "Item" i JOIN "Receipt" r ON r.id = i."receiptId" WHERE i.id = ${itemId} AND r."familyGroupId" = ${familyGroupId} FOR UPDATE OF i`;
   return tx.item.findFirst({
     where: {
       id: itemId,

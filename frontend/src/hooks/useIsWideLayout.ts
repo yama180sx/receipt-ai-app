@@ -10,7 +10,7 @@ type Options = {
 };
 
 /**
- * 画面幅と表示モード（Web のみ）からワイドレイアウト判定。
+ * 実際の画面幅と表示モードからワイドレイアウトを判定する。
  */
 export function useIsWideLayout(options?: Options): boolean {
   const { width: windowWidth } = useWindowDimensions();

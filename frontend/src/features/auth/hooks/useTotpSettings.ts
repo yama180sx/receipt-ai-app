@@ -1,15 +1,14 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { loginService } from '../../../services/loginService';
 import { showAlert } from '../../../utils/alertMessage';
+import { useRouteData } from '../../../hooks/useRouteData';
 
-type UseTotpSettingsOptions = {
-  onChanged: (enabled: boolean) => void;
-};
-
-export function useTotpSettings({ onChanged }: UseTotpSettingsOptions) {
+export function useTotpSettings() {
   const [secret, setSecret] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const loadStatus = useCallback(async () => (await loginService.getTotpStatus()).totpEnabled, []);
+  const status = useRouteData(loadStatus);
 
   const handleStartEnable = async () => {
     setLoading(true);
@@ -34,7 +33,7 @@ export function useTotpSettings({ onChanged }: UseTotpSettingsOptions) {
       await loginService.enableTotpForUser(code);
       setSecret(null);
       setCode('');
-      onChanged(true);
+      status.retry();
       showAlert('完了', '二要素認証を有効にしました。');
     } catch (e: unknown) {
       showAlert('エラー', e instanceof Error ? e.message : '有効化に失敗しました。');
@@ -48,6 +47,7 @@ export function useTotpSettings({ onChanged }: UseTotpSettingsOptions) {
     code,
     setCode,
     loading,
+    status,
     handleStartEnable,
     handleConfirmEnable,
   };

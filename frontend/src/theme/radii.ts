@@ -1,6 +1,6 @@
 export const borderRadius = {
-  sm: 4,
+  sm: 8,
   md: 12,
-  lg: 20,
+  lg: 16,
   round: 9999,
 } as const;

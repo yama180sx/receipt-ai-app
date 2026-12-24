@@ -250,6 +250,7 @@ sequenceDiagram
 | GET | `/families/:familyGroupId/members` | なし（`inviteCode` クエリ必須） | ログイン前メンバー一覧。15分20回/IPで制限 |
 | POST | `/login` | なし | パスワード認証。15分10回/IPで制限 |
 | POST | `/totp/setup` | pending JWT（`totp_setup` / `access`） | TOTP シークレット発行 |
+| GET | `/totp/status` | access JWT | ログイン中メンバー自身の TOTP 有効状態のみ取得。世帯ID・メンバーIDは JWT から決定し、キャッシュしない |
 | POST | `/totp/confirm` | pending JWT（`totp_setup` / `access`） | TOTP 有効化 + access token（setup フロー時） |
 | POST | `/verify-totp` | pending JWT（`totp_pending`） | ログイン時 TOTP 検証 |
 | POST | `/totp/disable` | access JWT | TOTP 無効化（必須ロールは 403） |
@@ -282,15 +283,17 @@ sequenceDiagram
 | GET | `/receipts/latest` | JWT + tenant | 最新レシート 1 件 |
 | GET | `/receipts/status/:jobId` | JWT + tenant | 解析ジョブ状態 |
 | GET | `/stats/monthly` | JWT + tenant | 月別家計統計（カテゴリ別・最新レシート）。調整Categoryの負額は同一レシートの通常Categoryへ統計時だけ比例配賦する |
-| GET | `/stats/advanced` | JWT + tenant | トレンド・パレート分析 |
+| GET | `/receipts/months` | JWT + tenant | 世帯内でレシートが登録された購入月の一覧 |
+| GET | `/stats/advanced` | JWT + tenant | トレンド・パレート分析。`month` と `months` で末尾の月と月数を指定できる |
 | GET | `/stats/product-classification` | JWT + tenant | 標準Category階層・確定ProductType・未確定状態別の月次集計 |
-| POST | `/receipts` | JWT + tenant | 手動レシート登録。`memberId`省略時は本人、別メンバー指定は同一世帯のTOTP済み管理者だけ許可 |
+| POST | `/receipts` | JWT + tenant | 手動レシート登録。店舗電話番号は任意。`memberId`省略時は本人、別メンバー指定は同一世帯のTOTP済み管理者だけ許可 |
 | DELETE | `/receipts/:id` | JWT + tenant | レシート削除 |
-| PATCH | `/receipts/:id` | JWT + tenant | レシート全体編集 |
+| PATCH | `/receipts/:id` | JWT + tenant | レシートと指定された明細の編集。明細追加・削除と確認済み按分を一括更新 |
 | PATCH | `/receipts/items/:id` | JWT + tenant | 明細カテゴリ更新 + 学習マスタ反映 |
 | PATCH | `/receipts/items/:itemId/product-classification` | JWT + tenant | 商品種別の手動修正 |
 | GET | `/receipts/items/:itemId/product-classification-candidates` | JWT + tenant | 商品分類候補一覧 |
 | POST | `/receipts/items/:itemId/splits` | JWT + tenant | 明細按分（ItemSplit）保存 |
+| PUT | `/receipts/:id/splits` | JWT + tenant | レシート単位で明細按分を一括保存（失敗時は全件取消） |
 | POST | `/receipts/commit` | JWT + tenant | AI 解析結果の確定保存 |
 | POST | `/receipts/duplicate-candidates` | JWT + tenant | 店舗名・購入日時・金額に基づく世帯内の重複候補 |
 
@@ -307,11 +310,13 @@ sequenceDiagram
 `GET /receipts` は `date DESC, id DESC` の順で、`data.items`、`data.nextCursor`、`data.hasNext` を返す。総件数は返さず、画面は `hasNext` が真の間だけ追加読み込みを表示する。フィルタ変更時はカーソルを破棄して先頭ページを取得する。
 
 `GET /receipts/:id` は自世帯の `ReceiptDetail` を1件返す。存在しないIDと別世帯のIDはともに404とし、レシートの存在有無を世帯外へ公開しない。
+
+`PATCH /receipts/:id` は店舗電話番号・外税と、ID付きの既存明細 `items`、追加する `newItems`、削除する `deletedItemIds` を受け取る。指定しない明細は保持し、按分済み明細の金額・数量変更には合計が一致する `splits` を必要とする（不足時は409）。一括更新はトランザクションで行う。旧形式のIDなし既存明細は受け付けない。詳細は [ADR-024](../adr/ADR-024-receipt-edit-preserves-items.md) を参照。
 | `GET /product-classification/review-items` | `status` | カンマ区切りの `needs_review` / `unclassified` / `outside_initial_scope`。省略時は全状態 |
 | `GET /product-classification/review-items` | `categoryId` | 家計簿 Category による絞り込み（任意） |
 | `GET /product-classification/review-items` | `month` | `YYYY-MM` による期間絞り込み（任意） |
 | `POST /admin/product-classification/reclassification-runs` | body | `statuses`（`unclassified` / `needs_review`）、`startDate`、`endDate`、`limit`（1〜500、既定100）。管理者メニューから実行し、手動確定済み明細は対象外。 |
-| `GET /stats/monthly` | `month` | 対象月（省略時は当月 UTC 基準の `YYYY-MM`） |
+| `GET /stats/monthly` | `month` | 対象月（省略時はサーバーのタイムゾーンにおける当月の `YYYY-MM`） |
 | `GET /stats/product-classification` | `month` | 対象月（必須、`YYYY-MM`） |
 
 ### 4.4 Stats（精算）— `/api/stats`
@@ -622,6 +627,19 @@ memberId=1
 ---
 
 ## 6. 非同期レシート解析フロー
+
+管理者向け `GET /api/admin/product-classification/reclassification-runs` は、認証済み管理者の世帯の再分類履歴を新しい順に最大10件返す。`completedAt` が null の記録は処理中または中断された可能性があり、件数は確定していない。応答はキャッシュしない。通信断後は履歴を再取得してから再実行を判断する。
+
+管理者向け `POST /api/admin/product-classification/reclassification-runs/{runId}/resume` は同じ世帯に属する保存済みの実行を再開する。対象と進捗が保存されていない旧形式の未完了実行は再開できず、他世帯の実行は404とする。完了済みの実行は結果を返す。
+
+`GET /api/admin/ai-budget` の `currentMonth` は、サーバーが米国太平洋時間で算出した予算対象月（YYYY-MM）。`usage` の同月の実績額を集計して画面に表示する。処理中の予約額は実績額に含まれない。
+
+`GET /api/stats/monthly` の `receiptCount` は、同月の支出合計と同じ世帯・年月条件で数えた保存済みレシート件数。店舗への訪問回数とは区別する。
+月次合計、件数、カテゴリ、最新レシートはレシート一覧と同じサーバーのローカル月範囲を使う。月次推移もサーバーのタイムゾーンに合わせる。運用環境のタイムゾーンは Asia/Tokyo に設定する。
+
+`GET /api/receipts` の `summary` は、カーソルを除く世帯・月・メンバー・検索条件に一致する全レシートの件数と合計額。ページに表示済みの件数ではない。検索の判定条件は一覧と共通にする。
+
+再分類POSTは任意の `requestId` を受け付ける。同一世帯・同一実行者・同一条件のIDを再送した場合、未完了の実行は保存済みの位置から処理を続け、完了済みなら既存結果を返す。別の条件または実行者でのID再利用、同一世帯の別実行が未完了の場合は409で拒否する。IDなしの従来クライアントでは再送の重複防止は行わない。詳細は [ADR-025](../adr/ADR-025-reclassification-request-recovery.md) を参照。
 
 解析と DB 永続化は分離されている（Issue #49-8 / #71）。
 

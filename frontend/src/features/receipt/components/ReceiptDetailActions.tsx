@@ -4,12 +4,11 @@ import { AppButton } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
 import type { ReceiptDetail } from '../../../types/receipt';
 import type { ReceiptForSplitEditor } from '../../../types/settlement';
-import { receiptDetailStyles as styles } from '../styles/receiptDetailStyles';
+import { useReceiptDetailStyles } from '../styles/receiptDetailStyles';
 
 type Props = {
   isEditing: boolean;
   loading: boolean;
-  isWide: boolean;
   receipt: ReceiptDetail;
   onStartEdit: () => void;
   onCancelEdit: () => void;
@@ -20,22 +19,23 @@ type Props = {
 export const ReceiptDetailActions: React.FC<Props> = ({
   isEditing,
   loading,
-  isWide,
   receipt,
   onStartEdit,
   onCancelEdit,
   onSave,
   onGoToSplitEditor,
-}) => (
+}) => {
+  const styles = useReceiptDetailStyles();
+  return (
   <View style={styles.editControls}>
     {isEditing ? (
       <>
-        <AppButton title={BUTTON_LABELS.cancel} onPress={onCancelEdit} variant="secondary" size="sm" />
-        <AppButton title={BUTTON_LABELS.save} onPress={onSave} loading={loading} disabled={loading} size="sm" />
+        <AppButton title={BUTTON_LABELS.cancel} onPress={onCancelEdit} variant="secondary" size="sm" disabled={loading} />
+        <AppButton title="変更を保存" onPress={onSave} loading={loading} disabled={loading} size="sm" />
       </>
     ) : (
       <>
-        {onGoToSplitEditor && isWide && receipt.memberId != null ? (
+        {onGoToSplitEditor && receipt.memberId != null ? (
           <AppButton
             title="➗ 割り勘"
             onPress={() => {
@@ -53,8 +53,9 @@ export const ReceiptDetailActions: React.FC<Props> = ({
             style={styles.splitButtonOverride}
           />
         ) : null}
-        <AppButton title={`✎ ${BUTTON_LABELS.edit}`} onPress={onStartEdit} variant="secondary" size="sm" />
+        <AppButton title="内容を編集" onPress={onStartEdit} variant="secondary" size="sm" disabled={loading} />
       </>
     )}
   </View>
-);
+  );
+};

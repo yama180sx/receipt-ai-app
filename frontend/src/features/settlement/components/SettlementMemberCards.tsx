@@ -1,3 +1,5 @@
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { theme } from '../../../theme';
@@ -12,8 +14,10 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
   summaryData,
   isWide,
 }) => {
+  const { colors, styles } = useThemedStyles(createStyles);
   return (
     <View style={[styles.cardGrid, isWide ? styles.rowLayout : styles.colLayout]}>
+      {summaryData.length === 0 ? <Text style={styles.empty}>表示できるメンバーがいません。</Text> : null}
       {summaryData.map((m) => {
         const isSettled = m.balance === 0 && Math.abs(m.baseBalance) > 0;
         const isSurplus = m.balance > 0;
@@ -28,7 +32,7 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
               : styles.cardNeutral;
 
         return (
-          <View key={m.memberId} style={[styles.summaryCard, cardVariantStyle]}>
+          <View key={m.memberId} style={[styles.summaryCard, isWide && styles.wideCard, cardVariantStyle]}>
             <View style={styles.cardHeaderRow}>
               <Text style={styles.cardMemberName}>{m.name}</Text>
               {isSettled && (
@@ -38,6 +42,20 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
               )}
             </View>
 
+            {isSettled ? (
+              <Text style={[styles.balanceValue, { color: colors.text.muted }]}>¥0 (精算完了)</Text>
+            ) : (
+              <>
+                <Text style={styles.balanceLabel}>
+                  {isSurplus ? '他メンバーから受け取る残額' : isDeficit ? '他メンバーへ支払う残額' : '精算なし'}
+                </Text>
+                <Text style={[styles.balanceValue, isSurplus ? styles.textSurplus : isDeficit ? styles.textDeficit : styles.textNeutral]}>
+                  ¥{Math.abs(m.balance || 0).toLocaleString()}
+                </Text>
+              </>
+            )}
+
+            <View style={styles.cardDivider} />
             <View style={styles.statRow}>
               <Text style={styles.statLabel}>実際の立替支払額:</Text>
               <Text style={styles.statValue}>¥{m.totalPaid?.toLocaleString()}</Text>
@@ -62,35 +80,6 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
               </View>
             )}
 
-            <View style={styles.cardDivider} />
-
-            {isSettled ? (
-              <Text style={[styles.balanceValue, { color: theme.colors.text.muted }]}>
-                ¥0 (精算完了)
-              </Text>
-            ) : (
-              <>
-                <Text style={styles.balanceLabel}>
-                  {isSurplus
-                    ? '他メンバーから受け取る残額'
-                    : isDeficit
-                      ? '他メンバーへ支払う残額'
-                      : '精算なし'}
-                </Text>
-                <Text
-                  style={[
-                    styles.balanceValue,
-                    isSurplus
-                      ? styles.textSurplus
-                      : isDeficit
-                        ? styles.textDeficit
-                        : styles.textNeutral,
-                  ]}
-                >
-                  ¥{Math.abs(m.balance || 0).toLocaleString()}
-                </Text>
-              </>
-            )}
           </View>
         );
       })}
@@ -98,14 +87,16 @@ export const SettlementMemberCards: React.FC<SettlementMemberCardsProps> = ({
   );
 };
 
-const sem = theme.colors.semantic;
-
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
+  const sem = colors.semantic;
+  return StyleSheet.create({
   cardGrid: { gap: 20, marginBottom: 30 },
-  rowLayout: { flexDirection: 'row' },
+  empty: { color: colors.text.muted },
+  rowLayout: { flexDirection: 'row', flexWrap: 'wrap' },
   colLayout: { flexDirection: 'column' },
-  summaryCard: { flex: 1, padding: 20, borderRadius: 12, borderWidth: 1, elevation: 2 },
-  cardNeutral: { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+  summaryCard: { padding: 20, borderRadius: 12, borderWidth: 1 },
+  wideCard: { flexGrow: 1, flexBasis: 220 },
+  cardNeutral: { borderColor: colors.border, backgroundColor: colors.surface },
   cardSurplus: { borderColor: sem.surplus.border, backgroundColor: sem.surplus.bg },
   cardDeficit: { borderColor: sem.deficit.border, backgroundColor: sem.deficit.bg },
   cardSettled: { borderColor: sem.settled.border, backgroundColor: sem.settled.bg },
@@ -115,28 +106,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  cardMemberName: { fontSize: 18, fontWeight: 'bold', color: theme.colors.text.main },
+  cardMemberName: { fontSize: 18, fontWeight: 'bold', color: colors.text.main },
   settledBadge: {
     backgroundColor: sem.settled.badgeBg,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
   },
-  settledBadgeText: { color: theme.colors.text.inverse, fontSize: 11, fontWeight: 'bold' },
+  settledBadgeText: { color: colors.text.inverse, fontSize: 11, fontWeight: 'bold' },
   statRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  statLabel: { fontSize: 13, color: theme.colors.text.muted },
-  statValue: { fontSize: 14, fontWeight: '600', color: theme.colors.text.main },
+  statLabel: { fontSize: 13, color: colors.text.muted },
+  statValue: { fontSize: 14, fontWeight: '600', color: colors.text.main },
   transferSummaryBox: {
     marginTop: 8,
     padding: 8,
     backgroundColor: 'rgba(0,0,0,0.03)',
     borderRadius: 6,
   },
-  transferText: { fontSize: 12, color: theme.colors.text.muted },
+  transferText: { fontSize: 12, color: colors.text.muted },
   cardDivider: { height: 1, backgroundColor: 'rgba(0,0,0,0.05)', marginVertical: 10 },
-  balanceLabel: { fontSize: 11, color: theme.colors.text.muted, fontWeight: 'bold' },
+  balanceLabel: { fontSize: 11, color: colors.text.muted, fontWeight: 'bold' },
   balanceValue: { fontSize: 24, fontWeight: 'bold', marginTop: 4 },
   textSurplus: { color: sem.surplus.text },
   textDeficit: { color: sem.deficit.text },
-  textNeutral: { color: theme.colors.text.main },
+  textNeutral: { color: colors.text.main },
 });
+};

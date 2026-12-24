@@ -1,25 +1,29 @@
+import { Prisma } from '#prisma';
 import { prisma } from '../../utils/prismaClient';
 import { receiptWithItemsCategory } from './receiptIncludes';
+import { getLocalMonthDateRange } from '../../utils/yearMonth';
 
 /** 月別合計（raw SQL） */
 export async function queryMonthlyReceiptTotal(familyGroupId: number, month: string) {
-  const totalRes = await prisma.$queryRaw<{ total: number | null }[]>`
-    SELECT SUM("totalAmount")::double precision as total
+  const { start, end } = getLocalMonthDateRange(month);
+  const totalRes = await prisma.$queryRaw<{ total: number | null; receipt_count: number }[]>`
+    SELECT SUM("totalAmount")::double precision as total, COUNT(*)::integer as receipt_count
     FROM "Receipt"
     WHERE "familyGroupId" = ${familyGroupId}
-    AND TO_CHAR(date, 'YYYY-MM') = ${month}
+    AND date >= ${start} AND date < ${end}
   `;
-  return totalRes[0]?.total || 0;
+  return { totalAmount: totalRes[0]?.total ?? 0, receiptCount: totalRes[0]?.receipt_count ?? 0 };
 }
 
 export async function findMonthlyCategoryStatItems(familyGroupId: number, month: string) {
+  const { start, end } = getLocalMonthDateRange(month);
   return prisma.item.findMany({
     where: {
       receipt: {
         familyGroupId,
         date: {
-          gte: new Date(`${month}-01`),
-          lt: new Date(new Date(`${month}-01`).setMonth(new Date(`${month}-01`).getMonth() + 1)),
+          gte: start,
+          lt: end,
         },
       },
     },
@@ -33,12 +37,13 @@ export async function findMonthlyCategoryStatItems(familyGroupId: number, month:
 }
 
 export async function findLatestReceiptInMonth(familyGroupId: number, month: string) {
+  const { start, end } = getLocalMonthDateRange(month);
   return prisma.receipt.findFirst({
     where: {
       familyGroupId,
       date: {
-        gte: new Date(`${month}-01`),
-        lt: new Date(new Date(`${month}-01`).setMonth(new Date(`${month}-01`).getMonth() + 1)),
+        gte: start,
+        lt: end,
       },
     },
     orderBy: { date: 'desc' },
@@ -46,20 +51,35 @@ export async function findLatestReceiptInMonth(familyGroupId: number, month: str
   });
 }
 
-export async function queryReceiptTrend(familyGroupId: number, limit = 6) {
+export async function queryReceiptMonths(familyGroupId: number): Promise<string[]> {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const rows = await prisma.$queryRaw<{ month: string }[]>`
+    SELECT DISTINCT TO_CHAR(date AT TIME ZONE ${timeZone}, 'YYYY-MM') AS month
+    FROM "Receipt"
+    WHERE "familyGroupId" = ${familyGroupId}
+    ORDER BY month DESC
+  `;
+  return rows.map(({ month }) => month);
+}
+
+export async function queryReceiptTrend(familyGroupId: number, limit = 6, range?: { start: Date; end: Date }) {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const dateFilter = range ? Prisma.sql`AND date >= ${range.start} AND date < ${range.end}` : Prisma.empty;
   return prisma.$queryRaw<{ period: string; total: number }[]>`
     SELECT 
-      TO_CHAR(date, 'YYYY-MM') as period, 
+      TO_CHAR(date AT TIME ZONE ${timeZone}, 'YYYY-MM') as period,
       SUM("totalAmount")::double precision as total 
     FROM "Receipt" 
     WHERE "familyGroupId" = ${familyGroupId} 
-    GROUP BY period 
+    ${dateFilter}
+    GROUP BY period
     ORDER BY period DESC 
     LIMIT ${limit}
   `;
 }
 
 export async function queryParetoByCategory(familyGroupId: number, month: string) {
+  const { start, end } = getLocalMonthDateRange(month);
   return prisma.$queryRaw<{ name: string; amount: number }[]>`
     SELECT 
       COALESCE(c.name, '未分類') as name,
@@ -68,7 +88,7 @@ export async function queryParetoByCategory(familyGroupId: number, month: string
     JOIN "Receipt" r ON i."receiptId" = r.id
     LEFT JOIN "Category" c ON i."categoryId" = c.id
     WHERE r."familyGroupId" = ${familyGroupId}
-    AND TO_CHAR(r.date, 'YYYY-MM') = ${month}
+    AND r.date >= ${start} AND r.date < ${end}
     GROUP BY c.name
     ORDER BY amount DESC
   `;

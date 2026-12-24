@@ -8,7 +8,6 @@ export const webTextInputOutlineNone: TextStyle =
 export const webPickerOutlineReset: TextStyle =
   Platform.OS === 'web'
     ? ({
-        outlineStyle: 'none',
         borderWidth: 0,
         backgroundColor: 'transparent',
       } as unknown as TextStyle)

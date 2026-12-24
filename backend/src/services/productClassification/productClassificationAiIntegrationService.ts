@@ -158,7 +158,9 @@ export async function applyProductClassificationAiToItems(
 
           const rootCategoryName =
             productType.standardCategory.parent?.name ?? productType.standardCategory.name;
-          const category = await findCategoryForProductTypeInTx(tx, familyGroupId, rootCategoryName);
+          const category = item.categoryManuallySelected && item.categoryId != null
+            ? { id: item.categoryId }
+            : await findCategoryForProductTypeInTx(tx, familyGroupId, rootCategoryName);
           if (!category) {
             logger.warn('[ProductClassificationAI] 対応する世帯カテゴリがないため自動確定を見送ります。', {
               familyGroupId,

@@ -4,10 +4,11 @@ import type { PromptTemplate } from '../../../api';
 import { AppButton } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
 import { cardStyles } from '../../../theme/cardStyles';
-import { promptEditorStyles as styles } from '../styles/promptEditorStyles';
+import { usePromptEditorStyles } from '../styles/promptEditorStyles';
 
 type Props = {
   templates: PromptTemplate[];
+  disabled: boolean;
   onCreate: () => void;
   onEdit: (template: PromptTemplate) => void;
   onActivate: (id: number) => void;
@@ -16,19 +17,25 @@ type Props = {
 
 export const PromptEditorList: React.FC<Props> = ({
   templates,
+  disabled,
   onCreate,
   onEdit,
   onActivate,
   onDelete,
-}) => (
+}) => {
+  const styles = usePromptEditorStyles();
+  return (
   <View>
     <AppButton
       title={`＋ ${BUTTON_LABELS.create}`}
       onPress={onCreate}
       variant="success"
       fullWidth
+      disabled={disabled}
       style={{ marginBottom: 16 }}
     />
+
+    {templates.length === 0 ? <Text style={styles.cardDesc}>表示する版はありません。</Text> : null}
 
     {templates.map((tpl) => (
       <View
@@ -60,19 +67,22 @@ export const PromptEditorList: React.FC<Props> = ({
               onPress={() => onActivate(tpl.id)}
               variant="outline"
               size="sm"
+              disabled={disabled}
             />
           ) : null}
-          <AppButton title={BUTTON_LABELS.edit} onPress={() => onEdit(tpl)} size="sm" />
+          <AppButton title={BUTTON_LABELS.edit} onPress={() => onEdit(tpl)} disabled={disabled} size="sm" />
           {!tpl.isActive ? (
             <AppButton
               title={BUTTON_LABELS.delete}
               onPress={() => onDelete(tpl.id)}
               variant="danger"
               size="sm"
+              disabled={disabled}
             />
           ) : null}
         </View>
       </View>
     ))}
   </View>
-);
+  );
+};

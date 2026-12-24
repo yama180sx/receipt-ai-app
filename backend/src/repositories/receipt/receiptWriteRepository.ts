@@ -35,6 +35,7 @@ export type ReceiptCreateWithItemsInput = {
     price: number;
     quantity: number;
     categoryId: number | null;
+    categoryManuallySelected?: boolean;
     standardCategoryId: number | null;
     productTypeId: number | null;
     productTypeStatus: ProductTypeStatus;
@@ -92,15 +93,17 @@ export async function linkApiUsageLogToReceiptInTx(
 export async function updateReceiptInTx(
   tx: PrismaTx,
   receiptId: number,
-  data: { date?: Date; storeName?: string; normalizedStoreName?: string; totalAmount?: number }
+  data: { date?: Date; storeName?: string; storePhoneNumber?: string | null; normalizedStoreName?: string; totalAmount?: number; taxAmount?: number }
 ) {
   return tx.receipt.update({
     where: { id: receiptId },
     data: {
       date: data.date,
       storeName: data.storeName,
+      storePhoneNumber: data.storePhoneNumber,
       normalizedStoreName: data.normalizedStoreName,
       totalAmount: data.totalAmount,
+      taxAmount: data.taxAmount,
     },
   });
 }
@@ -124,6 +127,7 @@ export type ItemCreateInput = {
   price: number;
   quantity: number;
   categoryId: number | null;
+  categoryManuallySelected?: boolean;
   standardCategoryId: number | null;
   productTypeId: number | null;
   productTypeStatus: ProductTypeStatus;
@@ -158,18 +162,43 @@ export async function createItemsInTx(tx: PrismaTx, items: ItemCreateInput[]) {
   );
 }
 
+export async function createReceiptItemInTx(tx: PrismaTx, item: ItemCreateInput) {
+  const { productClassificationCandidates = [], ...data } = item;
+  return tx.item.create({ data: {
+    ...data,
+    productClassificationCandidates: productClassificationCandidates.length ? { create: productClassificationCandidates } : undefined,
+  } });
+}
+
+export async function updateReceiptItemInTx(
+  tx: PrismaTx,
+  itemId: number,
+  receiptId: number,
+  familyGroupId: number,
+  data: Pick<ItemCreateInput, 'name' | 'normalizedName' | 'price' | 'quantity'> & Partial<Omit<ItemCreateInput, 'receiptId' | 'productClassificationCandidates'>>
+) {
+  const result = await tx.item.updateMany({ where: { id: itemId, receiptId, receipt: { familyGroupId } }, data });
+  if (result.count !== 1) throw new AppError('ItemNotFound', 404);
+}
+
+export async function deleteReceiptItemsInTx(tx: PrismaTx, receiptId: number, familyGroupId: number, itemIds: number[]) {
+  if (!itemIds.length) return;
+  const result = await tx.item.deleteMany({ where: { id: { in: itemIds }, receiptId, receipt: { familyGroupId } } });
+  if (result.count !== itemIds.length) throw new AppError('ItemNotFound', 404);
+}
+
 export async function updateItemCategoryInTx(
   tx: PrismaTx,
   itemId: number,
-  data: Pick<
+  data: { categoryId: number | null } & Partial<Pick<
     ItemCreateInput,
-    | 'categoryId'
+    | 'categoryManuallySelected'
     | 'standardCategoryId'
     | 'productTypeId'
     | 'productTypeStatus'
     | 'classificationSource'
     | 'classificationConfidence'
-  >
+  >>
 ) {
   return tx.item.update({
     where: { id: itemId },

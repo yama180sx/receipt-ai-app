@@ -46,4 +46,15 @@ describe('allocateAdjustmentsToCategories', () => {
       { categoryId: 1, categoryName: '食費', color: '#f00', totalAmount: 80 },
     ]);
   });
+
+  it('deducts a discount from the manually selected category only', () => {
+    expect(allocateAdjustmentsToCategories([
+      { receiptId: 1, price: 700, quantity: 1, category: food },
+      { receiptId: 1, price: 300, quantity: 1, category: daily },
+      { receiptId: 1, price: -101, quantity: 1, category: food },
+    ])).toEqual([
+      { categoryId: 1, categoryName: '食費', color: '#f00', totalAmount: 599 },
+      { categoryId: 2, categoryName: '日用品', color: '#00f', totalAmount: 300 },
+    ]);
+  });
 });

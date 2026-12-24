@@ -34,4 +34,10 @@ describe('receiptHistoryPagination', () => {
     expect(canLoadMore({ items: [], nextCursor: 'cursor', hasNext: true })).toBe(true);
     expect(canLoadMore({ items: [], nextCursor: null, hasNext: true })).toBe(false);
   });
+
+  it('keeps the whole-filter summary when appending another page', () => {
+    const current = { items: [receipt(2)], nextCursor: 'next', hasNext: true, summary: { receiptCount: 2, totalAmount: 3 } };
+    const page = appendReceiptHistoryPage(current, { items: [receipt(1)], nextCursor: null, hasNext: false });
+    expect(page.summary).toEqual({ receiptCount: 2, totalAmount: 3 });
+  });
 });

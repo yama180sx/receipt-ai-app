@@ -14,6 +14,11 @@ const repositoryMocks = vi.hoisted(() => ({
   replaceProductClassificationCandidatesInTx: vi.fn(),
   createProductClassificationReclassificationItemAuditInTx: vi.fn(),
   completeProductClassificationReclassificationRun: vi.fn(),
+  findProductClassificationReclassificationRunByRequest: vi.fn(),
+  lockReclassificationRunInTx: vi.fn(),
+  advanceReclassificationRunInTx: vi.fn(),
+  finishEmptyReclassificationRunInTx: vi.fn(),
+  getReclassificationRun: vi.fn(),
 }));
 const receiptRepositoryMocks = vi.hoisted(() => ({ updateItemCategoryInTx: vi.fn() }));
 const transactionMocks = vi.hoisted(() => ({
@@ -51,8 +56,13 @@ function item(overrides: Record<string, unknown> = {}) {
 describe('reclassifyProductClassificationItems', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    repositoryMocks.findProductClassificationReclassificationRunByRequest.mockReset();
     repositoryMocks.findItemsForProductClassificationReclassification.mockResolvedValue([{ id: 10 }]);
     repositoryMocks.createProductClassificationReclassificationRun.mockResolvedValue({ id: 71 });
+    repositoryMocks.lockReclassificationRunInTx.mockResolvedValue({ id: 71, recoveryEnabled: true, completedAt: null, nextItemIndex: 0, targetItemIds: [10] });
+    repositoryMocks.advanceReclassificationRunInTx.mockImplementation(async (_tx, _id, outcome) => {
+      repositoryMocks.getReclassificationRun.mockResolvedValue({ updatedCount: outcome === 'updated' ? 1 : 0, unchangedCount: outcome === 'unchanged' ? 1 : 0, failedCount: outcome === 'failed' ? 1 : 0, status: outcome === 'failed' ? ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE : ProductClassificationReclassificationRunStatus.COMPLETED });
+    });
     repositoryMocks.findItemForProductClassificationReclassificationInTx.mockResolvedValue(item());
     repositoryMocks.completeProductClassificationReclassificationRun.mockImplementation(
       async (id, data) => ({ id, ...data, itemAudits: [] })
@@ -68,6 +78,56 @@ describe('reclassifyProductClassificationItems', () => {
       },
       candidates: [],
     });
+  });
+
+  it('returns the existing execution for the same request instead of applying changes again', async () => {
+    const existing = { id: 77, actorMemberId: 1, limit: 100, startDate: null, endDate: null,
+      targetStatuses: [ProductTypeStatus.UNCLASSIFIED], completedAt: null, itemAudits: [] };
+    repositoryMocks.findProductClassificationReclassificationRunByRequest.mockResolvedValue(existing);
+    const result = await reclassifyProductClassificationItems(1, 1, {
+      requestId: 'same_request_123456789', statuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+    });
+    expect(result).toBe(existing);
+    expect(repositoryMocks.createProductClassificationReclassificationRun).not.toHaveBeenCalled();
+    expect(repositoryMocks.findItemsForProductClassificationReclassification).not.toHaveBeenCalled();
+  });
+
+  it('rejects reuse of a request ID for different conditions', async () => {
+    repositoryMocks.findProductClassificationReclassificationRunByRequest.mockResolvedValue({
+      actorMemberId: 1, limit: 200, startDate: null, endDate: null, targetStatuses: [ProductTypeStatus.UNCLASSIFIED],
+    });
+    await expect(reclassifyProductClassificationItems(1, 1, {
+      requestId: 'same_request_123456789', statuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+    })).rejects.toMatchObject({ statusCode: 409 });
+    expect(repositoryMocks.createProductClassificationReclassificationRun).not.toHaveBeenCalled();
+  });
+
+  it('resumes at the saved position and does not repeat completed items', async () => {
+    repositoryMocks.findProductClassificationReclassificationRunByRequest.mockResolvedValue({
+      id: 71, actorMemberId: 1, limit: 100, startDate: null, endDate: null,
+      targetStatuses: [ProductTypeStatus.UNCLASSIFIED], completedAt: null, recoveryEnabled: true, itemAudits: [],
+    });
+    repositoryMocks.lockReclassificationRunInTx.mockResolvedValueOnce({
+      id: 71, recoveryEnabled: true, completedAt: null, nextItemIndex: 1, targetItemIds: [9, 10],
+    });
+    await reclassifyProductClassificationItems(1, 1, {
+      requestId: 'same_request_123456789', statuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+    });
+    expect(repositoryMocks.findItemForProductClassificationReclassificationInTx).toHaveBeenCalledTimes(1);
+    expect(repositoryMocks.findItemForProductClassificationReclassificationInTx).toHaveBeenCalledWith(expect.anything(), 10, 1);
+    expect(repositoryMocks.createProductClassificationReclassificationRun).not.toHaveBeenCalled();
+  });
+
+  it('returns the existing run when concurrent requests race to reserve the same ID', async () => {
+    const existing = { id: 78, actorMemberId: 1, limit: 100, startDate: null, endDate: null,
+      targetStatuses: [ProductTypeStatus.UNCLASSIFIED], completedAt: null, itemAudits: [] };
+    repositoryMocks.findProductClassificationReclassificationRunByRequest.mockResolvedValueOnce(null).mockResolvedValueOnce(existing);
+    repositoryMocks.createProductClassificationReclassificationRun.mockRejectedValueOnce({ code: 'P2002' });
+    const result = await reclassifyProductClassificationItems(1, 1, {
+      requestId: 'same_request_123456789', statuses: [ProductTypeStatus.UNCLASSIFIED], limit: 100,
+    });
+    expect(result).toBe(existing);
+    expect(repositoryMocks.findItemForProductClassificationReclassificationInTx).not.toHaveBeenCalled();
   });
 
   it('updates only the requested household target and records its before/after values', async () => {
@@ -136,7 +196,7 @@ describe('reclassifyProductClassificationItems', () => {
     expect(result).toMatchObject({ updatedCount: 0, unchangedCount: 1, failedCount: 0 });
   });
 
-  it('keeps other results and records a failed item when one transaction fails', async () => {
+  it('records an item failure and advances without repeating the item', async () => {
     repositoryMocks.findItemForProductClassificationReclassificationInTx
       .mockRejectedValueOnce(new Error('database timeout'))
       .mockResolvedValueOnce(item());
@@ -145,19 +205,7 @@ describe('reclassifyProductClassificationItems', () => {
       statuses: [ProductTypeStatus.UNCLASSIFIED],
       limit: 100,
     });
-
-    expect(repositoryMocks.createProductClassificationReclassificationItemAuditInTx).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        outcome: ProductClassificationReclassificationItemOutcome.FAILED,
-        errorMessage: 'database timeout',
-      })
-    );
-    expect(result).toMatchObject({
-      updatedCount: 0,
-      unchangedCount: 0,
-      failedCount: 1,
-      status: ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE,
-    });
+    expect(repositoryMocks.createProductClassificationReclassificationItemAuditInTx).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ outcome: ProductClassificationReclassificationItemOutcome.FAILED }));
+    expect(result).toMatchObject({ failedCount: 1, status: ProductClassificationReclassificationRunStatus.PARTIAL_FAILURE });
   });
 });

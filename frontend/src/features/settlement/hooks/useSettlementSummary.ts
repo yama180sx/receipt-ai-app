@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useAvailableReceiptMonths } from '../../../hooks/useAvailableReceiptMonths';
 import { statsApi } from '../../../api/statsApi';
-import { getCurrentYearMonth, getRecentYearMonths } from '../../../utils/monthSelectOptions';
-import { showApiErrorAlert } from '../../../utils/apiError';
+import { getCurrentYearMonth } from '../../../utils/monthSelectOptions';
+import { getApiErrorStatus, showApiErrorAlert } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
 import { showConfirmDialog } from '../../../utils/confirmDialog';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
@@ -18,6 +19,8 @@ import type {
 
 export function useSettlementSummary() {
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const requestId = useRef(0);
   const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
   const [summaryData, setSummaryData] = useState<SettlementMemberSummary[]>([]);
   const [transferList, setTransferList] = useState<SettlementTransfer[]>([]);
@@ -28,9 +31,18 @@ export function useSettlementSummary() {
   const [transferTo, setTransferTo] = useState<number | null>(null);
   const [transferAmount, setTransferAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const cancellingRef = useRef(false);
+  const [transferResultUnknown, setTransferResultUnknown] = useState(false);
   const [transferFieldErrors, setTransferFieldErrors] = useState<TransferFormErrors>({});
 
-  const months = useMemo(() => getRecentYearMonths(6), []);
+  const months = useAvailableReceiptMonths(6, selectedMonth);
+  const changeMonth = useCallback((month: string) => {
+    if (month === selectedMonth || isSubmitting || cancellingTransferId !== null) return;
+    requestId.current++;
+    setLoading(true);
+    setSelectedMonth(month);
+  }, [selectedMonth, isSubmitting, cancellingTransferId]);
 
   const memberSelectOptions = useMemo(
     () =>
@@ -57,36 +69,47 @@ export function useSettlementSummary() {
   );
 
   const loadSettlementData = useCallback(async (options?: { silent?: boolean }) => {
+    const id = ++requestId.current;
     try {
       if (!options?.silent) {
         setLoading(true);
       }
       const res = await statsApi.getSettlementStatus(selectedMonth);
+      if (id !== requestId.current) return;
       if (res.success) {
         setSummaryData(res.data?.members ?? []);
         setTransferList(res.data?.transfers ?? []);
-      }
+        setLoadError(false);
+      } else setLoadError(true);
     } catch (err) {
-      showApiErrorAlert('エラー', err, '精算サマリーの取得に失敗しました。');
+      if (id === requestId.current) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, [selectedMonth]);
 
   useEffect(() => {
     void loadSettlementData();
+    return () => { requestId.current++; };
   }, [loadSettlementData]);
 
   const openTransferModal = useCallback(() => {
     setTransferFieldErrors({});
+    setTransferResultUnknown(false);
     setTransferModalVisible(true);
   }, []);
 
   const closeTransferModal = useCallback(() => {
+    if (isSubmitting) return;
     setTransferModalVisible(false);
-  }, []);
+    setTransferFrom(null);
+    setTransferTo(null);
+    setTransferAmount('');
+    setTransferFieldErrors({});
+  }, [isSubmitting]);
 
   const handleTransferSubmit = useCallback(async () => {
+    if (submittingRef.current || isSubmitting || transferResultUnknown) return;
     const errors = validateSettlementTransferForm({
       transferFrom,
       transferTo,
@@ -102,6 +125,7 @@ export function useSettlementSummary() {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const res = await statsApi.addSettlementTransfer({
@@ -120,26 +144,38 @@ export function useSettlementSummary() {
         await loadSettlementData();
       }
     } catch (err) {
-      showApiErrorAlert('エラー', err, '送金記録の登録に失敗しました。');
+      const status = getApiErrorStatus(err);
+      if (status === undefined || status >= 500) {
+        setTransferResultUnknown(true);
+        showAlert('登録結果を確認してください', '通信などの問題で登録結果を確認できませんでした。二重登録を避けるため、再度保存する前に画面を閉じて送金履歴を確認してください。');
+        await loadSettlementData({ silent: true });
+      } else {
+        showApiErrorAlert('登録できませんでした', err, '入力内容を確認してください。');
+      }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }, [
     loadSettlementData,
+    isSubmitting,
     selectedMonth,
     transferAmount,
     transferFrom,
     transferTo,
+    transferResultUnknown,
   ]);
 
   const executeCancelTransfer = useCallback(
     async (transfer: SettlementTransfer) => {
+      if (cancellingRef.current) return;
       const fromName =
         memberNameById.get(transfer.fromMemberId) ??
         `ID:${transfer.fromMemberId}`;
       const toName =
         memberNameById.get(transfer.toMemberId) ?? `ID:${transfer.toMemberId}`;
 
+      cancellingRef.current = true;
       setCancellingTransferId(transfer.id);
       try {
         const res = await statsApi.deleteSettlementTransfer(transfer.id);
@@ -154,6 +190,7 @@ export function useSettlementSummary() {
           `${fromName} → ${toName} ¥${transfer.amount.toLocaleString()} の取消に失敗しました。`
         );
       } finally {
+        cancellingRef.current = false;
         setCancellingTransferId(null);
       }
     },
@@ -186,8 +223,10 @@ export function useSettlementSummary() {
 
   return {
     loading,
+    loadError,
+    retryLoad: loadSettlementData,
     selectedMonth,
-    setSelectedMonth,
+    setSelectedMonth: changeMonth,
     summaryData,
     months,
     memberSelectOptions,
@@ -204,6 +243,8 @@ export function useSettlementSummary() {
     transferFieldErrors,
     setTransferFieldErrors,
     isSubmitting,
+    transferResultUnknown,
+    hasTransferChanges: isTransferModalVisible && (transferFrom !== null || transferTo !== null || transferAmount !== ''),
     openTransferModal,
     closeTransferModal,
     handleTransferSubmit,

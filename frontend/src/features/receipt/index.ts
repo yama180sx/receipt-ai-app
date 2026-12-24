@@ -7,9 +7,10 @@ export type { ReceiptDetailComponentProps } from './components/ReceiptDetailComp
 export { ReceiptDetailActions } from './components/ReceiptDetailActions';
 export { ReceiptDetailHeader } from './components/ReceiptDetailHeader';
 export { ReceiptDetailImagePanel } from './components/ReceiptDetailImagePanel';
+export { ReceiptImageViewer } from './components/ReceiptImageViewer';
 export { ReceiptDetailItemList } from './components/ReceiptDetailItemList';
 export { ReceiptScanHeader } from './components/ReceiptScanHeader';
 export { ReceiptScanPreview } from './components/ReceiptScanPreview';
 export { ReceiptScanForm } from './components/ReceiptScanForm';
 export { ReceiptScanItemList } from './components/ReceiptScanItemList';
-export { receiptDetailStyles } from './styles/receiptDetailStyles';
+export { useReceiptDetailStyles } from './styles/receiptDetailStyles';

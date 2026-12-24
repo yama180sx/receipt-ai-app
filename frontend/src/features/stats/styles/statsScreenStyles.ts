@@ -1,17 +1,17 @@
 import { StyleSheet } from 'react-native';
-import { colors } from '../../../theme/colors';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import { borderRadius } from '../../../theme/radii';
 import { spacing } from '../../../theme/spacing';
 
 /** Issue #100-8 (#432): 統計画面の固有スタイル（screenLayout / cardStyles 準拠） */
-export const statsScreenStyles = StyleSheet.create({
+const createStatsScreenStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   topInfo: {
     marginBottom: spacing.md,
   },
   headerSubtitle: {
-    fontSize: 10,
+    fontSize: 14,
     color: colors.text.muted,
-    letterSpacing: 1,
   },
   monthPickerContainer: {
     marginTop: spacing.sm,
@@ -38,19 +38,18 @@ export const statsScreenStyles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
+    color: colors.text.main,
     marginBottom: spacing.md,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
-    paddingLeft: spacing.sm,
   },
   summaryLabel: {
     fontSize: 12,
     color: colors.text.muted,
   },
+  summaryCard: { alignItems: 'flex-start' },
   totalValue: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: colors.primary,
+    color: colors.text.main,
     marginVertical: spacing.xs,
   },
   comparisonRow: {
@@ -63,8 +62,20 @@ export const statsScreenStyles = StyleSheet.create({
   },
   diffValue: {
     fontWeight: '700',
-    fontSize: 16,
+    fontSize: 13,
+    flexShrink: 1,
   },
+  errorCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  errorText: { color: colors.semantic.deficit.text },
   statsCard: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
@@ -72,6 +83,12 @@ export const statsScreenStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  breakdownRow: { marginTop: spacing.md },
+  breakdownName: { color: colors.text.main, fontWeight: '600', flex: 1 },
+  breakdownAmount: { color: colors.text.main, fontWeight: '700' },
+  breakdownHint: { color: colors.text.muted, fontSize: 11, marginTop: spacing.xs },
+  breakdownTrack: { backgroundColor: colors.semantic.neutral.bg, height: 6, borderRadius: 3, overflow: 'hidden' },
+  breakdownBar: { height: 6, borderRadius: 3 },
   trendRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -157,7 +174,7 @@ export const statsScreenStyles = StyleSheet.create({
   receiptAmount: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: colors.primary,
+    color: colors.link,
     minWidth: 80,
     textAlign: 'right',
   },
@@ -184,3 +201,7 @@ export const statsScreenStyles = StyleSheet.create({
     marginRight: 10,
   },
 });
+
+export function useStatsScreenStyles() {
+  return useThemedStyles(createStatsScreenStyles).styles;
+}
