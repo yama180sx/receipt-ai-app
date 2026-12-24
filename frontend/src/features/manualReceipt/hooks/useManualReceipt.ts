@@ -1,3 +1,4 @@
+import { useProductTypes } from '../../../hooks/useProductTypes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { receiptApi } from '../../../api/receiptApi';
@@ -12,12 +13,14 @@ export type ManualReceiptItem = {
   price: string;
   quantity: string;
   categoryId: number | null;
+  productTypeId?: number;
 };
 
 const emptyItem = (): ManualReceiptItem => ({ name: '', price: '', quantity: '1', categoryId: null });
 const today = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
 
 export function useManualReceipt(onSaved: () => void) {
+  const productTypeOptions = useProductTypes();
   const { currentMemberId, categories } = useAppSessionContext();
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [memberId, setMemberId] = useState<number | null>(currentMemberId);
@@ -56,10 +59,10 @@ export function useManualReceipt(onSaved: () => void) {
   const isDirty = useMemo(() => (
     memberId !== currentMemberId || storeName !== '' || storePhoneNumber !== '' || date !== initialDate ||
     items.length !== 1 || items[0]?.name !== '' || items[0]?.price !== '' ||
-    items[0]?.quantity !== '1' || items[0]?.categoryId !== null
+    items[0]?.quantity !== '1' || items[0]?.categoryId !== null || items[0]?.productTypeId !== undefined
   ), [currentMemberId, date, initialDate, items, memberId, storeName, storePhoneNumber]);
 
-  const updateItem = useCallback((index: number, key: keyof ManualReceiptItem, value: string | number | null) => {
+  const updateItem = useCallback(<Key extends keyof ManualReceiptItem>(index: number, key: Key, value: ManualReceiptItem[Key]) => {
     setItems((current) => current.map((item, itemIndex) => (
       itemIndex === index ? { ...item, [key]: value } : item
     )));
@@ -83,7 +86,7 @@ export function useManualReceipt(onSaved: () => void) {
         storePhoneNumber: storePhoneNumber.trim() || null,
         date: date.trim(),
         items: items.map((item) => ({
-          name: item.name.trim(), price: Number(item.price), quantity: Number(item.quantity), categoryId: item.categoryId,
+          name: item.name.trim(), price: Number(item.price), quantity: Number(item.quantity), categoryId: item.categoryId, productTypeId: item.productTypeId,
         })),
       });
       showAlert('登録しました', '手入力のレシートを保存しました。履歴で登録先メンバーを選ぶと確認できます。');
@@ -95,5 +98,5 @@ export function useManualReceipt(onSaved: () => void) {
     }
   }, [date, items, memberId, memberLoadError, onSaved, storeName, storePhoneNumber]);
 
-  return { members, memberId, setMemberId, storeName, setStoreName, storePhoneNumber, setStorePhoneNumber, date, setDate, items, isLoading, isSaving, isDirty, total, categoryOptions, updateItem, addItem, removeItem, save, memberLoadError, loadMembers };
+  return { ...productTypeOptions, members, memberId, setMemberId, storeName, setStoreName, storePhoneNumber, setStorePhoneNumber, date, setDate, items, isLoading, isSaving, isDirty, total, categoryOptions, updateItem, addItem, removeItem, save, memberLoadError, loadMembers };
 }

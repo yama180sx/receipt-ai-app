@@ -13,6 +13,8 @@ type Props = {
   selectedProductTypeId: number | null;
   scope: ProductClassificationCorrectionScope;
   loading: boolean;
+  saveLabel?: string;
+  allowLearning?: boolean;
   onClose: () => void;
   onProductTypeChange: (productTypeId: number | null) => void;
   onScopeChange: (scope: ProductClassificationCorrectionScope) => void;
@@ -25,7 +27,7 @@ const scopeOptions: Array<{ value: ProductClassificationCorrectionScope; label: 
 ];
 
 export const ProductClassificationCorrectionModal: React.FC<Props> = ({
-  item, productTypes, selectedProductTypeId, scope, loading, onClose,
+  item, productTypes, selectedProductTypeId, scope, loading, saveLabel = '保存', allowLearning = true, onClose,
   onProductTypeChange, onScopeChange, onSave,
 }) => {
   const { colors, styles } = useThemedStyles(createStyles);
@@ -35,16 +37,16 @@ export const ProductClassificationCorrectionModal: React.FC<Props> = ({
     description={item ? `対象明細: ${item.name}` : undefined}
     footer={<>
       <AppButton title="キャンセル" variant="outline" onPress={onClose} disabled={loading} />
-      <AppButton title="保存" onPress={onSave} loading={loading}
-        disabled={!selectedProductTypeId} />
+      <AppButton title={saveLabel} onPress={onSave} loading={loading}
+        disabled={!selectedProductTypeId || loading} />
     </>}
   >
     <Text style={styles.label}>商品種別</Text>
     <AppSelect<number | null> selectedValue={selectedProductTypeId} onValueChange={onProductTypeChange}
       options={productTypes.map((productType) => ({ label: productType.name, value: productType.id }))}
       placeholder="商品種別を選択" />
-    <Text style={styles.label}>適用範囲</Text>
-    {scopeOptions.map((option) => {
+    {allowLearning ? <Text style={styles.label}>適用範囲</Text> : null}
+    {allowLearning && scopeOptions.map((option) => {
       const selected = option.value === scope;
       return <TouchableOpacity key={option.value} style={[styles.scopeOption, selected && styles.scopeOptionSelected]}
         onPress={() => onScopeChange(option.value)} accessibilityRole="radio" accessibilityState={{ selected }}>

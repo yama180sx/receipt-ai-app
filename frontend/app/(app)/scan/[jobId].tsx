@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
+import { useAppNavigation } from '../../../src/features/app/hooks/useAppNavigation';
 import { AppScreenShell } from '../../../src/features/app/components/AppScreenShell';
 import {
   parseScanReturnTo,
@@ -14,7 +15,7 @@ import { useRouteData } from '../../../src/hooks/useRouteData';
 import { fetchReceiptScanInitialData } from '../../../src/utils/receiptJobActions';
 
 export default function ScanRoute() {
-  const router = useRouter();
+  const { router, goBackOrReplace } = useAppNavigation();
   const { jobId, returnTo: returnToParam } = useLocalSearchParams<{
     jobId: string;
     returnTo?: string;
@@ -26,6 +27,7 @@ export default function ScanRoute() {
 
   const returnTo = parseScanReturnTo(returnToParam);
   const returnPath = returnPathForScan(returnTo);
+  const leaveScan = () => goBackOrReplace(returnPath);
 
   if (!jobId) {
     router.replace(returnPath);
@@ -35,7 +37,7 @@ export default function ScanRoute() {
   if (loading || !initialData) {
     return (
       <AppScreenShell fullWidth>
-        <RouteLoadState loading={loading} message="解析結果を取得できませんでした。" onRetry={retry} onBack={() => router.replace(returnPath)} />
+        <RouteLoadState loading={loading} message="解析結果を取得できませんでした。" onRetry={retry} onBack={leaveScan} />
       </AppScreenShell>
     );
   }
@@ -47,15 +49,9 @@ export default function ScanRoute() {
         categories={categories}
         onSuccess={() => {
           void refresh({ userInitiated: true });
-          router.replace(returnPath);
+          leaveScan();
         }}
-        onCancel={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.replace(returnPath);
-          }
-        }}
+        onCancel={leaveScan}
       />
     </AppScreenShell>
   );

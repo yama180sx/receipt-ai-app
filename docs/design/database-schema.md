@@ -233,6 +233,7 @@ root専用CLIによるTOTP再暗号化の追記型監査。利用者名、TOTP�
 | id | Int | No | autoincrement() | Yes | — | — | — |
 | receiptId | Int | No | — | — | Receipt.id | — | — |
 | categoryId | Int | Yes | — | — | Category.id | — | — |
+| categoryManuallySelected | Boolean | No | false | — | — | — | — |
 | name | String | No | — | — | — | — | — |
 | normalizedName | String | No | `""` | — | — | — | GIN（`pg_trgm`） |
 | price | Float | No | — | — | — | — | — |

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { categoryApi } from '../../../api/categoryApi';
@@ -7,7 +7,7 @@ import { showAlert } from '../../../utils/alertMessage';
 import { showConfirmDialog } from '../../../utils/confirmDialog';
 import { createSessionExpiryRecovery } from '../../../utils/sessionExpiryRecovery';
 import { authService } from '../../../services/authService';
-import { canUseBiometric } from '../../../services/biometricService';
+import { authenticateWithBiometric, canUseBiometric } from '../../../services/biometricService';
 import type { LoginResult, StoredSession } from '../../../types/auth';
 import type { CategorySummary } from '../../../types/receipt';
 
@@ -188,10 +188,28 @@ export function useAppSession() {
     clearSessionState();
   }, [clearSessionState]);
 
-  const handleDisableBiometric = useCallback(async () => {
-    await authService.setBiometricEnabled(false);
-    setBiometricEnabled(false);
-    showAlert('生体認証', '生体認証によるロック解除をオフにしました。');
+  const biometricUpdateInFlight = useRef(false);
+  const [biometricUpdating, setBiometricUpdating] = useState(false);
+  const updateBiometric = useCallback(async (enabled: boolean) => {
+    if (biometricUpdateInFlight.current) return;
+    biometricUpdateInFlight.current = true;
+    setBiometricUpdating(true);
+    try {
+      if (enabled) {
+        if (!await canUseBiometric()) {
+          showAlert('生体認証を利用できません', '端末の設定で指紋や顔を登録してください。');
+          return;
+        }
+        if (!await authenticateWithBiometric('生体認証によるロック解除を有効にします')) return;
+      }
+      await authService.setBiometricEnabled(enabled);
+      setBiometricEnabled(enabled);
+    } catch {
+      showAlert('生体認証', '設定を更新できませんでした。もう一度お試しください。');
+    } finally {
+      biometricUpdateInFlight.current = false;
+      setBiometricUpdating(false);
+    }
   }, []);
 
   const fetchCategories = useCallback(async () => {
@@ -226,7 +244,8 @@ export function useAppSession() {
     handleLoginSuccess,
     handleBiometricUnlock,
     handleUsePasswordFromLock,
-    handleDisableBiometric,
+    biometricUpdating,
+    updateBiometric,
     handleLogout,
     fetchCategories,
   };

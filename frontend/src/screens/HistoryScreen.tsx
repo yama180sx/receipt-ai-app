@@ -81,8 +81,6 @@ export default function HistoryScreen({ onBack, currentMemberId, initialReceiptI
                   receipt={history.selectedReceipt}
                   categories={history.categories}
                   familyMembers={history.members}
-                  onCategoryChange={history.handleCategoryChange}
-                  baseUrl={history.baseUrl}
                   fullWidth={false}
                   onSaveSuccess={history.fetchReceipts}
                   onGoToSplitEditor={onGoToSplitEditor}
@@ -110,8 +108,6 @@ export default function HistoryScreen({ onBack, currentMemberId, initialReceiptI
               receipt={history.selectedReceipt}
               categories={history.categories}
               familyMembers={history.members}
-              onCategoryChange={history.handleCategoryChange}
-              baseUrl={history.baseUrl}
               fullWidth={true}
               onSaveSuccess={history.fetchReceipts}
               onGoToSplitEditor={onGoToSplitEditor ? (receipt) => {

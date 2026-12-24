@@ -673,6 +673,7 @@ paths:
     patch:
       tags: [receipt]
       summary: レシート全体編集
+      description: 値引き・アプリ適用行のカテゴリを明示的に変更すると、選択した世帯内カテゴリで保存する。
       security:
         - bearerAuth: []
       parameters:
@@ -785,6 +786,8 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/ReceiptDetail'
+        '400': { description: 入力不正 }
+        '404': { description: 手動指定したカテゴリが世帯内に存在しない }
         '409':
           description: 重複レシート
           content:
@@ -933,6 +936,7 @@ paths:
     patch:
       tags: [receipt]
       summary: 明細カテゴリ更新
+      description: 値引き・アプリ適用行も選択した世帯内カテゴリで保存する。カテゴリを解除すると調整カテゴリを適用する。
       security:
         - bearerAuth: []
       parameters:
@@ -990,6 +994,7 @@ paths:
                     properties:
                       data:
                         $ref: '#/components/schemas/ReceiptItemDetail'
+        '409': { description: 値引き・アプリ適用行は商品種別の対象外 }
 
   /receipts/items/{itemId}/product-classification-candidates:
     get:
@@ -2248,6 +2253,10 @@ components:
           required: [id]
           properties:
             id: { type: integer, minimum: 1 }
+            productTypeScope:
+              type: string
+              enum: [item_only, same_ocr_name]
+              description: 明細の保存と同時に適用する商品種別の修正範囲。省略時はこの明細だけ。
             splits:
               type: array
               description: 按分済み明細の単価または数量を変更する場合に利用者が確認した負担額。省略時は既存按分を維持する。
@@ -2271,6 +2280,11 @@ components:
         categoryId:
           type: integer
           nullable: true
+
+        productTypeId:
+          type: integer
+          minimum: 1
+          description: 利用者が確定した商品種別。省略時は従来の分類を適用する。
 
     DuplicateReceiptCandidate:
       type: object
@@ -2346,6 +2360,14 @@ components:
         categoryId:
           type: integer
           nullable: true
+        categoryManuallySelected:
+          type: boolean
+          description: true と categoryId を指定すると、選択した世帯内カテゴリを分類の候補より優先して保存する。
+
+        selectedProductTypeId:
+          type: integer
+          minimum: 1
+          description: 利用者が確定した商品種別。省略時は従来の分類を適用する。
 
     ReceiptValidation:
       type: object

@@ -1,3 +1,4 @@
+import type { ProductClassificationCorrectionScope } from '../../../api/receiptApi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { receiptApi } from '../../../api/receiptApi';
 import type { FamilyMemberSummary } from '../../../api/generated';
@@ -7,6 +8,8 @@ import { showConfirmDialog } from '../../../utils/confirmDialog';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { getConfirmedSplits, receiptAmountChanged, receiptItemChanged, requiresSplitReview, type SplitDrafts } from '../utils/receiptEdit';
 
+type ProductTypeDraft = { productTypeId: number; label: string; scope: ProductClassificationCorrectionScope };
+
 export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSaveSuccess?: () => void) {
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -14,6 +17,7 @@ export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSave
   const [original, setOriginal] = useState<ReceiptDetail | null>(null);
   const [members, setMembers] = useState<FamilyMemberSummary[]>([]);
   const [splitDrafts, setSplitDrafts] = useState<SplitDrafts>({});
+  const [productTypeDrafts, setProductTypeDrafts] = useState<Record<number, ProductTypeDraft>>({});
   const [confirmed, setConfirmed] = useState<Record<number, boolean>>({});
   const nextId = useRef(-1);
   const selectedId = useRef<number | null>(null);
@@ -24,6 +28,7 @@ export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSave
     if (isEditing && original?.id === receipt?.id) return;
     setEditData(receipt ? JSON.parse(JSON.stringify(receipt)) as ReceiptDetail : null);
     setOriginal(receipt ?? null);
+    setProductTypeDrafts({});
     setIsEditing(false);
     setConfirmed({});
     // 編集開始・取消そのものでは同期せず、親から渡されるレシートが変わったときに判定する。
@@ -47,6 +52,7 @@ export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSave
       const copy = JSON.parse(JSON.stringify(latest)) as ReceiptDetail;
       const drafts: SplitDrafts = {};
       copy.items.forEach((item) => { drafts[item.id] = Object.fromEntries((item.splits ?? []).map((split) => [split.familyMemberId, String(split.amount)])); });
+      setProductTypeDrafts({});
       setMembers(family); setOriginal(latest); setEditData(copy); setSplitDrafts(drafts); setConfirmed({}); setIsEditing(true);
     } catch (error) {
       showAlert('編集を開始できません', getApiErrorMessage(error, 'レシートまたはメンバー情報の取得に失敗しました。'));
@@ -59,7 +65,17 @@ export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSave
   const updateEditItem = (index: number, key: keyof ReceiptItemDetail, value: ReceiptItemDetail[keyof ReceiptItemDetail] | string) => {
     const id = editData?.items[index]?.id;
     if (id !== undefined && (key === 'price' || key === 'quantity')) setConfirmed((current) => ({ ...current, [id]: false }));
+    if (id !== undefined && key === 'price' && Number(value) < 0 && productTypeDrafts[id]) {
+      setProductTypeDrafts((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+    }
     setEditData((current) => current ? { ...current, items: current.items.map((item, i) => i === index ? { ...item, [key]: value } as ReceiptItemDetail : item) } : current);
+  };
+  const setProductTypeDraft = (itemId: number, draft: ProductTypeDraft) => {
+    setProductTypeDrafts((current) => ({ ...current, [itemId]: draft }));
   };
   const addItem = () => {
     const id = nextId.current--;
@@ -82,7 +98,7 @@ export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSave
     setConfirmed((current) => ({ ...current, [item.id]: true }));
   };
   const needsReview = (item: ReceiptItemDetail) => requiresSplitReview(original?.items.find((entry) => entry.id === item.id), item);
-  const hasChanges = !!(isEditing && original && editData && JSON.stringify(original) !== JSON.stringify(editData));
+  const hasChanges = !!(isEditing && original && editData && (JSON.stringify(original) !== JSON.stringify(editData) || Object.keys(productTypeDrafts).length > 0));
   const cancelEdit = () => {
     const close = () => { setIsEditing(false); setEditData(original ? JSON.parse(JSON.stringify(original)) as ReceiptDetail : null); setConfirmed({}); };
     if (hasChanges) {
@@ -100,26 +116,35 @@ export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSave
     if (editData.items.some((item) => needsReview(item) && (!confirmed[item.id] || !getConfirmedSplits(item, splitDrafts)))) {
       showAlert('負担額を確認してください', '金額または数量を変えた按分済み明細の負担額を確認してください。'); return;
     }
-    const toInput = (item: ReceiptItemDetail) => ({ name: item.name.trim(), price: Number(item.price), quantity: Number(item.quantity), categoryId: item.categoryId ?? null });
+    const toInput = (item: ReceiptItemDetail, before?: ReceiptItemDetail) => ({
+      name: item.name.trim(),
+      price: Number(item.price),
+      quantity: Number(item.quantity),
+      ...(before && (before.categoryId ?? null) === (item.categoryId ?? null) ? {} : { categoryId: item.categoryId ?? null }),
+      productTypeId: productTypeDrafts[item.id]?.productTypeId,
+    });
     const changedItems = editData.items.filter((item) => {
       const before = original.items.find((entry) => entry.id === item.id);
-      return item.id > 0 && before && receiptItemChanged(before, item);
+      return item.id > 0 && before && (receiptItemChanged(before, item) || Boolean(productTypeDrafts[item.id]));
     });
     const payload = {
       ...(editData.storeName.trim() !== original.storeName ? { storeName: editData.storeName.trim() } : {}),
       ...(editData.date !== original.date ? { date: String(editData.date) } : {}),
       ...((editData.storePhoneNumber ?? null) !== (original.storePhoneNumber ?? null) ? { storePhoneNumber: editData.storePhoneNumber ?? null } : {}),
       ...(Number(editData.taxAmount ?? 0) !== Number(original.taxAmount ?? 0) ? { taxAmount: Number(editData.taxAmount ?? 0) } : {}),
-      items: changedItems.map((item) => ({ id: item.id, ...toInput(item), ...(needsReview(item) ? { splits: getConfirmedSplits(item, splitDrafts)! } : {}) })),
-      newItems: editData.items.filter((item) => item.id < 0).map(toInput),
+      items: changedItems.map((item) => ({ id: item.id, ...toInput(item, original.items.find((entry) => entry.id === item.id)), productTypeScope: productTypeDrafts[item.id]?.scope, ...(needsReview(item) ? { splits: getConfirmedSplits(item, splitDrafts)! } : {}) })),
+      newItems: editData.items.filter((item) => item.id < 0).map((item) => toInput(item)),
       deletedItemIds: original.items.filter((item) => !editData.items.some((entry) => entry.id === item.id)).map((item) => item.id),
     };
     setLoading(true);
     try {
-      await receiptApi.updateReceipt(receipt.id, payload);
+      const saved = (await receiptApi.updateReceipt(receipt.id, payload)).data;
+      setOriginal(saved);
+      setEditData(saved);
+      setProductTypeDrafts({});
       showAlert('保存しました', '変更を保存しました。'); setIsEditing(false); onSaveSuccess?.();
     } catch (error) { showAlert('保存に失敗しました', getApiErrorMessage(error, '入力した内容を残しました。もう一度お試しください。')); }
     finally { setLoading(false); }
   };
-  return { isEditing, loading, hasChanges, editData, displayTotal, startEdit, cancelEdit, updateEditField, updateEditItem, addItem, removeItem, splitDrafts, updateSplitDraft, confirmSplits, needsReview, confirmed, members, handleSave };
+  return { productTypeDrafts, setProductTypeDraft, isEditing, loading, hasChanges, editData, displayTotal, startEdit, cancelEdit, updateEditField, updateEditItem, addItem, removeItem, splitDrafts, updateSplitDraft, confirmSplits, needsReview, confirmed, members, handleSave };
 }

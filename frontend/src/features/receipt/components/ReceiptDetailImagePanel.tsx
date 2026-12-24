@@ -13,16 +13,17 @@ type Props = {
   loading: boolean;
   onRetry: () => void;
   initiallyVisible?: boolean;
+  showToggle?: boolean;
 };
 
-export const ReceiptDetailImagePanel: React.FC<Props> = ({ receipt, imageSource, isWide, loading, onRetry, initiallyVisible = false }) => {
+export const ReceiptDetailImagePanel: React.FC<Props> = ({ receipt, imageSource, isWide, loading, onRetry, initiallyVisible = false, showToggle = true }) => {
   const styles = useReceiptDetailStyles();
   const [showImage, setShowImage] = useState(initiallyVisible);
   useEffect(() => { setShowImage(initiallyVisible); }, [receipt.id, initiallyVisible]);
   return (
   <View style={isWide ? styles.wideImageColumn : styles.mobileImageArea}>
-    {!isWide && receipt.imagePath ? <AppButton title={showImage ? 'レシート画像を閉じる' : 'レシート画像を見る'} variant="secondary" onPress={() => setShowImage((current) => !current)} /> : null}
-    {(isWide || showImage || !receipt.imagePath) ? (
+    {showToggle && !isWide && receipt.imagePath ? <AppButton title={showImage ? 'レシート画像を閉じる' : 'レシート画像を見る'} variant="secondary" onPress={() => setShowImage((current) => !current)} /> : null}
+    {(isWide || showImage || !showToggle || !receipt.imagePath) ? (
     <View style={[styles.imageWrapper, !isWide && styles.mobileImageWrapper, !receipt.imagePath && styles.noImageWrapper]}>
       {receipt.imagePath && imageSource ? (
         <ReceiptImageViewer source={imageSource} style={styles.receiptImage} />

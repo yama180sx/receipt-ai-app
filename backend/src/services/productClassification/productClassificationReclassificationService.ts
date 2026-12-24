@@ -101,6 +101,7 @@ async function reclassifyItemInTx(
     itemName: item.name,
     price: item.price,
     categoryId: item.categoryId,
+    categoryManuallySelected: item.categoryManuallySelected,
   });
   const candidateInputs = toProductClassificationCandidateInputs(candidates);
   const hasClassificationChanged = classificationChanged(item, classification);

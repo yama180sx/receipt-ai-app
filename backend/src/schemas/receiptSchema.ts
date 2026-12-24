@@ -20,6 +20,7 @@ export const receiptItemSchema = z.object({
   price: z.coerce.number(),
   quantity: z.coerce.number().default(1),
   categoryId: z.coerce.number().int().nullable().optional(),
+  productTypeId: z.number().int().positive().optional(),
 });
 
 const receiptEditItemSchema = z.object({
@@ -28,6 +29,8 @@ const receiptEditItemSchema = z.object({
   price: z.number().finite(),
   quantity: z.number().finite().positive(),
   categoryId: z.number().int().positive().nullable().optional(),
+  productTypeId: z.number().int().positive().optional(),
+  productTypeScope: z.enum(['item_only', 'same_ocr_name']).optional(),
   splits: z.array(z.object({ familyMemberId: z.number().int().positive(), amount: z.number().int().nonnegative() })).optional(),
 });
 
@@ -37,7 +40,7 @@ export const updateReceiptSchema = z.object({
   storePhoneNumber: z.string().nullable().optional(),
   taxAmount: z.number().finite().nonnegative().optional(),
   items: z.array(receiptEditItemSchema).optional(),
-  newItems: z.array(receiptEditItemSchema.omit({ id: true, splits: true })).optional(),
+  newItems: z.array(receiptEditItemSchema.omit({ id: true, splits: true, productTypeScope: true })).optional(),
   deletedItemIds: z.array(z.number().int().positive()).optional(),
 });
 

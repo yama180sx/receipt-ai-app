@@ -1,8 +1,9 @@
+import { resolveManualProductClassificationInTx } from '../productClassification/productClassificationCorrectionService';
 import logger from '../../utils/logger';
 import { getCleanText } from '../../utils/normalizer';
 import { normalizeReceiptStorePhoneNumber } from '../../utils/receiptStorePhoneNumber';
 import type { PrismaTx } from '../../utils/prismaTransaction';
-import type { ParsedItem, ReceiptCommitPayload } from '../../types/receipt';
+import type { ReceiptCommitPayload } from '../../types/receipt';
 import {
   createReceiptInTx,
   linkApiUsageLogToReceiptInTx,
@@ -53,26 +54,34 @@ export async function persistReceiptCommitInTx(
   } = input;
 
   const itemsToCreate = await Promise.all(
-    parsedData.items.map(async (item: ParsedItem) => {
+    parsedData.items.map(async (item) => {
+      const price = parseFloat(String(item.price || 0));
+      const categoryManuallySelected = item.categoryManuallySelected === true && item.categoryId != null;
       const categoryId = await resolveAdjustmentCategoryIdInTx(tx, {
         familyGroupId,
         itemName: item.name,
-        price: parseFloat(String(item.price || 0)),
-        categoryId: item.categoryId ? Number(item.categoryId) : null,
+        price,
+        categoryId: item.categoryId == null ? null : Number(item.categoryId),
+        categoryManuallySelected,
       });
-      const { classification, candidates } = await classifyItemWithSimilarityCandidates(tx, {
-        familyGroupId,
-        itemName: item.name,
-        price: parseFloat(String(item.price || 0)),
-        categoryId,
-      });
+      const classificationInput = { familyGroupId, itemName: item.name, price, categoryId, categoryManuallySelected };
+      const { classification, candidates } = item.selectedProductTypeId === undefined
+        ? await classifyItemWithSimilarityCandidates(tx, classificationInput)
+        : {
+            classification: await resolveManualProductClassificationInTx(tx, {
+              ...classificationInput,
+              productTypeId: item.selectedProductTypeId,
+            }),
+            candidates: [],
+          };
 
       return {
         name: item.name,
         normalizedName: getCleanText(item.name),
-        price: parseFloat(String(item.price || 0)),
+        price,
         quantity: parseFloat(String(item.quantity || 1)),
         ...classification,
+        categoryManuallySelected,
         productClassificationCandidates: toProductClassificationCandidateInputs(candidates),
       };
     })

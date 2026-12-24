@@ -1,5 +1,4 @@
 import React from 'react';
-import { Platform } from 'react-native';
 import { useAppNavigation } from '../../src/features/app/hooks/useAppNavigation';
 import { AppScreenShell } from '../../src/features/app/components/AppScreenShell';
 import { OtherScreen } from '../../src/screens/OtherScreen';
@@ -15,7 +14,6 @@ export default function OtherRoute() {
     onLearning={() => router.push('/product-classification-learning-data')}
     onSecurity={() => router.push('/settings/totp')}
     onDisplay={() => router.push('/settings/display')}
-    onDisableBiometric={Platform.OS !== 'web' && session.biometricEnabled ? () => void session.handleDisableBiometric() : undefined}
     onAdmin={() => router.push('/admin')}
   /></AppScreenShell>;
 }

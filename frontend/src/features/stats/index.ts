@@ -5,6 +5,5 @@ export { StatsLoadError } from './components/StatsLoadError';
 export { StatsCategoryBreakdown } from './components/StatsCategoryBreakdown';
 export { StatsPieChart } from './components/StatsPieChart';
 export { StatsTrendSection, StatsParetoSection } from './components/StatsTrendSection';
-export { StatsLatestReceiptPreview } from './components/StatsLatestReceiptPreview';
 export { ProductClassificationStatsSection } from './components/ProductClassificationStatsSection';
 export { useStatsScreenStyles } from './styles/statsScreenStyles';

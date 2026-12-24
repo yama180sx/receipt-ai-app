@@ -72,8 +72,6 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId, initialMo
     [members, currentMemberId]
   );
 
-  const API_URL = process.env.EXPO_PUBLIC_API_URL || '';
-  const baseUrl = API_URL.replace(/\/api\/?$/, '');
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -89,7 +87,7 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId, initialMo
       setCategoryError(false);
     } catch (err) {
       setCategoryError(true);
-      showApiErrorAlert('エラー', err, 'カテゴリーの取得に失敗しました。');
+      showApiErrorAlert('エラー', err, 'カテゴリの取得に失敗しました。');
     }
   }, []);
 
@@ -184,30 +182,6 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId, initialMo
     void fetchReceipts(true);
   }, [selectedMonth, selectedMember, debouncedSearchQuery]);
 
-  const handleCategoryChange = async (itemId: number, categoryId: number | null) => {
-    if (!categoryId) return;
-    try {
-      const response = requireHistoryResponse(
-        `/receipts/items/${itemId}`,
-        await receiptApi.updateItemCategory(itemId, Number(categoryId))
-      );
-      const updatedItem = response.data;
-      const mapper = (r: ReceiptDetail): ReceiptDetail => ({
-        ...r,
-        items: r.items.map((item) =>
-          item.id === itemId
-            ? { ...item, categoryId: updatedItem.categoryId, category: updatedItem.category }
-            : item
-        ),
-      });
-
-      setReceipts((prev) => prev.map(mapper));
-      if (selectedReceipt) setSelectedReceipt((prev) => (prev ? mapper(prev) : null));
-    } catch (err) {
-      showApiErrorAlert('エラー', err, 'カテゴリーの更新に失敗しました。');
-    }
-  };
-
   return {
     isWide,
     loading,
@@ -235,9 +209,7 @@ export function useReceiptHistory({ currentMemberId, initialReceiptId, initialMo
     setSearchQuery,
     monthSelectOptions,
     memberSelectOptions,
-    baseUrl,
     fetchReceipts,
     loadMore,
-    handleCategoryChange,
   };
 }

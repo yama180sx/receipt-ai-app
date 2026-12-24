@@ -14,7 +14,7 @@ import { RouteLoadState } from '../../../../src/components/RouteLoadState';
 
 export default function SplitEditorRoute() {
   const router = useRouter();
-  const { goBackOrHome } = useAppNavigation();
+  const { goBackOrReplace } = useAppNavigation();
   const { receiptId: receiptIdParam } = useLocalSearchParams<{ receiptId: string }>();
   const receiptId = Number(receiptIdParam);
   const loadReceipt = useCallback(async () => Number.isFinite(receiptId)
@@ -36,7 +36,7 @@ export default function SplitEditorRoute() {
   if (loading || !receipt) {
     return (
       <AppScreenShell fullWidth>
-        <RouteLoadState loading={loading} message="レシートを取得できませんでした。" onRetry={retry} onBack={goBackOrHome} />
+        <RouteLoadState loading={loading} message="レシートを取得できませんでした。" onRetry={retry} onBack={() => goBackOrReplace('/history')} />
       </AppScreenShell>
     );
   }
@@ -47,7 +47,7 @@ export default function SplitEditorRoute() {
         receipt={receipt}
         onBack={() => {
           clearPendingSplitReceipt();
-          goBackOrHome();
+          goBackOrReplace('/history');
         }}
       />
     </AppScreenShell>

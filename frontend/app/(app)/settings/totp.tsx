@@ -5,12 +5,12 @@ import { useAppNavigation } from '../../../src/features/app/hooks/useAppNavigati
 import { TotpSettingsScreen } from '../../../src/screens/TotpSettingsScreen';
 
 export default function TotpSettingsRoute() {
-  const { router, session } = useAppNavigation();
+  const { goBackOrReplace, session } = useAppNavigation();
 
   return (
     <AppScreenShell>
       <TotpSettingsScreen
-        onBack={() => router.replace('/other')}
+        onBack={() => goBackOrReplace('/other')}
         memberName={session.currentMemberName}
         familyName={session.currentFamilyGroupName}
       />
