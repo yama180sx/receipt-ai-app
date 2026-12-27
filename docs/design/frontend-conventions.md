@@ -194,6 +194,7 @@ try {
 
 - レイアウト: `screenLayout` / `cardStyles`（[frontend-screens.md](./frontend-screens.md) §7.1）
 - ボタンラベル: `constants/buttonLabels.ts`
+- ボタンの役割・配色・押下範囲は [UI設計・実装・レビューの基準](ui-guidelines.md) に従う。
 - 通知: `showAlert` / `showConfirmDialog`（`Alert.alert` 直叩き禁止 #100-13）
 - Platform 分岐（Web / iOS / Android）が複雑な場合は **hook または `utils/` に閉じる**（`ReceiptImageCropModal` 参照 #101-2）
 

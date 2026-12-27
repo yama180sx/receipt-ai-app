@@ -4,7 +4,7 @@ import { useFocusEffect, usePreventRemove } from 'expo-router';
 import { guardRouteNavigation, guardUnsavedNavigation, setUnsavedChangesFocused, setUnsavedChangesNavigationRelease, setUnsavedChangesState, updateUnsavedChanges } from '../utils/unsavedChangesRegistry';
 
 /** 編集内容の破棄とWebでの離脱を確認する。 */
-export function useUnsavedChangesGuard() {
+export function useUnsavedChangesGuard(screenName: string) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const id = useId();
@@ -13,7 +13,7 @@ export function useUnsavedChangesGuard() {
     setSaving(isSaving);
   }, []);
 
-  useEffect(() => updateUnsavedChanges(id, { dirty, saving, focused: false }), [id]);
+  useEffect(() => updateUnsavedChanges(id, { screenName, dirty, saving, focused: false }), [id, screenName]);
   useEffect(() => setUnsavedChangesState(id, { dirty, saving }), [id, dirty, saving]);
 
   useFocusEffect(useCallback(() => {

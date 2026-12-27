@@ -6,7 +6,7 @@ import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 import type { CategorySummary, ProductTypeSummary, ReceiptDetail, ReceiptItemDetail } from '../../../types/receipt';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { showAlert } from '../../../utils/alertMessage';
-import { showConfirmDialog } from '../../../utils/confirmDialog';
+import { confirmDiscard } from '../../../utils/unsavedChangesRegistry';
 import { useReceiptImageSourceState } from '../../../utils/receiptImageSource';
 import { useReceiptEdit } from './useReceiptEdit';
 
@@ -77,10 +77,7 @@ export function useReceiptDetail({
   const closeProductClassificationCorrection = () => {
     if (correctionLoading) return;
     if (!correctionDirty) { setCorrectionItem(null); return; }
-    showConfirmDialog('変更を破棄しますか？', '保存していない分類の変更が失われます。', [
-      { text: '編集を続ける', style: 'cancel' },
-      { text: '破棄する', style: 'destructive', onPress: () => setCorrectionItem(null) },
-    ]);
+    confirmDiscard('商品種別を修正', () => setCorrectionItem(null));
   };
 
   const saveProductClassificationCorrection = () => {

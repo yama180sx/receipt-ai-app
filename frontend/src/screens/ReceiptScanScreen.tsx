@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -34,15 +34,20 @@ export const ReceiptScanScreen: React.FC<ReceiptScanScreenProps> = ({
   onSuccess,
   onCancel,
 }) => {
-  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard('解析結果の確認');
   const scan = useReceiptScan({ initialData, categories, onSuccess: () => allowNavigationAfterSave(onSuccess), onCancel });
   const { screen } = useThemedLayout();
   const c = useThemeColors();
-  const isWide = useIsWideLayout();
+  const [contentWidth, setContentWidth] = useState(0);
+  const isWide = useIsWideLayout({ width: contentWidth });
   useEffect(() => onEditStateChange(scan.isDirty, scan.loading), [onEditStateChange, scan.isDirty, scan.loading]);
 
   return (
-    <SafeAreaView style={[screen.container, styles.containerScan, { backgroundColor: c.semantic.scan.background }]} edges={['left', 'right', 'bottom']}>
+    <SafeAreaView
+      style={[screen.container, styles.containerScan, { backgroundColor: c.semantic.scan.background }]}
+      edges={['left', 'right', 'bottom']}
+      onLayout={({ nativeEvent }) => setContentWidth(nativeEvent.layout.width)}
+    >
       {scan.candidates && <DuplicateReceiptReview candidates={scan.candidates} currentImage={scan.imageSource} currentStore={scan.receiptData.storeName} currentPhone={scan.receiptData.storePhoneNumber ?? null} currentDate={scan.receiptData.purchaseDate} currentTotal={scan.totalOverride.trim() === '' ? scan.calculatedTotal : Number(scan.totalOverride)} onClose={scan.closeCandidates} onConfirm={scan.confirmCandidates} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ReceiptScanHeader onCancel={() => guardNavigation(onCancel)} scan={scan} />

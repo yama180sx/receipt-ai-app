@@ -1,16 +1,17 @@
 import React from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../theme';
-import { useReceiptImageSourceState } from '../utils/receiptImageSource';
+import type { ReceiptImageSource } from '../utils/receiptImageSource';
 import { useThemeColors } from '../hooks/useThemeColors';
 
 type Props = {
   imagePath: string | null | undefined;
+  source: ReceiptImageSource | null;
+  loading: boolean;
   size?: number;
 };
 
-export function ReceiptJobThumbnail({ imagePath, size = 56 }: Props) {
-  const image = useReceiptImageSourceState(imagePath);
+export function ReceiptJobThumbnail({ imagePath, source, loading, size = 56 }: Props) {
   const colors = useThemeColors();
 
   if (!imagePath) {
@@ -21,17 +22,17 @@ export function ReceiptJobThumbnail({ imagePath, size = 56 }: Props) {
     );
   }
 
-  if (!image.source) {
+  if (!source) {
     return (
       <View style={[styles.placeholder, { width: size, height: size, backgroundColor: colors.semantic.neutral.bg, borderColor: colors.border }]}>
-        {image.loading ? <ActivityIndicator size="small" color={colors.link} /> : <Text accessibilityLabel="画像を取得できませんでした">📄</Text>}
+        {loading ? <ActivityIndicator size="small" color={colors.link} /> : <Text accessibilityLabel="画像を取得できませんでした">📄</Text>}
       </View>
     );
   }
 
   return (
     <Image
-      source={image.source}
+      source={source}
       style={[styles.image, { width: size, height: size, backgroundColor: colors.semantic.neutral.bg, borderColor: colors.border }]}
       resizeMode="cover"
     />

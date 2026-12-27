@@ -1,7 +1,7 @@
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useThemedStyles } from '../../../hooks/useThemedStyles';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { AppButton, AppFormField, AppModal, AppSelect, AppTextInput } from '../../../components/ui';
 import { BUTTON_LABELS } from '../../../constants/buttonLabels';
 import { spacing } from '../../../theme/spacing';
@@ -18,6 +18,10 @@ export function ReceiptScanItemList({ scan }: Props) {
   const { cards } = useThemedLayout();
   const [bulkCategoryOpen, setBulkCategoryOpen] = useState(false);
   const [bulkCategory, setBulkCategory] = useState<number | null>(null);
+  const closeBulkCategory = () => {
+    setBulkCategoryOpen(false);
+    setBulkCategory(null);
+  };
   const productTypes = scan.productTypes.map(({ id, name }) => ({ value: id, label: name }));
   return (
     <>
@@ -32,10 +36,7 @@ export function ReceiptScanItemList({ scan }: Props) {
       </View>
 
       {scan.receiptData.items.length > 0 ? (
-        <AppButton title="カテゴリを一括変更" variant="outline" size="sm" style={styles.bulkButton} onPress={() => {
-          setBulkCategory(null);
-          setBulkCategoryOpen(true);
-        }} />
+        <AppButton title="カテゴリを一括変更" variant="outline" size="sm" style={styles.bulkButton} onPress={() => setBulkCategoryOpen(true)} />
       ) : null}
       {scan.productTypesStatus === 'error' ? (
         <AppButton title="商品種別を再読み込み" variant="outline" size="sm" style={styles.bulkButton} onPress={scan.retryProductTypes} />
@@ -44,11 +45,17 @@ export function ReceiptScanItemList({ scan }: Props) {
         visible={bulkCategoryOpen}
         title="カテゴリを一括変更"
         description="値引きを含む全明細に同じカテゴリを設定します。あとから明細ごとに変更できます。"
-        onRequestClose={() => setBulkCategoryOpen(false)}
-        footer={<AppButton title="全明細に適用" disabled={bulkCategory === null} onPress={() => {
-          if (bulkCategory !== null) scan.applyCategoryToAll(bulkCategory);
-          setBulkCategoryOpen(false);
-        }} />}
+        onRequestClose={closeBulkCategory}
+        footer={
+          <>
+            <AppButton title={BUTTON_LABELS.cancel} variant="secondary" onPress={closeBulkCategory} />
+            <AppButton title="全明細に適用" disabled={bulkCategory === null} onPress={() => {
+              if (bulkCategory === null) return;
+              scan.applyCategoryToAll(bulkCategory);
+              closeBulkCategory();
+            }} />
+          </>
+        }
       >
         <AppFormField label="カテゴリ">
           <AppSelect<number | null> selectedValue={bulkCategory} options={scan.categorySelectOptions} onValueChange={setBulkCategory} />
@@ -64,9 +71,13 @@ export function ReceiptScanItemList({ scan }: Props) {
               onChangeText={(val) => scan.updateItem(idx, 'name', val)}
               placeholder="商品名"
             />
-            <TouchableOpacity onPress={() => scan.removeItem(idx)} accessibilityRole="button" accessibilityLabel={`${item.name || '明細'}を削除`} style={styles.deleteButton}>
-              <Text style={styles.deleteIcon}>削除</Text>
-            </TouchableOpacity>
+            <AppButton
+              title={BUTTON_LABELS.delete}
+              accessibilityLabel={`${item.name || '明細'}を削除`}
+              variant="danger"
+              size="sm"
+              onPress={() => scan.removeItem(idx)}
+            />
           </View>
 
           <View style={styles.itemDetailRow}>
@@ -159,10 +170,8 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
     borderLeftColor: c.primary,
     elevation: 1,
   },
-  itemHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
+  itemHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   itemNameInput: { flex: 1, marginRight: 8 },
-  deleteIcon: { fontSize: 18, color: s.deleteIcon },
-  deleteButton: { minWidth: 56, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   itemDetailRow: { flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 12 },
   itemSubGroup: { flex: 1 },
   subLabel: { fontSize: 10, color: s.textMuted, fontWeight: 'bold', marginBottom: 4 },

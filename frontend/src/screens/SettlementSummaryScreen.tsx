@@ -32,7 +32,7 @@ export const SettlementSummaryScreen: React.FC<SettlementSummaryScreenProps> = (
 }) => {
   const isWide = useIsWideLayout();
   const settlement = useSettlementSummary();
-  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard('精算した送金を記録');
   const { screen } = useThemedLayout();
   const c = useThemeColors();
 

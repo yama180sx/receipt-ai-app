@@ -39,7 +39,7 @@ export const SplitEditorMemberChips: React.FC<SplitEditorMemberChipsProps> = ({
               style={styles.chipClose}
               accessibilityRole="button"
               accessibilityLabel={`${m.name}を割り勘の対象から外す`}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
               <Text style={styles.chipCloseText}>✕</Text>
             </TouchableOpacity>
@@ -88,6 +88,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
   targetTitle: { fontSize: 15, fontWeight: 'bold', color: colors.text.main },
   memberChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
   chip: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: sem.info.bg,
@@ -111,7 +112,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
   },
   chipCloseText: { color: sem.info.text, fontSize: 10, fontWeight: 'bold' },
   addMemberWrapper: {
-    height: 32,
+    height: 46,
     justifyContent: 'center',
     backgroundColor: colors.background,
     borderRadius: 20,
@@ -120,7 +121,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
     overflow: Platform.OS === 'web' ? 'visible' : 'hidden',
   },
   addPicker: {
-    height: 32,
+    height: 44,
     width: 120,
     color: colors.link,
     fontSize: 14,

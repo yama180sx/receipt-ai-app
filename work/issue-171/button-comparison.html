@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RecAIpt 明細操作の配色比較</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0 auto; max-width: 1040px; padding: 20px; font: 15px/1.6 system-ui, sans-serif; color: #17202d; background: #f6f7f8 }
+    h1 { font-size: 22px; margin: 0 }
+    h2 { font-size: 18px; margin: 24px 0 8px }
+    p { margin: 6px 0 }
+    .samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr)); gap: 12px }
+    article {
+      --surface: #fff; --text: #17202d; --muted: #526274; --border: #dce2e8;
+      --blue: #245ce5; --red: #b91c1c; --neutral: #f1f5f9;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .dark {
+      color-scheme: dark; --surface: #22252a; --text: #f1f4f8; --muted: #c3ccd7;
+      --border: #495563; --blue: #a6c4ff; --red: #ffc0c0; --neutral: #303844;
+    }
+    h3 { font-size: 15px; margin: 0 0 12px }
+    .item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px }
+    .actions { display: grid; gap: 8px }
+    .action {
+      display: flex; justify-content: center; align-items: center; min-height: 32px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; line-height: 18px;
+      border: 1px solid currentColor; border-radius: 8px; color: var(--blue);
+    }
+    .remove { color: var(--red) }
+    .current .remove { color: var(--blue) }
+    .current .add { color: var(--muted); background: var(--neutral); border-color: var(--border); padding: 10px 16px; font-size: 16px; line-height: 19px; min-height: 41px }
+    .filled .action { color: white; background: #245ce5; border-color: transparent }
+    .filled .remove { background: #b91c1c }
+    .footer { display: flex; gap: 8px; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px }
+    .footer .action { flex: 1; min-height: 40px; font-size: 14px }
+    .cancel { background: var(--neutral); border-color: var(--border); color: var(--muted) }
+    .save { color: white; border-color: transparent; background: #245ce5 }
+    .mobile .samples { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) }
+    .mobile article { width: 100%; max-width: 376px; margin: auto }
+    .mobile .actions .action { min-height: 44px }
+    .mobile .current .actions .remove { min-height: 32px }
+    .mobile .current .actions .add { min-height: 41px }
+    .mobile .footer .action { min-height: 48px }
+    .states { display: grid; gap: 8px; margin-top: 16px; font-size: 13px }
+    .states div { display: flex; gap: 8px; align-items: center }
+    .states .action { flex: 1 }
+    .pressed { opacity: .7 }
+    .disabled { opacity: .5 }
+    .busy { border: 2px solid currentColor; border-right-color: transparent; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px }
+    .note { color: #526274; font-size: 14px }
+  </style>
+</head>
+<body>
+  <h1>明細の追加と削除</h1>
+  <p class="note">現行と2案を同じ明細で比較します。見本の操作は無効です。保存とキャンセルは全案で共通です。</p>
+  <main></main>
+  <template id="sample">
+    <article>
+      <h3></h3>
+      <div class="item"><span>パン × 1</span><strong>¥500</strong></div>
+      <div class="actions">
+        <span class="action remove">明細を削除</span>
+        <span class="action add">明細を追加</span>
+      </div>
+      <div class="footer">
+        <span class="action cancel">キャンセル</span>
+        <span class="action save">変更を保存</span>
+      </div>
+      <div class="states">
+        <div>押下中 <span class="action remove pressed">明細を削除</span></div>
+        <div>無効時 <span class="action add disabled">明細を追加</span></div>
+        <div>処理中 <span class="action add"><i class="busy"></i>処理中</span></div>
+      </div>
+    </article>
+  </template>
+  <script>
+    const main = document.querySelector('main');
+    const sample = document.querySelector('#sample');
+    for (const device of ['Web', 'スマホ']) {
+      for (const theme of ['明色', '暗色']) {
+        const section = document.createElement('section');
+        if (device === 'スマホ') section.className = 'mobile';
+        const heading = document.createElement('h2');
+        heading.textContent = device + '・' + theme;
+        const row = document.createElement('div');
+        row.className = 'samples';
+        for (const [style, label] of [['current', '現行'], ['outline', 'A　文字と枠に色'], ['filled', 'B　背景に色']]) {
+          const article = sample.content.firstElementChild.cloneNode(true);
+          article.classList.add(style);
+          if (theme === '暗色') article.classList.add('dark');
+          article.querySelector('h3').textContent = label;
+          if (style === 'current') article.querySelector('.states').remove();
+          row.append(article);
+        }
+        section.append(heading, row);
+        main.append(section);
+      }
+    }
+  </script>
+</body>
+</html>

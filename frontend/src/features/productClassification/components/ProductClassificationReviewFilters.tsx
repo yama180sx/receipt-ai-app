@@ -44,7 +44,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   container: { gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   label: { color: colors.text.main, fontSize: 13, fontWeight: '600' },
   statuses: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  status: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: spacing.sm, paddingVertical: 6 },
+  status: { minHeight: 44, minWidth: 44, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: spacing.sm, paddingVertical: 6 },
   statusSelected: { borderColor: colors.primary, backgroundColor: colors.semantic.active.bg },
   statusText: { color: colors.text.muted, fontSize: 12 }, statusTextSelected: { color: colors.link, fontWeight: '600' },
   selects: { flexDirection: 'row', gap: spacing.sm }, select: { flex: 1 },

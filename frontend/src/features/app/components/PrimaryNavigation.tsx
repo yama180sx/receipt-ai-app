@@ -28,7 +28,7 @@ export function PrimaryNavigation({ sidebar = false }: { sidebar?: boolean }) {
     return () => { show.remove(); hide.remove(); };
   }, []);
   const visibleLinks = links;
-  if (pathname.startsWith('/scan/') || pathname.includes('/split') || (!sidebar && keyboardVisible)) return null;
+  if (!sidebar && keyboardVisible) return null;
 
   return (
     <SafeAreaView edges={sidebar ? [] : ['bottom']} style={[styles.safe, sidebar && styles.sidebar, { backgroundColor: c.surface, borderColor: c.border }]}>

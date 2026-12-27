@@ -64,7 +64,7 @@ export const SplitEditorTotalRow: React.FC<Props> = ({
       <AppButton
         title={BUTTON_LABELS.splitEqual}
         onPress={onSplitWholeReceiptEqually}
-        variant="ghost"
+        variant="outline"
         size="sm"
       />
     </View>

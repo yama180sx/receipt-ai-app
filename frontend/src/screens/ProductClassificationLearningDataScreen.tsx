@@ -18,13 +18,13 @@ export default function ProductClassificationLearningDataScreen({ onBack }: Prop
   const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const learningData = useProductClassificationLearningData();
-  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard('分類学習データ');
   useEffect(() => onEditStateChange(learningData.isDirty, learningData.isSaving), [learningData.isDirty, learningData.isSaving, onEditStateChange]);
   return <View style={screen.container}>
     <View style={screen.header}><AppBackButton onPress={() => guardNavigation(onBack)} /><Text style={screen.headerTitle}>分類学習データ</Text><View style={styles.spacer} /></View>
     <Text style={styles.description}>世帯辞書を確認・無効化できます。確定履歴と標準ルールは変更できません。</Text>
     <ProductClassificationLearningDataFilters value={learningData.type} onChange={learningData.setType} />
-    {learningData.loading ? <View style={styles.loading}><ActivityIndicator size="large" color={colors.link} /></View> : learningData.loadError ? <View style={styles.loading}><Text style={{ color: colors.text.main }}>学習データを取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void learningData.fetchRecords()} /></View> : <ProductClassificationLearningDataList records={learningData.records} deactivatingId={learningData.deactivatingId} onDeactivate={learningData.deactivate} />}
+    {learningData.loading ? <View style={styles.loading}><ActivityIndicator size="large" color={colors.link} /></View> : learningData.loadError ? <View style={styles.loading}><Text style={{ color: colors.text.main }}>学習データを取得できませんでした。</Text><AppButton title="再読み込み" variant="outline" onPress={() => void learningData.fetchRecords()} /></View> : <ProductClassificationLearningDataList records={learningData.records} deactivatingId={learningData.deactivatingId} onDeactivate={learningData.deactivate} />}
     <AppModal
       visible={Boolean(learningData.pendingRecord)}
       onRequestClose={() => guard(learningData.closeDeactivateModal)}

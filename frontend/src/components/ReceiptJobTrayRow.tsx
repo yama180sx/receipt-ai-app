@@ -1,6 +1,6 @@
 import { useThemeColors } from '../hooks/useThemeColors';
 import { useThemedStyles } from '../hooks/useThemedStyles';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,7 +12,9 @@ import {
 import { ReceiptJobThumbnail } from './ReceiptJobThumbnail';
 import { AppButton } from './ui';
 import { theme } from '../theme';
-import type { ReceiptTrayItem } from '../types/receiptJob';
+import { isLocalFailedReceiptJob, type ReceiptTrayItem } from '../types/receiptJob';
+import { ReceiptImageModal } from '../features/receipt/components/ReceiptImageViewer';
+import { useReceiptImageSourceState } from '../utils/receiptImageSource';
 import {
   getReceiptTrayItemSubtitle,
   getReceiptTrayItemTitle,
@@ -62,11 +64,14 @@ export function ReceiptJobTrayRow({
   const display = resolveReceiptTrayItemDisplay(item);
   const isDuplicate = display.kind === 'duplicate_suspected';
   const imagePath = 'imagePath' in item ? item.imagePath : null;
+  const image = useReceiptImageSourceState(imagePath);
+  const [imageOpen, setImageOpen] = useState(false);
+  const canViewImage = display.kind === 'failed' && Boolean(imagePath);
   const retryAvailableAt = 'retry' in item ? item.retry?.availableAt : undefined;
 
   const content = (
     <>
-      <ReceiptJobThumbnail imagePath={imagePath} />
+      <ReceiptJobThumbnail imagePath={imagePath} source={image.source} loading={image.loading} />
       <View style={styles.main}>
         <Text style={styles.title} numberOfLines={1}>
           {getReceiptTrayItemTitle(item)}
@@ -84,6 +89,11 @@ export function ReceiptJobTrayRow({
           </Text>
         ) : null}
         {canOpen ? <Text style={styles.openHint}>タップして内容を確認</Text> : null}
+        {display.kind === 'failed' && !imagePath ? (
+          <Text style={styles.retryHint}>
+            {isLocalFailedReceiptJob(item) ? 'アップロード前の失敗のため、画像を確認できません。' : '元画像がありません。'}
+          </Text>
+        ) : null}
         {retryAvailableAt ? (
           <Text style={styles.retryHint}>
             Geminiの無料枠が回復後に再実行できます（{new Date(retryAvailableAt).toLocaleString('ja-JP')}）
@@ -114,11 +124,21 @@ export function ReceiptJobTrayRow({
         <View style={styles.row}>{content}</View>
       )}
 
-      {(canDiscard && onDiscard) || (canRetry && onRetry) ? (
+      {canViewImage || (canDiscard && onDiscard) || (canRetry && onRetry) ? (
         <View style={styles.actions}>
-          {canRetry && onRetry ? <AppButton title="再実行" size="sm" onPress={onRetry} loading={retrying} disabled={retrying || retryDisabled} /> : null}
-          {canDiscard && onDiscard ? <AppButton title="破棄" variant="outline" size="sm" onPress={onDiscard} disabled={retrying} /> : null}
+          {canViewImage ? <AppButton title="レシート画像を見る" variant="outline" size="sm" onPress={() => setImageOpen(true)} /> : null}
+          {canRetry && onRetry ? <AppButton title="再実行" variant="outline" size="sm" onPress={onRetry} loading={retrying} disabled={retrying || retryDisabled} /> : null}
+          {canDiscard && onDiscard ? <AppButton title="破棄" variant="danger" size="sm" onPress={onDiscard} disabled={retrying} /> : null}
         </View>
+      ) : null}
+      {canViewImage && imageOpen ? (
+        <ReceiptImageModal
+          visible
+          source={image.source}
+          loading={image.loading}
+          onRetry={image.retry}
+          onClose={() => setImageOpen(false)}
+        />
       ) : null}
     </View>
   );
@@ -193,6 +213,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => {
   badgeFailed: { backgroundColor: colors.failureBadge },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,

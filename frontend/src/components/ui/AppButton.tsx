@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 import { theme } from '../../theme';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { useIsWideLayout } from '../../hooks/useIsWideLayout';
 
 export type AppButtonVariant =
   | 'primary'
@@ -24,6 +26,7 @@ export type AppButtonSize = 'sm' | 'md' | 'lg';
 
 export interface AppButtonProps {
   title: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: AppButtonVariant;
   size?: AppButtonSize;
@@ -48,8 +51,6 @@ const FONT_SIZES: Record<AppButtonSize, number> = {
 };
 
 function getVariantStyle(variant: AppButtonVariant, c: ReturnType<typeof useThemeColors>): { container: ViewStyle; text: TextStyle } {
-  const adm = c.semantic.admin;
-
   switch (variant) {
     case 'primary':
       return {
@@ -73,12 +74,12 @@ function getVariantStyle(variant: AppButtonVariant, c: ReturnType<typeof useThem
       };
     case 'danger':
       return {
-        container: { backgroundColor: 'transparent', borderWidth: 1, borderColor: adm.danger },
-        text: { color: adm.danger },
+        container: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.semantic.deficit.text },
+        text: { color: c.semantic.deficit.text },
       };
     case 'dangerFilled':
       return {
-        container: { backgroundColor: c.failureBadge, borderWidth: 0 },
+        container: { backgroundColor: theme.colors.semantic.deficit.text, borderWidth: 0 },
         text: { color: c.text.inverse },
       };
     case 'ghost':
@@ -96,6 +97,7 @@ function getVariantStyle(variant: AppButtonVariant, c: ReturnType<typeof useThem
 
 export const AppButton: React.FC<AppButtonProps> = ({
   title,
+  accessibilityLabel = title,
   onPress,
   variant = 'primary',
   size = 'md',
@@ -108,6 +110,7 @@ export const AppButton: React.FC<AppButtonProps> = ({
 }) => {
   const isDisabled = disabled || loading;
   const c = useThemeColors();
+  const isWide = useIsWideLayout();
   const variantStyle = useMemo(() => getVariantStyle(variant, c), [variant, c]);
 
   return (
@@ -115,34 +118,39 @@ export const AppButton: React.FC<AppButtonProps> = ({
       onPress={onPress}
       disabled={isDisabled}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      aria-busy={loading}
+      aria-selected={selected}
       accessibilityState={{ disabled: isDisabled, busy: loading, ...(selected === undefined ? {} : { selected }) }}
       activeOpacity={0.7}
       style={[
         styles.base,
         SIZE_STYLES[size],
+        (Platform.OS !== 'web' || !isWide) && styles.touchTarget,
         variantStyle.container,
         fullWidth && styles.fullWidth,
         isDisabled && styles.disabled,
         style,
       ]}
     >
+      <Text
+        style={[
+          styles.text,
+          { fontSize: FONT_SIZES[size] },
+          variantStyle.text,
+          textStyle,
+          loading && styles.hiddenLabel,
+        ]}
+      >
+        {title}
+      </Text>
       {loading ? (
         <ActivityIndicator
+          style={styles.spinner}
           size="small"
           color={variantStyle.text.color as string}
         />
-      ) : (
-        <Text
-          style={[
-            styles.text,
-            { fontSize: FONT_SIZES[size] },
-            variantStyle.text,
-            textStyle,
-          ]}
-        >
-          {title}
-        </Text>
-      )}
+      ) : null}
     </TouchableOpacity>
   );
 };
@@ -158,6 +166,12 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     width: '100%',
   },
+  touchTarget: {
+    minWidth: 44,
+    minHeight: 44,
+  },
+  hiddenLabel: { opacity: 0 },
+  spinner: { position: 'absolute' },
   disabled: {
     opacity: 0.5,
   },

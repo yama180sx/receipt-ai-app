@@ -45,6 +45,11 @@ describe('dark theme text contrast', () => {
       expect(contrast(theme.link, theme.semantic.active.bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(theme.link, theme.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(theme.link, theme.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.semantic.deficit.text, theme.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.semantic.deficit.text, theme.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.semantic.scan.textMuted, theme.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.semantic.scan.textMuted, theme.semantic.scan.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.text.inverse, colors.semantic.deficit.text)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(theme.text.main, theme.semantic.warning.bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(theme.text.muted, theme.semantic.warning.bg)).toBeGreaterThanOrEqual(4.5);
     }
