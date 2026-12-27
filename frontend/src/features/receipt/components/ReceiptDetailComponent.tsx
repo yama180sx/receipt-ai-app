@@ -91,7 +91,7 @@ export const ReceiptDetailComponent: React.FC<ReceiptDetailComponentProps> = ({
             onSave={() => void detail.handleSave()}
             onGoToSplitEditor={onGoToSplitEditor}
           />
-          {!detail.isEditing && detail.receipt.imagePath ? <AppButton title={compareImage ? '画像と明細の比較を閉じる' : '画像と明細を見比べる'} variant="outline" size="sm" onPress={() => setCompareImage((value) => !value)} /> : null}
+          {!detail.isEditing && detail.receipt.imagePath ? <AppButton title={compareImage ? '画像と明細の比較を閉じる' : '画像と明細を見比べる'} variant={compareImage ? 'secondary' : 'outline'} size="sm" onPress={() => setCompareImage((value) => !value)} /> : null}
           {!detail.isEditing && !detail.isWide && compareImage ? <ReceiptDetailImagePanel
             receipt={detail.receipt}
             imageSource={detail.imageSourceWithCache}

@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   preview: { width: '100%', height: '100%' },
   container: { flex: 1, backgroundColor: '#111' },
   controls: { flexDirection: 'row', justifyContent: 'space-around', padding: 16 },
-  button: { color: '#fff', fontSize: 16, padding: 8 },
+  button: { color: '#fff', fontSize: 16, padding: 8, minHeight: 44, minWidth: 44, textAlign: 'center' },
   scroll: { flexGrow: 1 },
   message: { padding: 16, alignItems: 'center' },
 });

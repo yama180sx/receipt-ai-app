@@ -31,6 +31,8 @@ export const AppBackButton: React.FC<AppBackButtonProps> = ({
 const styles = StyleSheet.create({
   wrap: {
     minWidth: 60,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: 8,
   },
   text: {

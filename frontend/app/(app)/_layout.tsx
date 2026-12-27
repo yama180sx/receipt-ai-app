@@ -7,6 +7,7 @@ import { useAppSessionContext } from '../../src/features/app/contexts/AppSession
 import { scanPath } from '../../src/features/app/navigation/scanRoutes';
 import type { ReceiptScanInitialData } from '../../src/types/receiptScan';
 import { PrimaryNavigation } from '../../src/features/app/components/PrimaryNavigation';
+import { UnsavedChangesDialog } from '../../src/features/app/components/UnsavedChangesDialog';
 import { guardUnsavedNavigation, hasFocusedUnsavedChanges } from '../../src/utils/unsavedChangesRegistry';
 import { useIsWideLayout } from '../../src/hooks/useIsWideLayout';
 
@@ -52,6 +53,7 @@ export default function AppGroupLayout() {
         {sidebar ? <PrimaryNavigation sidebar /> : null}
         <View style={styles.content}><Stack screenOptions={{ headerShown: false }} /></View>
         {!sidebar ? <PrimaryNavigation /> : null}
+        {Platform.OS === 'web' ? <UnsavedChangesDialog /> : null}
       </View>
     </ReceiptTrayProvider>
   );

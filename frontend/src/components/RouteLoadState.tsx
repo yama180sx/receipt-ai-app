@@ -11,7 +11,7 @@ export function RouteLoadState({ loading, message, onRetry, onBack }: Props) {
   return <View style={styles.container}>
     {loading ? <ActivityIndicator size="large" color={colors.link} accessibilityLabel="読み込み中" /> : <>
       <Text style={[styles.message, { color: colors.text.main }]}>{message}</Text>
-      <AppButton title="再読み込み" onPress={onRetry} />
+      <AppButton title="再読み込み" variant="outline" onPress={onRetry} />
       <AppButton title="戻る" variant="ghost" onPress={onBack} />
     </>}
   </View>;

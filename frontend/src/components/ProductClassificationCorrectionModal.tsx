@@ -36,7 +36,7 @@ export const ProductClassificationCorrectionModal: React.FC<Props> = ({
     visible={Boolean(item)} onRequestClose={onClose} title="商品種別を修正"
     description={item ? `対象明細: ${item.name}` : undefined}
     footer={<>
-      <AppButton title="キャンセル" variant="outline" onPress={onClose} disabled={loading} />
+      <AppButton title="キャンセル" variant="secondary" onPress={onClose} disabled={loading} />
       <AppButton title={saveLabel} onPress={onSave} loading={loading}
         disabled={!selectedProductTypeId || loading} />
     </>}

@@ -10,10 +10,10 @@ import { SplitEditorTableHeader } from './SplitEditorTableHeader';
 import { SplitEditorItemRow } from './SplitEditorItemRow';
 import { SplitEditorTotalRow } from './SplitEditorTotalRow';
 import { useSplitEditorItemTableStyles } from '../styles/splitEditorItemTableStyles';
-import { useIsWideLayout } from '../../../hooks/useIsWideLayout';
 import { SplitEditorMobileList } from './SplitEditorMobileList';
 
 export interface SplitEditorItemTableProps {
+  isWide: boolean;
   receipt: ReceiptForSplitEditor;
   activeMembers: FamilyMemberSummary[];
   editSplits: Record<number, Record<number, number>>;
@@ -38,24 +38,24 @@ export interface SplitEditorItemTableProps {
   getMemberTotalAmount: (memberId: number) => number;
 }
 
-export const SplitEditorItemTable: React.FC<SplitEditorItemTableProps> = ({
-  receipt,
-  activeMembers,
-  editSplits,
-  receiptTotalAmount,
-  hasNegativeItems,
-  onAmountChange,
-  onPercentChange,
-  onSplitItemEqually,
-  onTotalAmountChange,
-  onTotalPercentChange,
-  onSplitWholeReceiptEqually,
-  getMemberTotalAmount,
-}: SplitEditorItemTableProps) => {
+export const SplitEditorItemTable: React.FC<SplitEditorItemTableProps> = (props) => {
+  const {
+    receipt,
+    activeMembers,
+    editSplits,
+    receiptTotalAmount,
+    hasNegativeItems,
+    onAmountChange,
+    onPercentChange,
+    onSplitItemEqually,
+    onTotalAmountChange,
+    onTotalPercentChange,
+    onSplitWholeReceiptEqually,
+    getMemberTotalAmount,
+  } = props;
   const { table: tableStyles } = useThemedLayout();
   const styles = useSplitEditorItemTableStyles();
-  const isWide = useIsWideLayout();
-  if (!isWide) return <SplitEditorMobileList {...{ receipt, activeMembers, editSplits, receiptTotalAmount, hasNegativeItems, onAmountChange, onPercentChange, onSplitItemEqually, onTotalAmountChange, onTotalPercentChange, onSplitWholeReceiptEqually, getMemberTotalAmount }} />;
+  if (!props.isWide) return <SplitEditorMobileList {...props} />;
   return (
   <ScrollView style={styles.tableScroll} horizontal={false}>
     <ScrollView horizontal contentContainerStyle={{ flexDirection: 'column' }}>

@@ -22,7 +22,7 @@ export const PromptEditorScreen: React.FC<PromptEditorScreenProps> = ({ onBack }
   const styles = usePromptEditorStyles();
   const { screen } = useThemedLayout();
   const colors = useThemeColors();
-  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard('プロンプト管理');
   useEffect(() => onEditStateChange(editor.isDirty, editor.isSaving), [editor.isDirty, editor.isSaving, onEditStateChange]);
 
   if (editor.isLoading && editor.templates.length === 0) {

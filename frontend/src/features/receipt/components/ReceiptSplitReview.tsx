@@ -23,6 +23,6 @@ export function ReceiptSplitReview({ item, members, drafts, confirmed, onChange,
     {(item.splits ?? []).map((split) => <AppFormField key={split.familyMemberId} label={`${members.find((member) => member.id === split.familyMemberId)?.name ?? `メンバー ${split.familyMemberId}`}の負担（円）`}>
       <AppTextInput value={drafts[item.id]?.[split.familyMemberId] ?? ''} keyboardType="number-pad" onChangeText={(value) => onChange(item.id, split.familyMemberId, value)} />
     </AppFormField>)}
-    <AppButton title={confirmed ? '負担額を確認済み' : '負担額を確認'} variant="secondary" onPress={() => onConfirm(item)} />
+    <AppButton title={confirmed ? '負担額を確認済み' : '負担額を確認'} variant={confirmed ? 'secondary' : 'outline'} onPress={() => onConfirm(item)} />
   </View>;
 }

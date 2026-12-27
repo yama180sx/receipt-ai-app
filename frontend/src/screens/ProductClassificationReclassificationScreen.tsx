@@ -23,7 +23,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
   const { colors, styles } = useThemedStyles(createStyles);
   const { screen } = useThemedLayout();
   const reclassification = useProductClassificationReclassification();
-  const { guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, onEditStateChange } = useUnsavedChangesGuard('既存明細の再分類');
   useEffect(() => onEditStateChange(reclassification.isDirty, reclassification.running), [onEditStateChange, reclassification.isDirty, reclassification.running]);
 
   const confirmRun = () => {
@@ -75,7 +75,7 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
           </AppFormField>
           {reclassification.storageError ? <Text style={styles.noticeText}>実行情報を保存できません。アプリを再起動してからお試しください。</Text> : null}
           {reclassification.pending ? <Text style={styles.noticeText}>前回の実行結果を確認中です。再送時は前回の条件を使用し、別の実行を開始しません。</Text> : null}
-          <AppButton title={reclassification.pending ? '前回の実行を確認' : '再分類を実行'} variant="dangerFilled" fullWidth loading={reclassification.running} disabled={!reclassification.storageReady || reclassification.storageError} onPress={confirmRun} />
+          <AppButton title={reclassification.pending ? '前回の実行を確認' : '再分類を実行'} variant={reclassification.pending ? 'outline' : 'dangerFilled'} fullWidth loading={reclassification.running} disabled={!reclassification.storageReady || reclassification.storageError} onPress={confirmRun} />
         </View>
 
         } right={<>
@@ -83,13 +83,13 @@ export function ProductClassificationReclassificationScreen({ onBack }: Props) {
         <View style={cardStyles.section}>
           <Text style={styles.resultTitle}>最近の実行履歴</Text>
           <Text style={styles.noticeText}>結果が不明な場合は、再実行する前に履歴を更新して確認してください。</Text>
-          <AppButton title="履歴を更新" variant="secondary" loading={reclassification.historyLoading} onPress={() => void reclassification.loadHistory()} />
+          <AppButton title="履歴を更新" variant="outline" loading={reclassification.historyLoading} onPress={() => void reclassification.loadHistory()} />
           {reclassification.historyError ? <Text style={styles.noticeText}>履歴を取得できませんでした。更新して再試行してください。</Text> : null}
           {!reclassification.historyError && !reclassification.historyLoading && reclassification.history.length === 0 ? <Text style={styles.noticeText}>実行履歴はありません。</Text> : null}
           {reclassification.history.map((run) => (
             <View key={run.id}>
               <ResultView result={run} />
-              {!run.completedAt && run.recoveryEnabled ? <AppButton title="この実行を再開" variant="secondary" loading={reclassification.running} onPress={() => showConfirmDialog('再分類を再開', '保存された対象の残りを処理します。', [
+              {!run.completedAt && run.recoveryEnabled ? <AppButton title="この実行を再開" variant="outline" loading={reclassification.running} onPress={() => showConfirmDialog('再分類を再開', '保存された対象の残りを処理します。', [
                 { text: 'キャンセル', style: 'cancel' },
                 { text: '再開', onPress: () => void reclassification.resume(run.id) },
               ])} /> : null}

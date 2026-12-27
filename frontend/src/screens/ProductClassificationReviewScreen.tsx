@@ -17,7 +17,7 @@ export default function ProductClassificationReviewScreen({ onBack }: Props) {
   const review = useProductClassificationReview();
   const { screen } = useThemedLayout();
   const c = useThemeColors();
-  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard('商品分類の確認');
   useEffect(() => onEditStateChange(review.isCorrectionDirty, review.correctionLoading), [onEditStateChange, review.correctionLoading, review.isCorrectionDirty]);
   return <View style={screen.container}>
     <View style={screen.header}>
@@ -31,9 +31,9 @@ export default function ProductClassificationReviewScreen({ onBack }: Props) {
       categoryOptions={review.categoryOptions} month={review.month} monthOptions={review.monthOptions}
       onToggleStatus={review.toggleStatus} onCategoryChange={review.setCategoryId} onMonthChange={review.setMonth}
     />
-    {review.categoryError ? <View><Text style={{ color: c.text.main }}>カテゴリを取得できませんでした。</Text><AppButton title="カテゴリを再読み込み" onPress={() => void review.fetchCategories()} /></View> : null}
+    {review.categoryError ? <View><Text style={{ color: c.text.main }}>カテゴリを取得できませんでした。</Text><AppButton title="カテゴリを再読み込み" variant="outline" onPress={() => void review.fetchCategories()} /></View> : null}
     {review.loading ? <View style={styles.loading}><ActivityIndicator size="large" color={c.link} /></View>
-      : review.loadError ? <View style={styles.loading}><Text style={{ color: c.text.main }}>分類確認一覧を取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void review.fetchItems()} /></View> : <ProductClassificationReviewList items={review.items} onSelect={(entry) => void review.openCorrection(entry.item)} />}
+      : review.loadError ? <View style={styles.loading}><Text style={{ color: c.text.main }}>分類確認一覧を取得できませんでした。</Text><AppButton title="再読み込み" variant="outline" onPress={() => void review.fetchItems()} /></View> : <ProductClassificationReviewList items={review.items} onSelect={(entry) => void review.openCorrection(entry.item)} />}
     <ProductClassificationCorrectionModal
       item={review.correctionItem} productTypes={review.productTypes} selectedProductTypeId={review.correctionProductTypeId}
       scope={review.correctionScope} loading={review.correctionLoading}

@@ -62,7 +62,7 @@ export function ReceiptImageCropModal({
       </View>
 
       <View style={styles.actions}>
-        <AppButton title="キャンセル" variant="outline" onPress={crop.handleCancel} />
+        <AppButton title="キャンセル" variant="secondary" onPress={crop.handleCancel} />
         <AppButton title="切り取らずに使う" variant="secondary" onPress={crop.handleSkipCrop} />
         <AppButton
           title={crop.processing ? '処理中...' : '切り取って解析'}

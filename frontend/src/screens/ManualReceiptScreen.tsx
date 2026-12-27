@@ -15,7 +15,7 @@ type Props = { onBack: () => void; onDenied: () => void };
 
 export function ManualReceiptScreen({ onBack, onDenied }: Props) {
   const { currentUserRole } = useAppSessionContext();
-  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, allowNavigationAfterSave, onEditStateChange } = useUnsavedChangesGuard('手動レシート登録');
   const form = useManualReceipt(() => allowNavigationAfterSave(onBack));
   const { screen } = useThemedLayout();
   const c = useThemeColors();
@@ -43,7 +43,7 @@ export function ManualReceiptScreen({ onBack, onDenied }: Props) {
       </View>
       <ScrollView contentContainerStyle={screenLayout.scrollContent} keyboardShouldPersistTaps="handled">
         <Text style={[styles.description, { color: c.text.muted }]}>AI解析を使わず、選択した世帯メンバーのレシートを手入力で登録します。</Text>
-        {form.memberLoadError ? <View style={screenLayout.scrollContent}><Text style={{ color: c.text.main }}>メンバーを取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void form.loadMembers()} /></View> : null}
+        {form.memberLoadError ? <View style={screenLayout.scrollContent}><Text style={{ color: c.text.main }}>メンバーを取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" variant="outline" onPress={() => void form.loadMembers()} /></View> : null}
         <ManualReceiptForm form={form} />
       </ScrollView>
     </View>

@@ -23,7 +23,7 @@ export const ProductClassificationLearningDataFilters: React.FC<Props> = ({ valu
 
 const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6 },
+  chip: { minHeight: 44, minWidth: 44, justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6 },
   active: { backgroundColor: colors.primary, borderColor: colors.primary },
   label: { color: colors.text.main, fontSize: 12 }, activeLabel: { color: colors.text.inverse, fontWeight: '700' },
 });

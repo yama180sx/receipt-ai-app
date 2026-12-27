@@ -29,7 +29,7 @@ export const PromptEditorList: React.FC<Props> = ({
     <AppButton
       title={`＋ ${BUTTON_LABELS.create}`}
       onPress={onCreate}
-      variant="success"
+      variant="outline"
       fullWidth
       disabled={disabled}
       style={{ marginBottom: 16 }}
@@ -70,7 +70,7 @@ export const PromptEditorList: React.FC<Props> = ({
               disabled={disabled}
             />
           ) : null}
-          <AppButton title={BUTTON_LABELS.edit} onPress={() => onEdit(tpl)} disabled={disabled} size="sm" />
+          <AppButton title={BUTTON_LABELS.edit} variant="outline" onPress={() => onEdit(tpl)} disabled={disabled} size="sm" />
           {!tpl.isActive ? (
             <AppButton
               title={BUTTON_LABELS.delete}
