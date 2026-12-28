@@ -35,7 +35,7 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
   const [loadError, setLoadError] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState('');
   const [usageSummary, setUsageSummary] = useState<{ month: string; amount: number; budget: number | null; isEnabled: boolean; isStopped: boolean } | null>(null);
-  const { guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  const { guardNavigation, onEditStateChange } = useUnsavedChangesGuard('全体AI予算・通知管理');
   const currentSnapshot = useMemo(() => JSON.stringify({ form, emails }), [emails, form]);
   const isDirty = savedSnapshot !== '' && (currentSnapshot !== savedSnapshot || selectedCandidateId !== null || managerReason !== '');
   useEffect(() => onEditStateChange(isDirty, isSaving || isMutating), [isDirty, isSaving, isMutating, onEditStateChange]);
@@ -110,9 +110,9 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
     </View>
     <ScrollView contentContainerStyle={screenLayout.scrollContent}>
     {loading ? <Text style={{ color: colors.text.main }}>読み込み中...</Text> : loadError && !savedSnapshot ? (
-      <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>設定を取得できませんでした。</Text><AppButton title="再読み込み" onPress={() => void load(true)} /></View>
+      <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>設定を取得できませんでした。</Text><AppButton title="再読み込み" variant="outline" onPress={() => void load(true)} /></View>
     ) : <>
-    {loadError ? <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>最新の情報を取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" onPress={() => void load()} /></View> : null}
+    {loadError ? <View style={cardStyles.section}><Text style={{ color: colors.text.main }}>最新の情報を取得できませんでした。入力内容は保持されています。</Text><AppButton title="再読み込み" variant="outline" onPress={() => void load()} /></View> : null}
     <ResponsiveColumns left={<View style={styles.form}>
     {usageSummary ? <View style={cardStyles.section}>
       <Text style={styles.sectionTitle}>今月のAI利用額（概算）</Text>
@@ -133,8 +133,8 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
     <AppFormField label="停止しきい値（%）"><AppTextInput value={String(form.stopPercent)} keyboardType="numeric" onChangeText={(value) => number('stopPercent', value)} /></AppFormField>
     <AppFormField label="メール通知先（1行またはカンマ区切り）"><AppTextInput variant="textarea" value={emails} onChangeText={setEmails} autoCapitalize="none" /></AppFormField>
     <AppFormField label="変更理由"><AppTextInput value={form.reason} onChangeText={(reason) => setForm({ ...form, reason })} /></AppFormField>
-    <AppButton title={form.isEnabled ? '予算停止機能を無効にする' : '予算停止機能を有効にする'} onPress={() => setForm({ ...form, isEnabled: !form.isEnabled })} variant="outline" fullWidth />
-    <AppButton title={form.notifyDiscord ? 'Discord通知を無効にする' : 'Discord通知を有効にする'} onPress={() => setForm({ ...form, notifyDiscord: !form.notifyDiscord })} variant="outline" fullWidth />
+    <AppButton title={form.isEnabled ? '予算停止機能を無効にする' : '予算停止機能を有効にする'} onPress={() => setForm({ ...form, isEnabled: !form.isEnabled })} variant="secondary" fullWidth />
+    <AppButton title={form.notifyDiscord ? 'Discord通知を無効にする' : 'Discord通知を有効にする'} onPress={() => setForm({ ...form, notifyDiscord: !form.notifyDiscord })} variant="secondary" fullWidth />
     <AppButton title="設定を保存" onPress={save} disabled={isSaving || isMutating} fullWidth />
     <AppButton title="Discordへ試験通知" onPress={() => void test(['DISCORD'])} disabled={isSaving || isMutating} variant="outline" fullWidth />
     <AppButton title="メールへ試験通知" onPress={() => void test(['EMAIL'])} disabled={isSaving || isMutating} variant="outline" fullWidth />
@@ -144,13 +144,13 @@ export function GlobalAiBudgetScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.description}>ADMIN権限と二要素認証を有効にしている利用者だけを追加できます。変更理由は監査記録に保存されます。</Text>
       {managers.map((manager) => <View key={manager.id} style={styles.managerRow}>
         <View><Text style={styles.managerName}>{manager.member.name}</Text><Text style={styles.managerDetail}>世帯ID: {manager.member.familyGroupId} ／ TOTP有効</Text></View>
-        <AppButton title="削除" variant="dangerFilled" disabled={isSaving || isMutating} onPress={() => confirmRemoveManager(manager)} />
+        <AppButton title="削除" variant="danger" disabled={isSaving || isMutating} onPress={() => confirmRemoveManager(manager)} />
       </View>)}
       <AppFormField label="追加する利用者">
         <AppSelect<number | null> selectedValue={selectedCandidateId} onValueChange={setSelectedCandidateId} options={candidates.map((candidate) => ({ value: candidate.id, label: `${candidate.name}（${candidate.familyGroup.name}）` }))} placeholder="利用者を選択してください" />
       </AppFormField>
       <AppFormField label="管理者変更理由"><AppTextInput value={managerReason} onChangeText={setManagerReason} /></AppFormField>
-      <AppButton title="全体AI予算管理者を追加" onPress={() => void addManager()} disabled={isSaving || isMutating || selectedCandidateId === null || !managerReason.trim()} fullWidth />
+      <AppButton title="全体AI予算管理者を追加" variant="outline" onPress={() => void addManager()} disabled={isSaving || isMutating || selectedCandidateId === null || !managerReason.trim()} fullWidth />
     </View>
     <Text style={styles.sectionTitle}>通知配送履歴</Text>
     {deliveries.length === 0 ? <Text style={{ color: colors.text.main }}>配送履歴はありません。</Text> : deliveries.map((delivery) => <View key={delivery.id} style={[cardStyles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={{ color: colors.text.main }}>{delivery.kind === 'TEST' ? '試験通知' : `${delivery.month} ${delivery.thresholdPercent}%`}</Text><Text style={{ color: colors.text.main }}>{delivery.channel === 'DISCORD' ? 'Discord' : delivery.recipient} ／ {delivery.status} ／ {delivery.attempts}回</Text>{delivery.lastError ? <Text style={{ color: colors.text.main }}>最終エラー: {delivery.lastError}</Text> : null}</View>)}

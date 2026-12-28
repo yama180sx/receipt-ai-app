@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { BUTTON_LABELS } from '../../../constants/buttonLabels';
 
 import { AppButton, AppFormField, AppSelect, AppTextInput } from '../../../components/ui';
 import { useThemedLayout } from '../../../hooks/useThemedLayout';
@@ -42,7 +43,15 @@ export function ManualReceiptForm({ form }: Props) {
         <View key={index} style={[cards.chartCard, styles.itemCard]}>
           <View style={styles.itemHeader}>
             <AppTextInput style={styles.itemName} value={item.name} onChangeText={(value) => form.updateItem(index, 'name', value)} placeholder="商品名" />
-            {form.items.length > 1 ? <TouchableOpacity onPress={() => form.removeItem(index)}><Text style={styles.delete}>削除</Text></TouchableOpacity> : null}
+            {form.items.length > 1 ? (
+              <AppButton
+                title={BUTTON_LABELS.delete}
+                accessibilityLabel={`明細${index + 1}を削除`}
+                variant="danger"
+                size="sm"
+                onPress={() => form.removeItem(index)}
+              />
+            ) : null}
           </View>
           <View style={styles.itemRow}>
             <View style={styles.itemField}><Text style={styles.label}>単価 (円)</Text><AppTextInput value={item.price} onChangeText={(value) => form.updateItem(index, 'price', value)} keyboardType="decimal-pad" placeholder="0" /></View>
@@ -72,7 +81,7 @@ const createStyles = (colors: ReturnType<typeof useThemeColors>) => StyleSheet.c
   itemsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', margin: spacing.md },
   itemCard: { alignItems: 'stretch', marginHorizontal: spacing.md, marginBottom: spacing.md, borderLeftWidth: 4, borderLeftColor: colors.primary },
   itemHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
-  itemName: { flex: 1 }, delete: { color: colors.semantic.deficit.text, fontWeight: 'bold' },
+  itemName: { flex: 1 },
   itemRow: { flexDirection: 'row', gap: spacing.sm }, itemField: { flex: 1 }, quantityField: { flex: 0.55 },
   label: { fontSize: 12, color: colors.text.muted, marginBottom: 4 },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', margin: spacing.md },

@@ -140,11 +140,11 @@ export const ReceiptDetailItemList: React.FC<Props> = ({
             ) : null}
           </View>
           {isEditing && needsReview(item) ? <ReceiptSplitReview item={item} members={members} drafts={splitDrafts} confirmed={!!confirmed[item.id]} onChange={onSplitDraftChange} onConfirm={onConfirmSplits} /> : null}
-          {isEditing ? <AppButton title="明細を削除" variant="outline" size="sm" onPress={() => onRemoveItem(item)} /> : null}
+          {isEditing ? <AppButton title="明細を削除" variant="danger" size="sm" onPress={() => onRemoveItem(item)} /> : null}
         </View>
       );
     })}
-    {isEditing ? <AppButton title="明細を追加" variant="secondary" onPress={onAddItem} /> : null}
+    {isEditing ? <AppButton title="明細を追加" variant="outline" size="sm" onPress={onAddItem} /> : null}
 
     {amounts ? <View style={styles.taxRow}><Text style={styles.taxLabel}>明細の小計</Text><Text style={styles.taxValue}>¥{amounts.subtotal.toLocaleString()}</Text></View> : null}
 

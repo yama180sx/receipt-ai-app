@@ -37,8 +37,8 @@ export const AppModalCloseButton: React.FC<AppModalCloseButtonProps> = ({
 
 const styles = StyleSheet.create({
   wrap: {
-    minWidth: 32,
-    minHeight: 32,
+    minWidth: 44,
+    minHeight: 44,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,

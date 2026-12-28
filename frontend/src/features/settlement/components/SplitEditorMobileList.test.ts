@@ -20,6 +20,7 @@ import { SplitEditorMobileList } from './SplitEditorMobileList';
 
 function propsFor(memberCount: number): SplitEditorItemTableProps {
   return {
+    isWide: false,
     receipt: { id: 1, memberId: 1, items: [{ id: 10, name: 'パン', price: 300, quantity: 1 }, { id: 11, name: '値引き', price: -30, quantity: 1 }] },
     activeMembers: Array.from({ length: memberCount }, (_, index) => ({ id: index + 1, name: `メンバー${index + 1}` })),
     editSplits: { 10: { 1: 100 }, 11: { 1: -30 } },

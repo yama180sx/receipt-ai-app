@@ -47,7 +47,7 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
             />
           </View>
           <AppButton
-            title={`＋ ${BUTTON_LABELS.recordTransfer}`}
+            title={`＋ ${BUTTON_LABELS.recordTransfer}`} variant="outline"
             onPress={onOpenTransferModal}
             disabled={transferDisabled}
             size="sm"
@@ -75,7 +75,7 @@ export const SettlementSummaryHeader: React.FC<SettlementSummaryHeaderProps> = (
         />
       </View>
       <AppButton
-        title={`＋ ${BUTTON_LABELS.recordTransfer}`}
+        title={`＋ ${BUTTON_LABELS.recordTransfer}`} variant="outline"
         onPress={onOpenTransferModal}
         disabled={transferDisabled}
         size="sm"

@@ -72,7 +72,7 @@ export const SplitEditorItemRow: React.FC<Props> = ({
       {itemTotal < 0 ? <Text style={tableStyles.bodyText}>負担を維持</Text> : <AppButton
         title={BUTTON_LABELS.splitEqual}
         onPress={() => onSplitItemEqually(item.id, itemTotal)}
-        variant="ghost"
+        variant="outline"
         size="sm"
       />}
     </View>

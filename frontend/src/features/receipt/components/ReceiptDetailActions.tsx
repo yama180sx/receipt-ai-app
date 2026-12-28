@@ -50,10 +50,9 @@ export const ReceiptDetailActions: React.FC<Props> = ({
             }}
             variant="outline"
             size="sm"
-            style={styles.splitButtonOverride}
           />
         ) : null}
-        <AppButton title="内容を編集" onPress={onStartEdit} variant="secondary" size="sm" disabled={loading} />
+        <AppButton title="内容を編集" onPress={onStartEdit} variant="outline" size="sm" disabled={loading} />
       </>
     )}
   </View>

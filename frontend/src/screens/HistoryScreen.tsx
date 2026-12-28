@@ -24,7 +24,7 @@ interface HistoryScreenProps {
 export default function HistoryScreen({ onBack, currentMemberId, initialReceiptId, initialMonth, onCapture, onGoToSplitEditor }: HistoryScreenProps) {
   const history = useReceiptHistory({ currentMemberId, initialReceiptId, initialMonth });
   const styles = useReceiptHistoryStyles();
-  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard();
+  const { guard, guardNavigation, onEditStateChange } = useUnsavedChangesGuard('レシート編集');
   const { screen } = useThemedLayout();
   const colors = useThemeColors();
 

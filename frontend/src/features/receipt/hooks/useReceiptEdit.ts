@@ -5,6 +5,7 @@ import type { FamilyMemberSummary } from '../../../api/generated';
 import type { ReceiptDetail, ReceiptItemDetail } from '../../../types/receipt';
 import { showAlert } from '../../../utils/alertMessage';
 import { showConfirmDialog } from '../../../utils/confirmDialog';
+import { confirmDiscard } from '../../../utils/unsavedChangesRegistry';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { getConfirmedSplits, receiptAmountChanged, receiptItemChanged, requiresSplitReview, type SplitDrafts } from '../utils/receiptEdit';
 
@@ -101,11 +102,8 @@ export function useReceiptEdit(receipt: ReceiptDetail | null | undefined, onSave
   const hasChanges = !!(isEditing && original && editData && (JSON.stringify(original) !== JSON.stringify(editData) || Object.keys(productTypeDrafts).length > 0));
   const cancelEdit = () => {
     const close = () => { setIsEditing(false); setEditData(original ? JSON.parse(JSON.stringify(original)) as ReceiptDetail : null); setConfirmed({}); };
-    if (hasChanges) {
-      showConfirmDialog('変更を破棄しますか？', '保存していない変更が失われます。', [
-        { text: '編集を続ける', style: 'cancel' }, { text: '破棄する', style: 'destructive', onPress: close },
-      ]);
-    } else close();
+    if (hasChanges) confirmDiscard('レシート編集', close);
+    else close();
   };
 
   const handleSave = async () => {

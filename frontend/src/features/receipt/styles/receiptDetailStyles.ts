@@ -76,7 +76,6 @@ const createReceiptDetailStyles = (colors: ReturnType<typeof useThemeColors>) =>
   detailItemSub: { fontSize: 12, color: colors.text.muted, marginLeft: 6 },
   detailItemBottom: { width: '100%' },
   editControls: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 10, gap: 10 },
-  splitButtonOverride: { backgroundColor: sem.info.bg, borderColor: sem.info.border },
   editPriceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   editFieldLabel: { fontSize: 12, color: colors.text.muted, marginBottom: spacing.xs },
   priceInput: { width: 100, minHeight: 40 },

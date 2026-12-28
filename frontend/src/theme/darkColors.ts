@@ -16,7 +16,7 @@ export const darkColors = {
     active: { bg: '#2b3d55' },
     settled: { badgeBg: '#526274', border: '#657487', bg: '#303844' },
     admin: { ...colors.semantic.admin, background: '#16181b', surface: '#22252a', border: '#495563', inputBorder: '#657487', textMuted: '#c3ccd7', textDark: '#f1f4f8', textLabel: '#d5dce5', errorBg: '#4b3037', errorBorder: '#87515d', errorText: '#ffc0c0', success: '#a2ebc9', danger: '#ffc0c0', arrow: '#c3ccd7', inputBg: '#303844' },
-    scan: { ...colors.semantic.scan, background: '#16181b', borderLight: '#495563', borderInput: '#657487', textTitle: '#f1f4f8', textSecondary: '#c3ccd7', textMuted: '#c3ccd7', textBody: '#f1f4f8', textSub: '#d5dce5', textItem: '#f1f4f8', primaryLight: '#293c5c', pickerBg: '#303844', deleteIcon: '#ffc0c0' },
+    scan: { ...colors.semantic.scan, background: '#16181b', borderLight: '#495563', borderInput: '#657487', textTitle: '#f1f4f8', textSecondary: '#c3ccd7', textMuted: '#c3ccd7', textBody: '#f1f4f8', textSub: '#d5dce5', textItem: '#f1f4f8', primaryLight: '#293c5c', pickerBg: '#303844' },
     icon: { settings: '#303844', product: '#293c5c', prompt: '#3d3654', stats: '#473521', adminCard: '#303844', adminSettings: '#22252a' },
     chart: { barBg: '#303844', barInactive: '#657487' },
     picker: { text: '#f1f4f8', muted: '#c3ccd7' },
