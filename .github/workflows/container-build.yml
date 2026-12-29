@@ -5,7 +5,12 @@ on:
     branches: [develop, main]
     paths:
       - 'backend/Dockerfile*'
+      - 'backend/scripts/install-sharp-wasm.sh'
+      - 'backend/package.json'
+      - 'backend/package-lock.json'
       - 'frontend/Dockerfile*'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
       - 'scripts/security/test-container-image-pinning-contract.sh'
       - '.github/workflows/container-build.yml'
 
@@ -56,6 +61,20 @@ jobs:
           build_and_check frontend Dockerfile.web recaipt-ci:web-builder \
             --target builder --build-arg EXPO_PUBLIC_API_URL=/api
           build_and_check backend Dockerfile.runtime-macbook recaipt-ci:backend-macbook
+
+      - name: Verify Sharp Wasm PNG conversion in the MacBook image
+        run: |
+          docker run --rm --network none --entrypoint node -i recaipt-ci:backend-macbook - <<'NODE'
+          const assert = require('node:assert/strict');
+          const sharp = require('sharp');
+          assert.ok(require.cache[require.resolve('@img/sharp-wasm32/sharp.node')], 'Sharp must use Wasm');
+          const create = { width: 2, height: 2, channels: 3, background: 'red' };
+          sharp({ create }).png().toBuffer({ resolveWithObject: true }).then(({ data, info }) => {
+            assert.equal(info.format, 'png');
+            assert.equal(data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+            console.log('Sharp Wasm ' + sharp.versions.sharp + ' PNG conversion OK');
+          });
+          NODE
 
       - name: Build Web delivery image and verify static output
         # MacBook固有のWasm初期化が失敗しても、Webの配信段階は独立して検証する。
