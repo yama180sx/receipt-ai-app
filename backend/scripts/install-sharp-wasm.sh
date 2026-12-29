@@ -9,7 +9,6 @@ cd "$APP_DIR"
 
 node <<'NODE'
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { packages } = require('./package-lock.json');
 for (const name of ['sharp', '@img/sharp-wasm32', '@emnapi/runtime']) {
   const path = `node_modules/${name}`;
@@ -22,16 +21,26 @@ assert.equal(
   'Sharp and its Wasm binding must use the same version'
 );
 
-const native = 'node_modules/@img/sharp-linux-x64';
-const backup = `${native}.disabled-for-legacy-cpu.${Date.now()}`;
-const hasNative = fs.existsSync(native);
-if (hasNative) fs.renameSync(native, backup);
-try {
-  require('sharp');
-  assert.ok(require.cache[require.resolve('@img/sharp-wasm32/sharp.node')], 'Sharp did not load Wasm');
-} catch (error) {
-  if (hasNative) fs.renameSync(backup, native);
-  throw error;
-}
-console.log('Sharp Wasm fallback: ready');
 NODE
+
+# Docker overlay filesystems can reject directory renames across layers (EXDEV).
+# mv handles that case by copying the directory before removing the original.
+native_dir=node_modules/@img/sharp-linux-x64
+backup=
+if [ -d "$native_dir" ]; then
+  backup="$native_dir.disabled-for-legacy-cpu.$(date +%s)"
+  mv "$native_dir" "$backup"
+fi
+
+if ! node <<'NODE'
+const assert = require('node:assert/strict');
+require('sharp');
+assert.ok(require.cache[require.resolve('@img/sharp-wasm32/sharp.node')], 'Sharp did not load Wasm');
+NODE
+then
+  if [ -n "$backup" ]; then
+    mv "$backup" "$native_dir"
+  fi
+  exit 1
+fi
+echo 'Sharp Wasm fallback: ready'
