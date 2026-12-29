@@ -29,7 +29,7 @@
 2. 対象Dockerfile、Compose、隔離runtimeで共有するイメージ定数を同じ候補へ更新する。
 3. `scripts/security/test-container-image-pinning-contract.sh` の期待値を更新する。可変tagだけの `FROM` / `image:` を混入させない。
 4. `bash scripts/security/test-container-image-pinning-contract.sh`、既存Compose契約テスト、backend / frontend test、Docker buildを実行する。
-   Node.js更新時は、隔離環境で`npm ci`を使い、slimのアプリイメージと`frontend/Dockerfile.web`の`builder`ステージで`node -v`・`npm -v`を確認する。Webの最終ステージはNginxで配信するため、Node.jsの版はビルド記録に残す。CIの`node-version: '22'`で選択された版も記録する。
+   Node.js更新時は、隔離環境で`npm ci`を使い、[Container build](../../../.github/workflows/container-build.yml)の`EXPECTED_NODE`（v付き）と`EXPECTED_NPM`を公式リリースの値に合わせる。Dockerfile・固定値の契約テスト・同workflowを変更したdevelop/main向けPRで、GitHub-hosted runner（linux/amd64）が6件をビルドする。slimの5件とWebの`builder`で`node -v`・`npm -v`を照合し、Webの最終イメージでNginxと`index.html`を確認する。PRの実行結果と通常CIの`node-version: '22'`で選択された版を記録する。ARM64は公式manifestを別途確認し、対象CPUでの実行結果を区別して記録する。
 5. PRは必ず `develop` 宛てにする。digest値だけの変更でも `main` へ直接PRを作成しない。
 
 ## 4. 受入と昇格
@@ -39,6 +39,8 @@
 | T320 dev | 事前backup、root管理deploy、DB/Valkey health、Webログイン・履歴・詳細・画像、test-only解析・保存、事後backup | build、health、認証、解析、backupのいずれかが失敗 |
 | T320 stable | develop→mainリリースPR、承認済み固定SHA、事前backup、CD Pipeline、同じ主要機能、事後backup | dev未受入、SHA不一致、またはstableの受入失敗 |
 | KAGOYA | stableと同じrelease候補でCompose再build、health、WebとAndroid development buildで認証・解析・保存、事後backup | stable未受入、認証・解析・保存の回帰 |
+
+Issue #1034のSTEP 3では[回帰チェックリスト](../../testing/regression-checklist.md)の6.7・7e.3・10.6を確認する。初回の結合テストは一時DBがAsia/Tokyo・Cロケールで、月境界2件と日本語類似検索1件が失敗した。UTC・UTF-8の新規DBで全372件が合格したため、実環境でもアプリとDBのタイムゾーン、DBの文字分類ロケールを記録して結果を照合する。
 
 stable反映はGitHub Actionsの承認済みrelease操作だけを使う。T320 dev、stable、KAGOYAへ未検証digestを直接反映しない。KAGOYAは将来の家族向け本番環境として扱い、Webだけで完了にせずAndroid development buildも受入対象とする。
 
