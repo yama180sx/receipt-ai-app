@@ -30,6 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify image pins
+        id: pins
         run: bash scripts/security/test-container-image-pinning-contract.sh
 
       - name: Build application images and check Node.js and npm
@@ -50,13 +51,15 @@ jobs:
 
           build_and_check backend Dockerfile recaipt-ci:backend
           build_and_check backend Dockerfile.runtime recaipt-ci:backend-runtime
-          build_and_check backend Dockerfile.runtime-macbook recaipt-ci:backend-macbook
           build_and_check frontend Dockerfile recaipt-ci:frontend
           build_and_check frontend Dockerfile.runtime-dev recaipt-ci:frontend-runtime
           build_and_check frontend Dockerfile.web recaipt-ci:web-builder \
             --target builder --build-arg EXPO_PUBLIC_API_URL=/api
+          build_and_check backend Dockerfile.runtime-macbook recaipt-ci:backend-macbook
 
       - name: Build Web delivery image and verify static output
+        # MacBook固有のWasm初期化が失敗しても、Webの配信段階は独立して検証する。
+        if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
         run: |
           docker build --platform linux/amd64 --file frontend/Dockerfile.web \
             --tag recaipt-ci:web --build-arg EXPO_PUBLIC_API_URL=/api frontend
