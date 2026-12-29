@@ -29,6 +29,7 @@
 2. 対象Dockerfile、Compose、隔離runtimeで共有するイメージ定数を同じ候補へ更新する。
 3. `scripts/security/test-container-image-pinning-contract.sh` の期待値を更新する。可変tagだけの `FROM` / `image:` を混入させない。
 4. `bash scripts/security/test-container-image-pinning-contract.sh`、既存Compose契約テスト、backend / frontend test、Docker buildを実行する。
+   Node.js更新時は、隔離環境で`npm ci`を使い、slimのアプリイメージと`frontend/Dockerfile.web`の`builder`ステージで`node -v`・`npm -v`を確認する。Webの最終ステージはNginxで配信するため、Node.jsの版はビルド記録に残す。CIの`node-version: '22'`で選択された版も記録する。
 5. PRは必ず `develop` 宛てにする。digest値だけの変更でも `main` へ直接PRを作成しない。
 
 ## 4. 受入と昇格
@@ -53,5 +54,7 @@ release記録には、アプリcommit SHA、前後のtag/digest組、各段階�
 4. DB migrationを伴う変更はdigest更新とは別のrollback条件を持つ。DBを復元・変更するかは、対象Issueで明示的に判断する。
 
 ## 6. 今回の基準線
+
+Issue #1034の更新候補は、slim・alpineともにNode.js 22.24.0（同梱npm 10.9.9）。変更前は22.23.4。各環境の採用状況はrelease記録で確認する。
 
 Issue #152で、上記の固定範囲をdigest化し、T320 dev、T320 stable、KAGOYAのWeb受入を完了した。KAGOYAのAndroid development buildとGemini解析・保存も後続の受入で確認済みである。次回以降はこの手順を候補ごとに適用し、既存digestを推測で更新しない。
