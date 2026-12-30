@@ -1,31 +1,46 @@
 #!/bin/sh
 
-# Sharp's wasm32 package declares `cpu: wasm32`, so npm skips it on an x64 host.
-# This script is only for legacy Linux x64 CPUs that cannot run Sharp's x64-v2
-# prebuilt binary. It installs the official packages into local node_modules and
-# hides the incompatible native package so Sharp's own loader selects Wasm.
+# Legacy Linux x64 CPUs need Sharp's Wasm fallback. Use the packages verified
+# by npm ci against package-lock.json, including the Wasm runtime dependency.
 set -eu
 
 APP_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-WORK_DIR=$(mktemp -d)
-trap 'rm -rf "$WORK_DIR"' EXIT
+cd "$APP_DIR"
 
-install_tarball() {
-  package_name=$1
-  package_version=$2
-  target_dir=$3
-
-  archive=$(cd "$WORK_DIR" && npm pack "${package_name}@${package_version}" --silent)
-  mkdir -p "$target_dir"
-  tar -xzf "$WORK_DIR/$archive" -C "$target_dir" --strip-components=1
+node <<'NODE'
+const assert = require('node:assert/strict');
+const { packages } = require('./package-lock.json');
+for (const name of ['sharp', '@img/sharp-wasm32', '@emnapi/runtime']) {
+  const path = `node_modules/${name}`;
+  const installed = require(`./${path}/package.json`);
+  assert.equal(installed.version, packages[path].version, `${name} differs from package-lock.json`);
 }
+assert.equal(
+  packages['node_modules/@img/sharp-wasm32'].version,
+  packages['node_modules/sharp'].version,
+  'Sharp and its Wasm binding must use the same version'
+);
 
-install_tarball '@emnapi/runtime' '1.7.0' "$APP_DIR/node_modules/@emnapi/runtime"
-install_tarball '@img/sharp-wasm32' '0.34.5' "$APP_DIR/node_modules/@img/sharp-wasm32"
+NODE
 
-native_dir="$APP_DIR/node_modules/@img/sharp-linux-x64"
+# Docker overlay filesystems can reject directory renames across layers (EXDEV).
+# mv handles that case by copying the directory before removing the original.
+native_dir=node_modules/@img/sharp-linux-x64
+backup=
 if [ -d "$native_dir" ]; then
-  mv "$native_dir" "$native_dir.disabled-for-legacy-cpu.$(date +%s)"
+  backup="$native_dir.disabled-for-legacy-cpu.$(date +%s)"
+  mv "$native_dir" "$backup"
 fi
 
-node -e "require('sharp'); console.log('Sharp Wasm fallback: ready')"
+if ! node <<'NODE'
+const assert = require('node:assert/strict');
+require('sharp');
+assert.ok(require.cache[require.resolve('@img/sharp-wasm32/sharp.node')], 'Sharp did not load Wasm');
+NODE
+then
+  if [ -n "$backup" ]; then
+    mv "$backup" "$native_dir"
+  fi
+  exit 1
+fi
+echo 'Sharp Wasm fallback: ready'

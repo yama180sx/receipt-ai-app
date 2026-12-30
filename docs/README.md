@@ -13,11 +13,16 @@
 | テスト | [testing/](./testing/) | テスト戦略・findings・回帰チェック |
 | API契約 | [openapi/openapi.yaml](./openapi/openapi.yaml) | 公開APIの正本 |
 | 監査資料 | [specs/](./specs/) | ChatGPT原文・突合。正本ではない |
+| 凍結中の構想 | [frozen/](./frozen/) | 要件が未承認の検討資料。現行仕様の正本ではない |
 | 過去計画・レビュー | [refactor/](./refactor/)、[reviews/](./reviews/) | 参考・履歴資料 |
 
 ## 現在の機能仕様
 
 - [商品単位AI自動分類](./features/product-classification/README.md)
+
+## 凍結中の構想
+
+- [RecAIpt Space 要件定義書 v0.4](./frozen/RecAIptSpace_Requirements_v0.4_Frozen.md) — 購買履歴の探索UI。2026年12月29日にレビューを中断。再検討の条件は第0章を参照する。
 
 ## 運用手順
 

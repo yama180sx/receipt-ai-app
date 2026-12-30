@@ -1,5 +1,5 @@
 # 安定版のNode.jsを使用
-FROM node:22-slim@sha256:4b150b48b4116e2a22f2c39cc27025fbf4f153e2078fd3b14d159fdb5c7279da
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 
 # OSの依存パッケージをインストール（Prisma等の動作に必要）
 RUN apt-get update && apt-get install -y \

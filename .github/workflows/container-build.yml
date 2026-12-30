@@ -1,0 +1,86 @@
+name: Container build
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'backend/Dockerfile*'
+      - 'backend/scripts/install-sharp-wasm.sh'
+      - 'backend/package.json'
+      - 'backend/package-lock.json'
+      - 'frontend/Dockerfile*'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - 'scripts/security/test-container-image-pinning-contract.sh'
+      - '.github/workflows/container-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify images (linux/amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPECTED_NODE: v22.24.0
+      EXPECTED_NPM: '10.9.9'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Verify image pins
+        id: pins
+        run: bash scripts/security/test-container-image-pinning-contract.sh
+
+      - name: Build application images and check Node.js and npm
+        shell: bash
+        run: |
+          build_and_check() {
+            local context=$1 dockerfile=$2 image=$3
+            shift 3
+            docker build --platform linux/amd64 --file "$context/$dockerfile" \
+              --tag "$image" "$@" "$context"
+            local node_version npm_version
+            node_version=$(docker run --rm --network none --entrypoint node "$image" -v)
+            npm_version=$(docker run --rm --network none --entrypoint npm "$image" -v)
+            echo "$context/$dockerfile ($image) Node.js $node_version npm $npm_version"
+            test "$node_version" = "$EXPECTED_NODE"
+            test "$npm_version" = "$EXPECTED_NPM"
+          }
+
+          build_and_check backend Dockerfile recaipt-ci:backend
+          build_and_check backend Dockerfile.runtime recaipt-ci:backend-runtime
+          build_and_check frontend Dockerfile recaipt-ci:frontend
+          build_and_check frontend Dockerfile.runtime-dev recaipt-ci:frontend-runtime
+          build_and_check frontend Dockerfile.web recaipt-ci:web-builder \
+            --target builder --build-arg EXPO_PUBLIC_API_URL=/api
+          build_and_check backend Dockerfile.runtime-macbook recaipt-ci:backend-macbook
+
+      - name: Verify Sharp Wasm PNG conversion in the MacBook image
+        run: |
+          docker run --rm --network none --entrypoint node -i recaipt-ci:backend-macbook - <<'NODE'
+          const assert = require('node:assert/strict');
+          const sharp = require('sharp');
+          assert.ok(require.cache[require.resolve('@img/sharp-wasm32/sharp.node')], 'Sharp must use Wasm');
+          const create = { width: 2, height: 2, channels: 3, background: 'red' };
+          sharp({ create }).png().toBuffer({ resolveWithObject: true }).then(({ data, info }) => {
+            assert.equal(info.format, 'png');
+            assert.equal(data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+            console.log('Sharp Wasm ' + sharp.versions.sharp + ' PNG conversion OK');
+          });
+          NODE
+
+      - name: Build Web delivery image and verify static output
+        # MacBook固有のWasm初期化が失敗しても、Webの配信段階は独立して検証する。
+        if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
+        run: |
+          docker build --platform linux/amd64 --file frontend/Dockerfile.web \
+            --tag recaipt-ci:web --build-arg EXPO_PUBLIC_API_URL=/api frontend
+          docker run --rm --network none --entrypoint sh recaipt-ci:web \
+            -ec 'nginx -v && test -s /usr/share/nginx/html/index.html'
